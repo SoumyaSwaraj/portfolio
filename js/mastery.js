@@ -246,94 +246,299 @@
         });
     });
 
-    /* ─── 6. Giant Signature — the colophon closes the page ───
-       Chars rise through masks as the footer arrives, the star spins
-       with scroll, the baseline rule inks itself, and on desktop a
-       lift-and-weight wave follows the pointer through the name. */
+    /* ─── 6. Giant Signature — dot-matrix constellation ───
+       The name is rendered offscreen in the site's two typefaces,
+       sampled into a grid of dots, and joined by a skeletal web of
+       hairlines between neighbouring nodes. Scroll assembles the
+       structure out of scatter; the cursor bends it and lights the
+       web gold; a slow breath keeps it alive at rest. */
     (() => {
         const sig = document.querySelector('.giant-sig');
-        if (!sig || !window.gsap || !window.ScrollTrigger) return;
-        const chars = sig.querySelectorAll('.gs-char');
-        const star = sig.querySelector('.gs-star');
-        const rulePath = sig.querySelector('.gs-rule-path');
-        const caps = sig.querySelectorAll('.gs-cap');
+        const canvas = sig ? sig.querySelector('.gs-canvas') : null;
+        if (!sig || !canvas || !window.gsap || !window.ScrollTrigger) return;
+        const ctx = canvas.getContext('2d');
+
+        let dots = [];
+        let edges = [];
+        let dotSize = 2;
+        let dpr = 1;
+        const state = { a: reduced ? 1 : 0 };      // assembly progress 0..1
+        const mouse = { x: -9999, y: -9999 };
+        const REPEL_R = 130;
+        let rafId = null;
+        let active = false;
+
+        /* Color LUTs: 21 alpha buckets per ink, so fillStyle strings are
+           never built per dot per frame. */
+        const lut = (r, g, b) => Array.from({ length: 21 },
+            (_, i) => 'rgba(' + r + ',' + g + ',' + b + ',' + (i / 20).toFixed(2) + ')');
+        const CREAM = lut(244, 241, 234);
+        const GOLD = lut(224, 190, 125);
+        const bucket = (a) => Math.max(0, Math.min(20, Math.round(a * 20)));
+
+        const drawStar = (c, cx, cy, r, fill) => {
+            const u = r / 12;
+            c.save();
+            c.translate(cx - 12 * u, cy - 12 * u);
+            c.scale(u, u);
+            c.beginPath();
+            c.moveTo(12, 0);
+            c.bezierCurveTo(13.1, 7.9, 16.1, 10.9, 24, 12);
+            c.bezierCurveTo(16.1, 13.1, 13.1, 16.1, 12, 24);
+            c.bezierCurveTo(10.9, 16.1, 7.9, 13.1, 0, 12);
+            c.bezierCurveTo(7.9, 10.9, 10.9, 7.9, 12, 0);
+            c.closePath();
+            c.fillStyle = fill;
+            c.fill();
+            c.restore();
+        };
+
+        const build = () => {
+            const cw = sig.clientWidth;
+            if (!cw) return;
+            dpr = Math.min(2, window.devicePixelRatio || 1);
+            const mobile = cw < 700;
+
+            const off = document.createElement('canvas');
+            const octx = off.getContext('2d', { willReadFrequently: true });
+            const sansFont = (s) => '800 ' + s + 'px "Plus Jakarta Sans", sans-serif';
+            const serifFont = (s) => 'italic 600 ' + s + 'px Fraunces, serif';
+
+            octx.font = sansFont(100);
+            const w1 = octx.measureText('SOUMYA').width;
+            octx.font = serifFont(100);
+            const w2 = octx.measureText('Swaraj').width;
+
+            let fs, H;
+            if (!mobile) {
+                const total100 = w1 + w2 + 120; // star zone + breathing gaps
+                fs = (100 * cw * 0.99) / total100;
+                H = Math.round(fs * 1.3);
+            } else {
+                fs = (cw * 0.96 * 100) / Math.max(w1, w2);
+                H = Math.round(fs * 2.6);
+            }
+
+            off.width = cw;
+            off.height = H;
+            octx.textBaseline = 'alphabetic';
+            if (!mobile) {
+                const y = Math.round(H * 0.76);
+                let x = Math.round((cw - (w1 + w2 + 120) * fs / 100) / 2);
+                octx.font = sansFont(fs);
+                octx.fillStyle = '#f4f1ea';
+                octx.fillText('SOUMYA', x, y);
+                x += (w1 * fs) / 100 + fs * 0.34;
+                drawStar(octx, x + fs * 0.26, y - fs * 0.3, fs * 0.24, '#c9a86b');
+                x += fs * 0.86;
+                octx.font = serifFont(fs);
+                octx.fillStyle = '#c9a86b';
+                octx.fillText('Swaraj', x, y);
+            } else {
+                octx.font = sansFont(fs);
+                octx.fillStyle = '#f4f1ea';
+                octx.fillText('SOUMYA', Math.round((cw - (w1 * fs) / 100) / 2), Math.round(fs * 0.95));
+                drawStar(octx, cw / 2, Math.round(fs * 1.28), fs * 0.16, '#c9a86b');
+                octx.font = serifFont(fs);
+                octx.fillStyle = '#c9a86b';
+                octx.fillText('Swaraj', Math.round((cw - (w2 * fs) / 100) / 2), Math.round(fs * 2.3));
+            }
+
+            /* Sample the composed type into dots on a grid */
+            const gap = Math.max(3, Math.round(cw / (mobile ? 130 : 230)));
+            const img = octx.getImageData(0, 0, cw, H).data;
+            dots = [];
+            for (let yy = 0; yy < H; yy += gap) {
+                for (let xx = 0; xx < cw; xx += gap) {
+                    const i = (yy * cw + xx) * 4;
+                    if (img[i + 3] > 120) {
+                        dots.push({
+                            hx: xx, hy: yy,
+                            sx: xx + (Math.random() - 0.5) * cw * 0.55,
+                            sy: yy + (Math.random() - 0.7) * H * 2.2,
+                            gold: img[i + 2] < 180,
+                            ox: 0, oy: 0, gl: 0,
+                            ph: Math.random() * Math.PI * 2,
+                            cx: 0, cy: 0
+                        });
+                    }
+                }
+            }
+
+            /* Skeletal web: every Nth dot becomes a node, linked to its
+               two nearest peers. Precomputed once — cheap to draw. */
+            edges = [];
+            const nodes = dots.filter((_, i) => i % 9 === 0);
+            const maxD2 = Math.pow(gap * 15, 2);
+            for (let i = 0; i < nodes.length; i++) {
+                const near = [];
+                for (let j = 0; j < nodes.length; j++) {
+                    if (j === i) continue;
+                    const d2 = Math.pow(nodes[i].hx - nodes[j].hx, 2) +
+                               Math.pow(nodes[i].hy - nodes[j].hy, 2);
+                    if (d2 < maxD2) near.push([d2, j]);
+                }
+                near.sort((a, b) => a[0] - b[0]);
+                for (let k = 0; k < 2 && k < near.length; k++) {
+                    const j = near[k][1];
+                    if (i < j) edges.push([nodes[i], nodes[j]]);
+                }
+            }
+
+            canvas.width = Math.round(cw * dpr);
+            canvas.height = Math.round(H * dpr);
+            canvas.style.height = H + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            dotSize = gap * 0.48;
+            renderFrame(performance.now());
+        };
+
+        const renderFrame = (t) => {
+            const cw = canvas.width / dpr;
+            const ch = canvas.height / dpr;
+            ctx.clearRect(0, 0, cw, ch);
+            const a = state.a;
+
+            /* Pass 1 — physics + current positions */
+            for (let i = 0; i < dots.length; i++) {
+                const d = dots[i];
+                /* per-dot assembly: lower rows land a beat later */
+                let aa = Math.max(0, Math.min(1, a * 1.3 - (d.hy / ch) * 0.3));
+                aa = 1 - Math.pow(1 - aa, 3);
+                d.aa = aa;
+
+                let x = d.sx + (d.hx - d.sx) * aa;
+                let y = d.sy + (d.hy - d.sy) * aa;
+                if (!reduced) {
+                    y += Math.sin(t * 0.0011 + d.ph) * 1.2 * aa;
+                }
+                const mdx = x - mouse.x;
+                const mdy = y - mouse.y;
+                const md = Math.hypot(mdx, mdy);
+                const f = Math.max(0, 1 - md / REPEL_R);
+                const push = f * f * 42;
+                const tx = md > 0.001 ? (mdx / md) * push : 0;
+                const ty = md > 0.001 ? (mdy / md) * push : 0;
+                d.ox += (tx - d.ox) * 0.16;
+                d.oy += (ty - d.oy) * 0.16;
+                d.gl += (f - d.gl) * 0.12;
+                d.cx = x + d.ox;
+                d.cy = y + d.oy;
+            }
+
+            /* Pass 2 — skeletal web (under the dots) */
+            ctx.lineWidth = 1;
+            for (let i = 0; i < edges.length; i++) {
+                const p = edges[i][0];
+                const q = edges[i][1];
+                const vis = Math.min(p.aa, q.aa);
+                if (vis < 0.05) continue;
+                const glow = Math.max(p.gl, q.gl);
+                const alpha = vis * (0.10 + glow * 0.5);
+                ctx.strokeStyle = glow > 0.25 ? GOLD[bucket(alpha)] : CREAM[bucket(alpha)];
+                ctx.beginPath();
+                ctx.moveTo(p.cx, p.cy);
+                ctx.lineTo(q.cx, q.cy);
+                ctx.stroke();
+            }
+
+            /* Pass 3 — dots */
+            for (let i = 0; i < dots.length; i++) {
+                const d = dots[i];
+                if (d.aa < 0.02) continue;
+                const s = dotSize * (0.7 + 0.3 * d.aa) * (1 + d.gl * 1.1);
+                const alpha = d.aa * (0.5 + 0.5 * d.gl) + (d.gold ? 0.12 : 0);
+                ctx.fillStyle = (d.gold || d.gl > 0.45)
+                    ? GOLD[bucket(alpha)]
+                    : CREAM[bucket(alpha)];
+                ctx.fillRect(d.cx - s / 2, d.cy - s / 2, s, s);
+            }
+        };
+
+        const loop = (t) => {
+            renderFrame(t);
+            rafId = active ? requestAnimationFrame(loop) : null;
+        };
+
+        /* Build once fonts are truly ready, and on resize */
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(build);
+        } else {
+            build();
+        }
+        let resizeT = null;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeT);
+            resizeT = setTimeout(build, 250);
+        });
 
         if (!reduced) {
-            /* Entrance — same masked-rise grammar as the loader name */
-            const enter = gsap.timeline({
-                scrollTrigger: {
-                    trigger: sig,
-                    start: 'top 90%',
-                    toggleActions: 'play none none reverse'
-                }
-            });
-            enter.from(chars, {
-                yPercent: 112,
-                duration: 1.25,
-                stagger: 0.045,
-                ease: 'expo.out'
-            }, 0);
-            enter.from(star, {
-                scale: 0.3,
-                opacity: 0,
-                duration: 1.3,
-                ease: 'elastic.out(1, 0.55)'
-            }, 0.35);
-            if (rulePath) {
-                const len = rulePath.getTotalLength();
-                rulePath.style.strokeDasharray = len;
-                enter.fromTo(rulePath,
-                    { strokeDashoffset: len },
-                    { strokeDashoffset: 0, duration: 1.2, ease: 'power2.inOut' },
-                    0.45);
-            }
-            enter.from(caps, {
-                y: 10, opacity: 0, duration: 0.8, stagger: 0.12, ease: 'expo.out'
-            }, 0.6);
-
-            /* The star turns with the scroll through the footer */
-            gsap.to(star, {
-                rotation: 160,
+            /* Scroll assembles the constellation. The signature sits at
+               the very end of the page, so the scrub must finish by the
+               absolute bottom of the document — an element-relative end
+               can be unreachable on tall viewports. */
+            gsap.to(state, {
+                a: 1,
                 ease: 'none',
                 scrollTrigger: {
-                    trigger: '.footer',
+                    trigger: sig,
                     start: 'top bottom',
-                    end: 'bottom bottom',
-                    scrub: 1
+                    end: () => ScrollTrigger.maxScroll(window) - 60,
+                    scrub: 1,
+                    invalidateOnRefresh: true
+                }
+            });
+            /* Run the physics loop only while the footer is on screen */
+            ScrollTrigger.create({
+                trigger: '.footer',
+                start: 'top bottom',
+                end: 'bottom top',
+                onToggle: (self) => {
+                    active = self.isActive;
+                    if (active && !rafId) rafId = requestAnimationFrame(loop);
                 }
             });
         }
 
-        /* Pointer wave — chars lift and the serif glyphs swell */
-        desktopInits.push(() => {
-            if (reduced || !finePointer()) return;
-            const lifts = Array.from(chars).map((c) => ({
-                el: c,
-                serif: !!c.closest('.gs-w2'),
-                to: gsap.quickTo(c, 'y', { duration: 0.45, ease: 'power3.out' })
-            }));
-            sig.addEventListener('pointermove', (e) => {
-                lifts.forEach((l) => {
-                    const r = l.el.getBoundingClientRect();
-                    const d = Math.abs(e.clientX - (r.left + r.width / 2));
-                    const f = Math.max(0, 1 - d / 260);
-                    l.to(-f * r.height * 0.12);
-                    if (l.serif) {
-                        l.el.style.fontVariationSettings =
-                            f > 0.02 ? "'wght' " + (560 + f * 140).toFixed(0) : '';
-                    } else {
-                        l.el.style.color = f > 0.4 ? 'var(--accent-cream)' : '';
-                    }
-                });
-            });
-            sig.addEventListener('pointerleave', () => {
-                lifts.forEach((l) => {
-                    l.to(0);
-                    l.el.style.fontVariationSettings = '';
-                    l.el.style.color = '';
-                });
-            });
+        /* Cursor field — bend the structure, light the web */
+        sig.addEventListener('pointermove', (e) => {
+            if (e.pointerType && e.pointerType !== 'mouse') return;
+            const r = canvas.getBoundingClientRect();
+            mouse.x = e.clientX - r.left;
+            mouse.y = e.clientY - r.top;
         });
+        sig.addEventListener('pointerleave', () => {
+            mouse.x = -9999;
+            mouse.y = -9999;
+        });
+
+        /* Debug/verification handle (no behavioural role) */
+        canvas.__gs = {
+            state, mouse, renderFrame,
+            get dots() { return dots; },
+            get edges() { return edges; }
+        };
+
+        /* Baseline: the rule still inks itself, captions still rise */
+        const rulePath = sig.querySelector('.gs-rule-path');
+        const caps = sig.querySelectorAll('.gs-cap');
+        if (!reduced && rulePath) {
+            const len = rulePath.getTotalLength();
+            rulePath.style.strokeDasharray = len;
+            const enter = gsap.timeline({
+                scrollTrigger: {
+                    trigger: sig,
+                    start: 'top 88%',
+                    toggleActions: 'play none none reverse'
+                }
+            });
+            enter.fromTo(rulePath,
+                { strokeDashoffset: len },
+                { strokeDashoffset: 0, duration: 1.2, ease: 'power2.inOut' }, 0.3);
+            enter.from(caps, {
+                y: 10, opacity: 0, duration: 0.8, stagger: 0.12, ease: 'expo.out'
+            }, 0.45);
+        }
     })();
 
     /* ─── Run desktop sections when the viewport is actually desktop ─── */
