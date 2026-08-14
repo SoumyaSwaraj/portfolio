@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1a1a1e"/>
+      <stop offset="100%" stop-color="#0d0d10"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E5C074"/>
+      <stop offset="100%" stop-color="#C79B4A"/>
+    </linearGradient>
+    <radialGradient id="belly" cx="0.5" cy="0.55" r="0.6">
+      <stop offset="0%" stop-color="#F5E9CF"/>
+      <stop offset="100%" stop-color="#E7D5A8"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Background circle -->
+  <circle cx="24" cy="24" r="24" fill="url(#bg)"/>
+  <circle cx="24" cy="24" r="23.5" fill="none" stroke="rgba(201,168,107,0.18)" stroke-width="0.8"/>
+
+  <!-- Clouds -->
+  <ellipse cx="24" cy="42" rx="9.5" ry="2.4" fill="#F5E9CF" opacity="0.7"/>
+  <ellipse cx="18.5" cy="41" rx="4" ry="2.1" fill="#F5E9CF" opacity="0.7"/>
+  <ellipse cx="30" cy="41" rx="4" ry="2.1" fill="#F5E9CF" opacity="0.7"/>
+
+  <!-- Ear tufts -->
+  <path d="M15 17 L17 12 L19.5 16.5 Z" fill="url(#body)"/>
+  <path d="M33 17 L31 12 L28.5 16.5 Z" fill="url(#body)"/>
+
+  <!-- Body -->
+  <ellipse cx="24" cy="26.5" rx="10.5" ry="10" fill="url(#body)"/>
+
+  <!-- Belly -->
+  <ellipse cx="24" cy="29.5" rx="6.5" ry="7" fill="url(#belly)"/>
+
+  <!-- Eye whites -->
+  <circle cx="19.5" cy="23.5" r="3.4" fill="#FFF8EA" stroke="#3A2E18" stroke-width="0.6"/>
+  <circle cx="28.5" cy="23.5" r="3.4" fill="#FFF8EA" stroke="#3A2E18" stroke-width="0.6"/>
+
+  <!-- Pupils -->
+  <circle cx="19.5" cy="23.5" r="1.55" fill="#2A2112"/>
+  <circle cx="20" cy="22.9" r="0.5" fill="#FFF8EA"/>
+  <circle cx="28.5" cy="23.5" r="1.55" fill="#2A2112"/>
+  <circle cx="29" cy="22.9" r="0.5" fill="#FFF8EA"/>
+
+  <!-- Beak -->
+  <path d="M24 26 L22.3 28.2 L25.7 28.2 Z" fill="#C77A2A"/>
+
+  <!-- Cheeks -->
+  <circle cx="17" cy="27.5" r="1.2" fill="#E59B8A" opacity="0.6"/>
+  <circle cx="31" cy="27.5" r="1.2" fill="#E59B8A" opacity="0.6"/>
+</svg>
