@@ -542,6 +542,11 @@
   animation: sparkRotate 12s linear infinite, sparkPulse 4s ease-in-out infinite alternate;
   pointer-events: none;
   z-index: -1; /* Placed slightly behind text */
+  /* Hidden until the entry sequence ignites them (.sparks-live) */
+  visibility: hidden;
+}
+.hero-title.sparks-live .svg-spark {
+  visibility: visible;
 }
 
 .spark-sm {

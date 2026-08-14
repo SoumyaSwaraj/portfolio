@@ -243,41 +243,41 @@
     <!-- ——— Global WebGL Background ——— -->
     <canvas id="webgl-canvas"></canvas>
 
-    <!-- ——— High-End Generative Loader ——— -->
-    <div id="loader" class="loader loader-cinematic">
-        <!-- Colored fluid panels for initial entrance/exit -->
-        <div class="loader-panel panel-left"></div>
-        <div class="loader-panel panel-right"></div>
-        
-        <div class="loader-bg-overlay"></div>
-        
-        <div class="loader-cinematic-content">
-            <div class="loader-title-wrapper">
-                <h1 class="loader-title">
-                    <div class="lt-word lt-word-1">
-                        <span class="lt-char">S</span><span class="lt-char">O</span><span class="lt-char">U</span><span class="lt-char">M</span><span class="lt-char">Y</span><span class="lt-char">A</span>
-                    </div>
-                    <div class="lt-word lt-word-2">
-                        <span class="lt-char">S</span><span class="lt-char">W</span><span class="lt-char">A</span><span class="lt-char">R</span><span class="lt-char">A</span><span class="lt-char">J</span>
-                    </div>
-                </h1>
-                <div class="loader-mask-block"></div>
-            </div>
-            <div class="loader-subtitle">
-                <span class="ls-char">A</span><span class="ls-char">I</span> <span class="ls-char">&amp;</span> <span class="ls-char">C</span><span class="ls-char">L</span><span class="ls-char">O</span><span class="ls-char">U</span><span class="ls-char">D</span> <span class="ls-char">A</span><span class="ls-char">R</span><span class="ls-char">C</span><span class="ls-char">H</span><span class="ls-char">I</span><span class="ls-char">T</span><span class="ls-char">E</span><span class="ls-char">C</span><span class="ls-char">T</span>
+    <!-- ——— Signal Aperture Loader ——— -->
+    <div id="loader" class="loader loader-signal">
+        <!-- Curtain veil: two panels part vertically to reveal the world -->
+        <div class="loader-veil veil-top"></div>
+        <div class="loader-veil veil-bottom"></div>
+
+        <!-- Viewfinder corner frame -->
+        <div class="loader-frame" aria-hidden="true">
+            <span class="lf-corner lf-tl"></span>
+            <span class="lf-corner lf-tr"></span>
+            <span class="lf-corner lf-bl"></span>
+            <span class="lf-corner lf-br"></span>
+        </div>
+
+        <div class="loader-stage">
+            <div class="sig-line" aria-hidden="true"></div>
+            <h1 class="loader-name" aria-label="Soumya Swaraj">
+                <span class="ln-word ln-sans">
+                    <span class="ln-mask"><span class="ln-char">S</span></span><span class="ln-mask"><span class="ln-char">O</span></span><span class="ln-mask"><span class="ln-char">U</span></span><span class="ln-mask"><span class="ln-char">M</span></span><span class="ln-mask"><span class="ln-char">Y</span></span><span class="ln-mask"><span class="ln-char">A</span></span>
+                </span>
+                <span class="ln-word ln-serif">
+                    <span class="ln-mask"><span class="ln-char">S</span></span><span class="ln-mask"><span class="ln-char">w</span></span><span class="ln-mask"><span class="ln-char">a</span></span><span class="ln-mask"><span class="ln-char">r</span></span><span class="ln-mask"><span class="ln-char">a</span></span><span class="ln-mask"><span class="ln-char">j</span></span>
+                </span>
+            </h1>
+            <div class="ltag">
+                <span class="ltag-rule ltag-rule-l" aria-hidden="true"></span>
+                <span class="ltag-text">AI &amp; CLOUD ARCHITECT</span>
+                <span class="ltag-rule ltag-rule-r" aria-hidden="true"></span>
             </div>
         </div>
-        
-        <!-- Peripheral dynamic elements -->
-        <div class="loader-cross cross-tl"></div>
-        <div class="loader-cross cross-tr"></div>
-        <div class="loader-cross cross-bl"></div>
-        <div class="loader-cross cross-br"></div>
 
         <div class="loader-cinematic-bottom">
             <div class="loader-status-strip">
                 <span class="status-indicator"></span>
-                <span id="sys-status" class="status-msg">INITIALIZING WORLD GEOMETRY...</span>
+                <span id="sys-status" class="status-msg">ACQUIRING SIGNAL...</span>
             </div>
             <div class="loader-counter">
                 <span id="progress-text">00</span><span class="pct">%</span>

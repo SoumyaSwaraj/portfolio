@@ -175,4 +175,66 @@
         drift('.pi-stamp', -26);
         drift('.topo-contours svg', -60);
     }
+
+    /* ─── 5. Hero headline: line depth parallax + Fraunces weight wave ───
+       Each title line floats at its own depth against the pointer, and
+       the italic serif glyphs swell in weight as the cursor passes —
+       the variable font itself becomes the hover state. */
+    if (!reduced && finePointer && desktop && window.gsap) {
+        const hero = document.querySelector('.hero');
+        const title = document.querySelector('.hero-title.cinematic');
+        if (hero && title) {
+            // (a) split serif words into chars for the weight wave
+            title.querySelectorAll('.cht-serif').forEach((word) => {
+                Array.from(word.childNodes).forEach((node) => {
+                    if (node.nodeType === 3 && node.textContent.trim()) {
+                        const frag = document.createDocumentFragment();
+                        Array.from(node.textContent).forEach((ch) => {
+                            if (ch.trim() === '') {
+                                frag.appendChild(document.createTextNode(ch));
+                                return;
+                            }
+                            const s = document.createElement('span');
+                            s.className = 'cht-char';
+                            s.textContent = ch;
+                            frag.appendChild(s);
+                        });
+                        word.replaceChild(frag, node);
+                    }
+                });
+            });
+            const chars = title.querySelectorAll('.cht-char');
+
+            // (b) per-line depth setters (lerped by gsap for momentum)
+            const lines = title.querySelectorAll('.cht-line');
+            const depths = [0.55, 1.3, 0.85];
+            const setters = Array.from(lines).map((line, i) => ({
+                x: gsap.quickTo(line, 'x', { duration: 0.7, ease: 'power3.out' }),
+                y: gsap.quickTo(line, 'y', { duration: 0.7, ease: 'power3.out' }),
+                d: depths[i % depths.length]
+            }));
+
+            hero.addEventListener('pointermove', (e) => {
+                const nx = (e.clientX / window.innerWidth) * 2 - 1;
+                const ny = (e.clientY / window.innerHeight) * 2 - 1;
+                setters.forEach((s) => {
+                    s.x(nx * 14 * s.d);
+                    s.y(ny * 8 * s.d);
+                });
+                chars.forEach((c) => {
+                    const r = c.getBoundingClientRect();
+                    const d = Math.hypot(
+                        e.clientX - (r.left + r.width / 2),
+                        e.clientY - (r.top + r.height / 2)
+                    );
+                    const w = 500 + Math.max(0, 1 - d / 190) * 170;
+                    c.style.fontVariationSettings = w > 502 ? "'wght' " + w.toFixed(0) : '';
+                });
+            });
+            hero.addEventListener('pointerleave', () => {
+                setters.forEach((s) => { s.x(0); s.y(0); });
+                chars.forEach((c) => { c.style.fontVariationSettings = ''; });
+            });
+        }
+    }
 })();

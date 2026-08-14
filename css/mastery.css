@@ -139,6 +139,14 @@ button,
   stroke: var(--accent-rust);
 }
 
+/* ─── Hero headline weight wave: the variable font is the hover state ─── */
+.cht-char {
+  transition: font-variation-settings 0.3s ease;
+}
+.cht-line {
+  will-change: transform;
+}
+
 /* ─── Topographic contour accent (human section) ─── */
 .topo-contours {
   position: absolute;

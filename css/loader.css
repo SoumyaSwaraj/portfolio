@@ -1,4 +1,9 @@
-/* =============== Loader =============== */
+/* ============================================================
+   Signal Aperture Loader
+   The loader speaks the hero's type language — sans caps paired
+   with gold italic serif — then parts like a curtain while the
+   WebGL camera falls into the world. One scene, one grammar.
+   ============================================================ */
 .loader {
   position: fixed;
   inset: 0;
@@ -6,129 +11,169 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  align-items: center;
   justify-content: center;
   background-color: transparent;
 }
 
-.loader-panel {
+/* — Curtain veil: two solid panels meeting at the horizon seam — */
+.loader-veil {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 50vw;
-  background: var(--bg-dark);
-  z-index: 0;
-  will-change: transform;
-}
-.loader-panel.panel-left {
   left: 0;
-  transform-origin: left center;
-}
-.loader-panel.panel-right {
   right: 0;
-  transform-origin: right center;
+  height: 50.5%; /* slight overlap kills any subpixel seam */
+  background:
+    radial-gradient(
+      120% 160% at 50% 100%,
+      rgba(42, 33, 19, 0.55) 0%,
+      rgba(14, 21, 19, 0) 55%
+    ),
+    var(--bg-deep);
+  will-change: transform;
+  z-index: 0;
+}
+.veil-top {
+  top: 0;
+}
+.veil-bottom {
+  bottom: 0;
+  background:
+    radial-gradient(
+      120% 160% at 50% 0%,
+      rgba(42, 33, 19, 0.55) 0%,
+      rgba(14, 21, 19, 0) 55%
+    ),
+    var(--bg-deep);
 }
 
-.loader-bg-overlay {
+/* — Viewfinder corner frame — */
+.loader-frame {
   position: absolute;
-  inset: 0;
-  /* Add color variation: subtle warm rust to deep dark green */
-  background: radial-gradient(circle at center, rgba(42, 33, 19, 0.8) 0%, rgba(14, 21, 19, 0.95) 100%);
-  z-index: 1;
-  opacity: 1;
-  transition: opacity 1.2s ease;
-}
-
-.loader-cinematic-content {
-  position: relative;
+  inset: clamp(1.25rem, 4vw, 3rem);
+  pointer-events: none;
   z-index: 2;
+}
+.lf-corner {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  opacity: 0;
+}
+.lf-corner::before,
+.lf-corner::after {
+  content: "";
+  position: absolute;
+  background: rgba(201, 168, 107, 0.55);
+}
+.lf-corner::before {
+  width: 100%;
+  height: 1px;
+}
+.lf-corner::after {
+  width: 1px;
+  height: 100%;
+}
+.lf-tl { top: 0; left: 0; }
+.lf-tr { top: 0; right: 0; transform: rotate(90deg); }
+.lf-br { bottom: 0; right: 0; transform: rotate(180deg); }
+.lf-bl { bottom: 0; left: 0; transform: rotate(270deg); }
+
+/* — Stage: signal line, name, tag — */
+.loader-stage {
+  position: relative;
+  z-index: 3;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  gap: clamp(1.1rem, 2.4vh, 1.8rem);
   text-align: center;
-  gap: 2rem;
-  width: 100%;
+  padding: 0 var(--pad-x);
 }
 
-.loader-title-wrapper {
-  position: relative;
-  display: inline-block;
-  overflow: hidden;
+.sig-line {
+  width: min(340px, 44vw);
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--accent-gold) 18%,
+    var(--accent-cream) 50%,
+    var(--accent-gold) 82%,
+    transparent
+  );
+  box-shadow: 0 0 14px rgba(201, 168, 107, 0.45);
+  transform: scaleX(0);
+  will-change: transform;
 }
 
-.loader-mask-block {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: var(--accent-gold);
-  z-index: 3;
-  transform: scaleY(0);
-  transform-origin: bottom;
-}
-
-.loader-title {
+.loader-name {
   display: flex;
-  flex-direction: column;
-  gap: 0.2em;
-  font-family: var(--font-sans);
-  font-size: clamp(3rem, 8vw, 6rem);
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  color: var(--text-light);
-  line-height: 1;
-  text-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
-}
-
-.lt-word {
-  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
   justify-content: center;
-  overflow: hidden;
+  gap: 0.32em;
+  font-size: clamp(2.4rem, 7.5vw, 5.75rem);
+  line-height: 1;
+  margin: 0;
 }
-
-.lt-char {
-  display: inline-block;
-  will-change: transform, opacity;
-  opacity: 0;
-  color: transparent;
-  -webkit-text-stroke: 1px rgba(255, 255, 255, 0.1);
+.ln-word {
+  display: inline-flex;
 }
-
-.ls-char {
-  display: inline-block;
-  will-change: transform, opacity;
-  opacity: 0;
-  transform: translateY(20px);
+.ln-sans {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-light);
 }
-
-.loader-cross {
-  position: absolute;
-  width: 30px;
-  height: 30px;
-  z-index: 2;
-  opacity: 0;
-}
-.loader-cross::before, .loader-cross::after {
-  content: '';
-  position: absolute;
-  background: rgba(201, 168, 107, 0.4);
-}
-.loader-cross::before { top: 14px; left: 0; width: 30px; height: 1px; }
-.loader-cross::after { top: 0; left: 14px; width: 1px; height: 30px; }
-
-.cross-tl { top: 10%; left: 10%; }
-.cross-tr { top: 10%; right: 10%; }
-.cross-bl { bottom: 15%; left: 10%; }
-.cross-br { bottom: 15%; right: 10%; }
-
-.loader-subtitle {
-  font-family: var(--font-mono);
-  font-size: 0.9rem;
-  letter-spacing: 0.3em;
+.ln-serif {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-style: italic;
   color: var(--accent-gold);
+  text-shadow: 0 0 30px rgba(201, 168, 107, 0.25);
+}
+.ln-mask {
+  display: inline-block;
+  overflow: hidden;
+  /* room for descenders of the italic serif */
+  padding-bottom: 0.16em;
+  margin-bottom: -0.16em;
+}
+.ln-char {
+  display: inline-block;
+  transform: translateY(115%);
+  will-change: transform;
 }
 
+.ltag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.34em;
+  text-indent: 0.34em; /* optically recentre tracked caps */
+  text-transform: uppercase;
+  color: var(--text-dim);
+  opacity: 0;
+  will-change: opacity, letter-spacing;
+}
+.ltag-rule {
+  width: 44px;
+  height: 1px;
+  background: rgba(201, 168, 107, 0.4);
+  transform: scaleX(0);
+  will-change: transform;
+}
+.ltag-rule-l {
+  transform-origin: right center;
+}
+.ltag-rule-r {
+  transform-origin: left center;
+}
+
+/* — Bottom telemetry strip — */
 .loader-cinematic-bottom {
   position: absolute;
   bottom: 2.5rem;
@@ -151,6 +196,7 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 30px;
   backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .status-indicator {
@@ -174,6 +220,7 @@
   font-size: 1.5rem;
   color: var(--accent-gold);
   margin-top: 0.25rem;
+  font-variant-numeric: tabular-nums;
 }
 .loader-counter .pct {
   font-size: 0.8rem;
@@ -182,7 +229,17 @@
 }
 
 @keyframes pulseIndicator {
-  0% { transform: scale(0.8); opacity: 0.5; }
-  100% { transform: scale(1.2); opacity: 1; }
+  0% {
+    transform: scale(0.8);
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(1.2);
+    opacity: 1;
+  }
 }
 
+/* If WebGL init failed, keep the hero's CSS fallback visible */
+body.no-webgl .hero-fallback {
+  opacity: 1;
+}
