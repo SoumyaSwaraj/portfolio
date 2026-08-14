@@ -1,19 +1,27 @@
 /* ============================================================
    Mastery layer — depth tilt · cursor labels · ink underlines ·
-   multi-pace scroll drift. Loaded after every other system;
-   nothing here is required for the page to function.
+   multi-pace scroll drift · hero + signature interactions.
+   Loaded after every other system; nothing here is required for
+   the page to function.
+
+   Desktop-only sections register in `desktopInits` and run once
+   the viewport is actually desktop-sized — whether that is at
+   load or after a later resize — so a small first paint never
+   permanently disables the interaction layer.
    ============================================================ */
 (() => {
     'use strict';
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    const desktop = window.innerWidth > 960;
+    const finePointer = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const desktopMq = window.matchMedia('(min-width: 961px)');
+    const desktopInits = [];
 
     /* ─── 1. Depth tilt + glare on cards ───
        Pointer-tracked rotateX/rotateY with a lerped follow so the card
        has momentum, plus a soft-light glare that trails the pointer. */
-    if (!reduced && finePointer && desktop) {
+    desktopInits.push(() => {
+        if (reduced || !finePointer()) return;
         const TILT_X = 4.5;   // max degrees around X (from vertical pointer travel)
         const TILT_Y = 6.5;   // max degrees around Y (from horizontal pointer travel)
 
@@ -73,40 +81,39 @@
                 if (!raf) raf = requestAnimationFrame(render);
             });
         });
-    }
+    });
 
     /* ─── 2. Cursor micro-labels ───
        The follow ring grows into a small dark pill naming the action. */
-    if (desktop) {
+    desktopInits.push(() => {
         const follow = document.getElementById('cursor-follow');
-        if (follow) {
-            const label = document.createElement('span');
-            label.className = 'cf-label';
-            follow.appendChild(label);
+        if (!follow || follow.querySelector('.cf-label')) return;
+        const label = document.createElement('span');
+        label.className = 'cf-label';
+        follow.appendChild(label);
 
-            [
-                ['.aws-item', 'PDF'],
-                ['.hg-img', 'CANDID'],
-                ['.gl-plate', 'PLATE'],
-                ['.link-arrow', 'OPEN'],
-                ['.brutal-block', 'SCROLL']
-            ].forEach(([sel, text]) => {
-                document.querySelectorAll(sel).forEach((el) => {
-                    el.dataset.cursor = text;
-                });
+        [
+            ['.aws-item', 'PDF'],
+            ['.hg-img', 'CANDID'],
+            ['.gl-plate', 'PLATE'],
+            ['.link-arrow', 'OPEN'],
+            ['.brutal-block', 'SCROLL']
+        ].forEach(([sel, text]) => {
+            document.querySelectorAll(sel).forEach((el) => {
+                el.dataset.cursor = text;
             });
+        });
 
-            document.addEventListener('pointerover', (e) => {
-                const t = e.target.closest('[data-cursor]');
-                if (t) {
-                    label.textContent = t.dataset.cursor;
-                    follow.classList.add('has-label');
-                } else {
-                    follow.classList.remove('has-label');
-                }
-            });
-        }
-    }
+        document.addEventListener('pointerover', (e) => {
+            const t = e.target.closest('[data-cursor]');
+            if (t) {
+                label.textContent = t.dataset.cursor;
+                follow.classList.add('has-label');
+            } else {
+                follow.classList.remove('has-label');
+            }
+        });
+    });
 
     /* ─── 3. Self-drawing ink underlines ───
        Every italic serif word in a section heading earns a hand-drawn
@@ -180,61 +187,166 @@
        Each title line floats at its own depth against the pointer, and
        the italic serif glyphs swell in weight as the cursor passes —
        the variable font itself becomes the hover state. */
-    if (!reduced && finePointer && desktop && window.gsap) {
+    desktopInits.push(() => {
+        if (reduced || !finePointer() || !window.gsap) return;
         const hero = document.querySelector('.hero');
         const title = document.querySelector('.hero-title.cinematic');
-        if (hero && title) {
-            // (a) split serif words into chars for the weight wave
-            title.querySelectorAll('.cht-serif').forEach((word) => {
-                Array.from(word.childNodes).forEach((node) => {
-                    if (node.nodeType === 3 && node.textContent.trim()) {
-                        const frag = document.createDocumentFragment();
-                        Array.from(node.textContent).forEach((ch) => {
-                            if (ch.trim() === '') {
-                                frag.appendChild(document.createTextNode(ch));
-                                return;
-                            }
-                            const s = document.createElement('span');
-                            s.className = 'cht-char';
-                            s.textContent = ch;
-                            frag.appendChild(s);
-                        });
-                        word.replaceChild(frag, node);
+        if (!hero || !title || title.querySelector('.cht-char')) return;
+
+        // (a) split serif words into chars for the weight wave
+        title.querySelectorAll('.cht-serif').forEach((word) => {
+            Array.from(word.childNodes).forEach((node) => {
+                if (node.nodeType === 3 && node.textContent.trim()) {
+                    const frag = document.createDocumentFragment();
+                    Array.from(node.textContent).forEach((ch) => {
+                        if (ch.trim() === '') {
+                            frag.appendChild(document.createTextNode(ch));
+                            return;
+                        }
+                        const s = document.createElement('span');
+                        s.className = 'cht-char';
+                        s.textContent = ch;
+                        frag.appendChild(s);
+                    });
+                    word.replaceChild(frag, node);
+                }
+            });
+        });
+        const chars = title.querySelectorAll('.cht-char');
+
+        // (b) per-line depth setters (lerped by gsap for momentum)
+        const lines = title.querySelectorAll('.cht-line');
+        const depths = [0.55, 1.3, 0.85];
+        const setters = Array.from(lines).map((line, i) => ({
+            x: gsap.quickTo(line, 'x', { duration: 0.7, ease: 'power3.out' }),
+            y: gsap.quickTo(line, 'y', { duration: 0.7, ease: 'power3.out' }),
+            d: depths[i % depths.length]
+        }));
+
+        hero.addEventListener('pointermove', (e) => {
+            const nx = (e.clientX / window.innerWidth) * 2 - 1;
+            const ny = (e.clientY / window.innerHeight) * 2 - 1;
+            setters.forEach((s) => {
+                s.x(nx * 14 * s.d);
+                s.y(ny * 8 * s.d);
+            });
+            chars.forEach((c) => {
+                const r = c.getBoundingClientRect();
+                const d = Math.hypot(
+                    e.clientX - (r.left + r.width / 2),
+                    e.clientY - (r.top + r.height / 2)
+                );
+                const w = 500 + Math.max(0, 1 - d / 190) * 170;
+                c.style.fontVariationSettings = w > 502 ? "'wght' " + w.toFixed(0) : '';
+            });
+        });
+        hero.addEventListener('pointerleave', () => {
+            setters.forEach((s) => { s.x(0); s.y(0); });
+            chars.forEach((c) => { c.style.fontVariationSettings = ''; });
+        });
+    });
+
+    /* ─── 6. Giant Signature — the colophon closes the page ───
+       Chars rise through masks as the footer arrives, the star spins
+       with scroll, the baseline rule inks itself, and on desktop a
+       lift-and-weight wave follows the pointer through the name. */
+    (() => {
+        const sig = document.querySelector('.giant-sig');
+        if (!sig || !window.gsap || !window.ScrollTrigger) return;
+        const chars = sig.querySelectorAll('.gs-char');
+        const star = sig.querySelector('.gs-star');
+        const rulePath = sig.querySelector('.gs-rule-path');
+        const caps = sig.querySelectorAll('.gs-cap');
+
+        if (!reduced) {
+            /* Entrance — same masked-rise grammar as the loader name */
+            const enter = gsap.timeline({
+                scrollTrigger: {
+                    trigger: sig,
+                    start: 'top 90%',
+                    toggleActions: 'play none none reverse'
+                }
+            });
+            enter.from(chars, {
+                yPercent: 112,
+                duration: 1.25,
+                stagger: 0.045,
+                ease: 'expo.out'
+            }, 0);
+            enter.from(star, {
+                scale: 0.3,
+                opacity: 0,
+                duration: 1.3,
+                ease: 'elastic.out(1, 0.55)'
+            }, 0.35);
+            if (rulePath) {
+                const len = rulePath.getTotalLength();
+                rulePath.style.strokeDasharray = len;
+                enter.fromTo(rulePath,
+                    { strokeDashoffset: len },
+                    { strokeDashoffset: 0, duration: 1.2, ease: 'power2.inOut' },
+                    0.45);
+            }
+            enter.from(caps, {
+                y: 10, opacity: 0, duration: 0.8, stagger: 0.12, ease: 'expo.out'
+            }, 0.6);
+
+            /* The star turns with the scroll through the footer */
+            gsap.to(star, {
+                rotation: 160,
+                ease: 'none',
+                scrollTrigger: {
+                    trigger: '.footer',
+                    start: 'top bottom',
+                    end: 'bottom bottom',
+                    scrub: 1
+                }
+            });
+        }
+
+        /* Pointer wave — chars lift and the serif glyphs swell */
+        desktopInits.push(() => {
+            if (reduced || !finePointer()) return;
+            const lifts = Array.from(chars).map((c) => ({
+                el: c,
+                serif: !!c.closest('.gs-w2'),
+                to: gsap.quickTo(c, 'y', { duration: 0.45, ease: 'power3.out' })
+            }));
+            sig.addEventListener('pointermove', (e) => {
+                lifts.forEach((l) => {
+                    const r = l.el.getBoundingClientRect();
+                    const d = Math.abs(e.clientX - (r.left + r.width / 2));
+                    const f = Math.max(0, 1 - d / 260);
+                    l.to(-f * r.height * 0.12);
+                    if (l.serif) {
+                        l.el.style.fontVariationSettings =
+                            f > 0.02 ? "'wght' " + (560 + f * 140).toFixed(0) : '';
+                    } else {
+                        l.el.style.color = f > 0.4 ? 'var(--accent-cream)' : '';
                     }
                 });
             });
-            const chars = title.querySelectorAll('.cht-char');
-
-            // (b) per-line depth setters (lerped by gsap for momentum)
-            const lines = title.querySelectorAll('.cht-line');
-            const depths = [0.55, 1.3, 0.85];
-            const setters = Array.from(lines).map((line, i) => ({
-                x: gsap.quickTo(line, 'x', { duration: 0.7, ease: 'power3.out' }),
-                y: gsap.quickTo(line, 'y', { duration: 0.7, ease: 'power3.out' }),
-                d: depths[i % depths.length]
-            }));
-
-            hero.addEventListener('pointermove', (e) => {
-                const nx = (e.clientX / window.innerWidth) * 2 - 1;
-                const ny = (e.clientY / window.innerHeight) * 2 - 1;
-                setters.forEach((s) => {
-                    s.x(nx * 14 * s.d);
-                    s.y(ny * 8 * s.d);
-                });
-                chars.forEach((c) => {
-                    const r = c.getBoundingClientRect();
-                    const d = Math.hypot(
-                        e.clientX - (r.left + r.width / 2),
-                        e.clientY - (r.top + r.height / 2)
-                    );
-                    const w = 500 + Math.max(0, 1 - d / 190) * 170;
-                    c.style.fontVariationSettings = w > 502 ? "'wght' " + w.toFixed(0) : '';
+            sig.addEventListener('pointerleave', () => {
+                lifts.forEach((l) => {
+                    l.to(0);
+                    l.el.style.fontVariationSettings = '';
+                    l.el.style.color = '';
                 });
             });
-            hero.addEventListener('pointerleave', () => {
-                setters.forEach((s) => { s.x(0); s.y(0); });
-                chars.forEach((c) => { c.style.fontVariationSettings = ''; });
-            });
-        }
+        });
+    })();
+
+    /* ─── Run desktop sections when the viewport is actually desktop ─── */
+    const runDesktopInits = () => desktopInits.forEach((fn) => fn());
+    if (desktopMq.matches) {
+        runDesktopInits();
+    } else {
+        const once = (e) => {
+            if (e.matches) {
+                desktopMq.removeEventListener('change', once);
+                runDesktopInits();
+            }
+        };
+        desktopMq.addEventListener('change', once);
     }
 })();

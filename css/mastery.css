@@ -173,6 +173,113 @@ button,
   z-index: 1;
 }
 
+/* ─── Giant Signature · The Colophon ───
+   The loader's name blown up to full bleed: sans caps + gold italic
+   serif — the brand mark of the whole experience closes the page. */
+.giant-sig {
+  margin: 1rem 0 2.5rem;
+  user-select: none;
+  overflow: hidden;
+}
+.gs-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25em clamp(1.25rem, 3vw, 3rem);
+  font-size: clamp(3.4rem, 8.4vw, 10.5rem);
+  line-height: 0.95;
+}
+.gs-word {
+  flex: 1 1 320px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  min-width: 0;
+}
+.gs-w1 {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--text-light);
+  text-transform: uppercase;
+}
+.gs-w2 {
+  font-family: var(--font-serif);
+  font-weight: 560;
+  font-style: italic;
+  color: var(--accent-gold);
+  text-shadow: 0 0 70px rgba(201, 168, 107, 0.22);
+}
+.gs-mask {
+  display: inline-block;
+  overflow: hidden;
+  padding-bottom: 0.18em;
+  margin-bottom: -0.18em;
+  /* headroom so the pointer wave can lift glyphs without clipping,
+     while the from-below entrance stays masked */
+  padding-top: 0.22em;
+  margin-top: -0.22em;
+}
+.gs-char {
+  display: inline-block;
+  will-change: transform;
+  transition: color 0.35s ease, font-variation-settings 0.3s ease;
+}
+.gs-star {
+  width: clamp(2.2rem, 4.5vw, 4.6rem);
+  height: auto;
+  flex: 0 0 auto;
+  fill: var(--accent-gold);
+  filter: drop-shadow(0 0 14px rgba(201, 168, 107, 0.55));
+  will-change: transform;
+}
+.gs-baseline {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin-top: clamp(1.1rem, 2.5vh, 2rem);
+}
+.gs-cap {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+.gs-rule {
+  flex: 1;
+  height: 7px;
+  min-width: 60px;
+  overflow: visible;
+}
+.gs-rule-path {
+  fill: none;
+  stroke: var(--accent-gold);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.75;
+}
+@media (max-width: 900px) {
+  .gs-row {
+    font-size: clamp(3rem, 13.5vw, 5.5rem);
+    justify-content: center;
+  }
+  .gs-star {
+    order: 2;
+    margin: 0.1em auto;
+  }
+  .gs-w1 { order: 1; }
+  .gs-w2 { order: 3; }
+  .gs-word {
+    flex: 1 1 100%;
+  }
+  .gs-baseline .gs-cap:last-child {
+    display: none; /* one caption is enough on small screens */
+  }
+}
+
 /* ─── Mobile calm: cheaper grain, same mood ─── */
 @media (max-width: 960px) {
   body::after {
