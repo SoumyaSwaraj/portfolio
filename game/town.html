@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <script>
+    const entry = new URLSearchParams(location.search);
+    if (!entry.has("play") && !entry.has("plain")) location.replace("portfolio/");
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <style>
+    html, body { margin: 0; height: 100%; background: #2a62b8; overflow: hidden; }
+    #boot:not(.sci-root) { position: fixed; inset: 0; z-index: 80; background: linear-gradient(#2a62b8, #8eb7f0, #e8a8b4); }
+    #boot:not(.sci-root) .intro-card { visibility: hidden; }
+  </style>
+  <title>Swaraj Town — Soumya Swaraj</title>
+  <meta name="description" content="An anime town about Soumya Swaraj. Walk the streets, read the real work, and visit JustEdit and withicons." />
+  <link rel="icon" href="favicon.png" />
+  <link rel="stylesheet" href="css/game.css" />
+  <link rel="stylesheet" href="css/modules/minimap.css" />
+  <link rel="stylesheet" data-smt-css href="css/modules/map-taxi.css" />
+  <link rel="stylesheet" href="css/modules/guild.css" />
+  <link rel="stylesheet" href="css/modules/cloud-intro.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="view" aria-label="Swaraj Town, a 3D portfolio you can explore"></canvas>
+
+  <div id="boot">
+    <div class="intro-card">
+      <h1>Welcome to the World of Swaraj</h1>
+      <div class="intro-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="boot-progress">
+        <span id="boot-bar"></span>
+      </div>
+      <p id="boot-label">Loading the town</p>
+    </div>
+  </div>
+  <button id="btn-skip" type="button" class="btn btn-ghost hidden">Skip flyover</button>
+
+  <section id="title" class="hidden">
+    <div class="title-card">
+      <p class="eyebrow">A playable portfolio</p>
+      <h1>Swaraj <em>Town</em></h1>
+      <p class="lede">Walk an anime town kept for Soumya Swaraj. The chapters are real: Dhanbad, a clan hall that fell at 15,000 members, small freelance work, JPMorgan Chase, Evergrow, and this year's open workshops — JustEdit and withicons.</p>
+      <div class="title-actions">
+        <button class="btn btn-gold" id="btn-play" type="button">Enter the town</button>
+        <button class="btn btn-ghost" id="btn-plain" type="button">Read the plain portfolio</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="hud" class="hidden">
+    <div class="topbar">
+      <div class="brand">
+        <strong>Soumya Swaraj</strong>
+        <span id="hud-place">Swaraj Town</span>
+      </div>
+      <nav class="nav-pills" aria-label="Portfolio">
+        <button class="pill" type="button" data-plain="about">About</button>
+        <button class="pill" type="button" data-plain="work">Work</button>
+        <button class="pill" type="button" data-plain="contact">Contact</button>
+        <button class="pill" type="button" id="btn-map">Map</button>
+        <button class="pill" type="button" id="btn-leave">Plain view</button>
+        <a class="pill" href="portfolio/">Portfolio</a>
+      </nav>
+    </div>
+    <p class="hint" id="hint">WASD walk · drag to look · E enter or read · Space jump · F personal flight · V first or third person · Shift sprint · M map</p>
+    <div class="journal" id="journal">Town chronicle</div>
+    <div class="prompt hidden" id="prompt">E · Read</div>
+  </div>
+
+  <div id="touch" class="hidden">
+    <div class="stick" id="stick" aria-label="Move">
+      <div class="knob" id="knob"></div>
+    </div>
+    <div class="look" id="look" aria-label="Look"></div>
+    <button class="touch-btn touch-sprint" id="btn-sprint" type="button">Rush</button>
+    <button class="touch-btn touch-jump" id="btn-jump" type="button">Jump</button>
+    <button class="touch-btn touch-fly" id="btn-fly" type="button">Fly</button>
+    <button class="touch-btn touch-view" id="btn-view" type="button">1st</button>
+    <button class="touch-btn touch-dive hidden" id="btn-dive" type="button">Dive</button>
+    <button class="touch-btn" id="btn-act" type="button">Act</button>
+  </div>
+
+  <div id="minimap-wrap" class="hidden">
+    <canvas id="minimap" width="168" height="168" aria-label="Town minimap. Tap to teleport."></canvas>
+  </div>
+  <div id="play" class="hidden"></div>
+  <div id="desk" class="hidden"></div>
+
+  <div id="dialog" class="hidden">
+    <article class="sheet" id="sheet">
+      <p class="kicker" id="dlg-kicker"></p>
+      <h2 id="dlg-title"></h2>
+      <div id="dlg-body"></div>
+      <div class="dialog-actions">
+        <button class="btn" id="dlg-close" type="button">Keep walking</button>
+        <button class="btn btn-gold hidden" id="dlg-challenge" type="button">Challenge</button>
+        <a class="btn btn-gold hidden" id="dlg-link" target="_blank" rel="noopener">Open the site</a>
+      </div>
+    </article>
+  </div>
+
+  <div id="comic" class="hidden"><div class="burst" id="burst"></div></div>
+
+  <div id="plain" class="hidden">
+    <div class="plain-wrap">
+      <nav class="plain-nav">
+        <button class="btn" type="button" id="plain-back">Return to the island</button>
+        <a class="btn btn-ghost" href="portfolio/">Back to portfolio</a>
+        <a class="btn btn-ghost" href="#about">About</a>
+        <a class="btn btn-ghost" href="#work">Work</a>
+        <a class="btn btn-ghost" href="#products">This year</a>
+        <a class="btn btn-ghost" href="#contact">Contact</a>
+      </nav>
+      <div id="plain-root"></div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
