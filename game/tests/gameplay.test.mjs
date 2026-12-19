@@ -1,9 +1,9 @@
-// Run with node --test game/gameplay.test.mjs. No browser or asset server needed.
+// Run with node --test game/tests/*.mjs. No browser or asset server needed.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BUILDINGS, HILL_ROADS, ROADS, GUILD_PLOT, BIRD_PLOT, streetGraph, nearestStreet } from "./js/streets.js";
-import { drive, resolveCar } from "./js/driving.js";
-import { recoverPedestrian, sweepPedestrians } from "./js/traffic.js";
+import { BUILDINGS, HILL_ROADS, ROADS, GUILD_PLOT, BIRD_PLOT, streetGraph, nearestStreet } from "../js/streets.js";
+import { drive, resolveCar } from "../js/driving.js";
+import { recoverPedestrian, sweepPedestrians } from "../js/traffic.js";
 
 const flat = () => 0;
 const carAtRest = () => ({ x: 0, z: 0, y: 0, yaw: 0, steer: 0, speed: 0 });
