@@ -103,8 +103,70 @@ function clothTex(color) {
   return canvasTex(`cloth:${color}`, (g, w, h) => {
     g.fillStyle = color;
     g.fillRect(0, 0, w, h);
-    g.fillStyle = "rgba(255,255,255,0.12)";
-    for (let y = 0; y < h; y += 10) g.fillRect(0, y, w, 3);
+    for (let x = 0; x < w; x += 7) {
+      g.fillStyle = x % 14 === 0 ? "rgba(255,255,255,0.16)" : "rgba(40,24,18,0.12)";
+      g.fillRect(x, 0, 3, h);
+    }
+    g.fillStyle = "rgba(255,255,255,0.10)";
+    for (let y = 0; y < h; y += 10) g.fillRect(0, y, w, 2);
+  }, 128, 128, [2, 2]);
+}
+
+const BOOK_PALETTE = ["#8a3d32", "#3d5a6a", "#4f7a52", "#c4a05a", "#6a4060", "#a05048", "#3d4a58", "#7a5844"];
+
+function bookTex(seed) {
+  return canvasTex(`book:${seed}`, (g, w, h) => {
+    const base = BOOK_PALETTE[seed % BOOK_PALETTE.length];
+    g.fillStyle = base;
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "rgba(255,236,210,0.95)";
+    g.fillRect(4, 8, w - 8, 6);
+    g.fillRect(6, h * 0.38, w - 12, 3);
+    g.fillStyle = seed % 2 ? "#e2c27a" : "#f0d7a4";
+    g.fillRect(5, h * 0.62, w - 10, 2);
+    g.fillStyle = "rgba(30,18,12,0.4)";
+    g.fillRect(0, 0, 4, h);
+    g.fillStyle = "rgba(255,248,230,0.55)";
+    g.fillRect(w - 5, 2, 3, h - 4);
+    g.fillStyle = "rgba(255,255,255,0.14)";
+    g.fillRect(w - 3, 0, 2, h);
+  }, 48, 96);
+}
+
+function artTex(seed, tint) {
+  return canvasTex(`art:${seed}:${tint}`, (g, w, h) => {
+    g.fillStyle = "#efe4d2";
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = tint;
+    g.fillRect(0, h * 0.55, w, h * 0.45);
+    g.fillStyle = "#f0c36a";
+    g.beginPath();
+    g.arc(w * 0.72, h * 0.28, 16, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = "#4f7a52";
+    g.beginPath();
+    g.moveTo(0, h * 0.62);
+    g.lineTo(w * 0.35, h * 0.38);
+    g.lineTo(w * 0.7, h * 0.66);
+    g.lineTo(w, h * 0.5);
+    g.lineTo(w, h);
+    g.lineTo(0, h);
+    g.fill();
+    g.fillStyle = "#6a4330";
+    g.fillRect(w * 0.18, h * 0.58, 18, 28);
+  }, 128, 96);
+}
+
+function quiltTex(a, b) {
+  return canvasTex(`quilt:${a}:${b}`, (g, w, h) => {
+    g.fillStyle = a;
+    g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 24) {
+      for (let x = 0; x < w; x += 24) {
+        g.fillStyle = ((x + y) / 24) % 2 ? b : a;
+        g.fillRect(x + 2, y + 2, 20, 20);
+      }
+    }
   }, 128, 128, [2, 2]);
 }
 
@@ -421,10 +483,33 @@ function dressWindows(room) {
     g.add(glass);
     room.localBox(g, 0, 0, 0.07, 0.05, win.h, 0.03, WOOD_DARK);
     room.localBox(g, 0, 0, 0.07, win.w, 0.05, 0.03, WOOD_DARK);
-    const left = mesh(BOX, mat(0xffffff, curtain), -win.w * 0.38, 0.02, 0.1, win.w * 0.28, win.h + 0.12, 0.04);
-    const right = mesh(BOX, mat(0xffffff, curtain), win.w * 0.38, 0.02, 0.1, win.w * 0.28, win.h + 0.12, 0.04);
-    g.add(left, right);
-    room.localBox(g, 0, win.h * 0.52, 0.1, win.w + 0.2, 0.08, 0.08, WOOD);
+    const curtainDark = mat(0xd8c4b0, curtain);
+    const curtainLite = mat(0xffffff, curtain);
+    for (const side of [-1, 1]) {
+      for (let f = 0; f < 6; f++) {
+        const fold = mesh(
+          BOX,
+          f % 2 ? curtainDark : curtainLite,
+          side * (win.w * 0.28 + f * 0.042),
+          0.02 - (f % 2) * 0.04,
+          0.1 + (f % 2) * 0.055,
+          0.07,
+          win.h + 0.2 - (f % 3) * 0.05,
+          0.07
+        );
+        fold.rotation.z = side * (0.06 + f * 0.02);
+        fold.rotation.y = side * 0.08;
+        g.add(fold);
+      }
+      const gather = mesh(BOX, curtainLite, side * win.w * 0.42, -win.h * 0.06, 0.14, 0.18, 0.26, 0.1);
+      g.add(gather);
+    }
+    room.localBox(g, 0, win.h * 0.58, 0.11, win.w + 0.34, 0.12, 0.08, WOOD);
+    const valance = mesh(BOX, mat(0xffffff, curtain), 0, win.h * 0.5, 0.13, win.w + 0.22, 0.16, 0.05);
+    g.add(valance);
+    room.localBox(g, 0, win.h * 0.52, 0.12, win.w + 0.28, 0.07, 0.07, WOOD);
+    room.localBox(g, -win.w * 0.42, win.h * 0.52, 0.14, 0.08, 0.1, 0.08, 0xc4a05a);
+    room.localBox(g, win.w * 0.42, win.h * 0.52, 0.14, 0.08, 0.1, 0.08, 0xc4a05a);
     room.add(g, { name: `window-${i}`, solid: false, camera: false, keep: true });
   });
 }
@@ -490,11 +575,26 @@ function makeBookshelf(room, x, z, rot, tall = true) {
   for (let s = 0; s < shelves; s++) {
     const y = 0.28 + s * ((h - 0.4) / shelves);
     room.localBox(g, 0, y, 0.02, w - 0.08, 0.04, 0.3, WOOD_LIGHT);
-    const books = 5 + (s % 3);
-    for (let b = 0; b < books; b++) {
-      const bh = 0.22 + ((b + s) % 3) * 0.05;
-      const color = [0x8a3d32, 0x3d5a6a, 0x4f7a52, 0xc4a05a, 0x6a4060][(b + s) % 5];
-      room.localBox(g, -w * 0.38 + b * 0.16, y + bh / 2 + 0.02, 0.04, 0.12, bh, 0.2, color);
+    let cursor = -w * 0.44;
+    let b = 0;
+    while (cursor < w * 0.4 && b < 12) {
+      const thick = 0.055 + ((b + s + Math.floor(room.rng() * 4)) % 5) * 0.022;
+      const bh = 0.17 + ((b * 3 + s) % 5) * 0.032;
+      const lean = b === 4 || b === 9 ? 0.22 : 0;
+      const book = mesh(BOX, mat(0xffffff, bookTex(b + s * 7 + Math.floor(room.rng() * 8))), cursor + thick / 2, y + bh / 2 + 0.02, 0.05, thick, bh, 0.16 + (b % 3) * 0.02);
+      book.rotation.z = lean;
+      g.add(book);
+      const pages = mesh(BOX, mat(0xf3e6d4), cursor + thick / 2, y + bh + 0.015, 0.05, thick * 0.82, 0.012, 0.14);
+      pages.rotation.z = lean;
+      g.add(pages);
+      cursor += thick + 0.01;
+      b += 1;
+    }
+    if (s === shelves - 1) {
+      const flatA = mesh(BOX, mat(0xffffff, bookTex(3)), w * 0.18, y + 0.07, 0.05, 0.2, 0.045, 0.15);
+      const flatB = mesh(BOX, mat(0xffffff, bookTex(11)), w * 0.2, y + 0.12, 0.05, 0.18, 0.04, 0.14);
+      flatB.rotation.y = 0.12;
+      g.add(flatA, flatB);
     }
   }
   return room.add(g, { name: tall ? "bookcase" : "low-bookcase", solid: true });
@@ -506,13 +606,34 @@ function makeBed(room, x, z, rot, wide = false) {
   g.rotation.y = rot;
   const w = wide ? 1.7 : 1.15;
   const d = 2.05;
-  room.localBox(g, 0, 0.22, 0, w, 0.28, d, WOOD);
-  room.localBox(g, 0, 0.42, 0, w - 0.08, 0.16, d - 0.08, 0xf0e2cc);
-  room.localBox(g, 0, 0.52, 0.15, w - 0.12, 0.1, d * 0.62, room.theme.curtain === "#8a4038" ? 0xa05048 : 0x6a7a98);
-  room.localBox(g, -w * 0.22, 0.58, -d * 0.32, 0.42, 0.14, 0.32, LINEN);
-  room.localBox(g, w * 0.22, 0.58, -d * 0.32, 0.42, 0.14, 0.32, LINEN);
-  room.localBox(g, 0, 0.7, -d / 2 + 0.06, w, 0.7, 0.1, WOOD_DARK);
-  return room.add(g, { name: wide ? "double-bed" : "single-bed", solid: true });
+  room.localBox(g, 0, 0.18, 0, w + 0.06, 0.22, d + 0.06, WOOD);
+  room.localBox(g, -w / 2 + 0.05, 0.55, -d / 2 + 0.05, 0.08, 0.9, 0.08, WOOD_DARK);
+  room.localBox(g, w / 2 - 0.05, 0.55, -d / 2 + 0.05, 0.08, 0.9, 0.08, WOOD_DARK);
+  room.localBox(g, 0, 0.38, 0, w - 0.06, 0.14, d - 0.06, 0xf0e2cc);
+  const quilt = mesh(BOX, mat(0xffffff, quiltTex(room.theme.rug[0], room.theme.rug[1])), 0, 0.5, 0.18, w - 0.1, 0.08, d * 0.62);
+  g.add(quilt);
+  const rumple = mesh(BOX, mat(0xffffff, quiltTex(room.theme.rug[1], room.theme.rug[0])), 0.08, 0.56, 0.42, w * 0.55, 0.05, 0.38);
+  rumple.rotation.z = 0.08;
+  g.add(rumple);
+  const pillowL = mesh(BOX, mat(LINEN), -w * 0.22, 0.56, -d * 0.32, 0.4, 0.12, 0.28);
+  const pillowR = mesh(BOX, mat(0xf3e6d4), w * 0.22, 0.57, -d * 0.3, 0.38, 0.11, 0.26);
+  pillowL.rotation.y = 0.12;
+  pillowR.rotation.y = -0.1;
+  g.add(pillowL, pillowR);
+  if (wide) {
+    const bolster = mesh(BOX, mat(0xffffff, clothTex(room.theme.curtain)), 0, 0.58, -d * 0.28, w * 0.42, 0.1, 0.16);
+    g.add(bolster);
+  }
+  room.localBox(g, 0, 0.78, -d / 2 + 0.06, w, 0.78, 0.1, WOOD_DARK);
+  room.localBox(g, 0, 1.12, -d / 2 + 0.06, w * 0.7, 0.08, 0.08, WOOD);
+  const bed = room.add(g, { name: wide ? "double-bed" : "single-bed", solid: true });
+  const slipL = mesh(BOX, mat(0x6a4330), x - 0.18, 0.05, z + d * 0.42, 0.16, 0.05, 0.28);
+  const slipR = mesh(BOX, mat(0x4a2e22), x + 0.12, 0.05, z + d * 0.46, 0.16, 0.05, 0.28);
+  slipL.rotation.y = rot + 0.2;
+  slipR.rotation.y = rot - 0.15;
+  room.add(slipL, { name: "slipper", solid: false, camera: false, keep: true });
+  room.add(slipR, { name: "slipper", solid: false, camera: false, keep: true });
+  return bed;
 }
 
 function makeNightstand(room, x, z) {
@@ -541,7 +662,10 @@ function makeDesk(room, x, z, rot) {
   room.localBox(g, -0.55, 0.36, 0, 0.1, 0.72, 0.55, WOOD);
   room.localBox(g, 0.55, 0.36, 0, 0.1, 0.72, 0.55, WOOD);
   room.localBox(g, 0.28, 0.78, 0.05, 0.32, 0.03, 0.24, 0xf4ead8);
-  room.localBox(g, -0.3, 0.8, -0.05, 0.18, 0.08, 0.14, 0x3d5a6a);
+  room.localBox(g, 0.3, 0.81, 0.05, 0.28, 0.02, 0.2, 0xf7efe4);
+  const deskBook = mesh(BOX, mat(0xffffff, bookTex(4)), -0.28, 0.8, -0.05, 0.16, 0.05, 0.2);
+  g.add(deskBook);
+  g.add(mesh(CYL, mat(0xf7efe4), 0.48, 0.8, -0.12, 0.1, 0.08, 0.1));
   const lamp = makeTableLamp();
   lamp.position.set(-0.42, 0.76, 0.1);
   g.add(lamp);
@@ -574,7 +698,16 @@ function makeTable(room, x, z, w = 1.2, d = 0.8, round = false) {
     room.localBox(g, -w * 0.4, 0.36, d * 0.35, 0.08, 0.72, 0.08, WOOD);
     room.localBox(g, w * 0.4, 0.36, d * 0.35, 0.08, 0.72, 0.08, WOOD);
   }
+  addTableware(g, round ? 0.78 : 0.78);
   return room.add(g, { name: round ? "round-table" : "table", solid: true });
+}
+
+function addTableware(g, y) {
+  g.add(mesh(CYL, mat(0xf7efe4), -0.16, y + 0.02, 0.08, 0.2, 0.025, 0.2));
+  g.add(mesh(CYL, mat(0xf3e6d4), 0.18, y + 0.02, -0.06, 0.18, 0.025, 0.18));
+  g.add(mesh(CYL, mat(0xc46a4a), 0.02, y + 0.06, 0.02, 0.09, 0.08, 0.09));
+  g.add(mesh(CYL, mat(0xe2b15a), -0.02, y + 0.05, -0.16, 0.12, 0.05, 0.12));
+  g.add(mesh(BOX, mat(0xd8c4a4), 0.22, y + 0.03, 0.12, 0.12, 0.01, 0.02));
 }
 
 function makeSofa(room, x, z, rot) {
@@ -587,6 +720,9 @@ function makeSofa(room, x, z, rot) {
   room.localBox(g, 0.78, 0.5, 0, 0.14, 0.4, 0.7, 0x7a4a3c);
   room.localBox(g, -0.35, 0.54, 0.04, 0.5, 0.1, 0.42, 0xc4a07a);
   room.localBox(g, 0.35, 0.54, 0.04, 0.5, 0.1, 0.42, 0xc4a07a);
+  const throwPillow = mesh(BOX, mat(0xffffff, clothTex(room.theme.curtain)), 0.05, 0.62, 0.08, 0.32, 0.18, 0.12);
+  throwPillow.rotation.z = 0.15;
+  g.add(throwPillow);
   return room.add(g, { name: "sofa", solid: true });
 }
 
@@ -595,19 +731,37 @@ function makeKitchen(room, x, z, rot, len = 2.4) {
   g.position.set(x, 0, z);
   g.rotation.y = rot;
   room.localBox(g, 0, 0.46, 0, len, 0.92, 0.62, WOOD);
+  room.localBox(g, -len * 0.25, 0.5, 0.3, len * 0.42, 0.7, 0.04, WOOD_DARK);
+  room.localBox(g, len * 0.25, 0.5, 0.3, len * 0.42, 0.7, 0.04, WOOD_DARK);
+  room.localBox(g, -len * 0.25, 0.5, 0.33, 0.05, 0.05, 0.03, 0xc4a05a);
+  room.localBox(g, len * 0.25, 0.5, 0.33, 0.05, 0.05, 0.03, 0xc4a05a);
   room.localBox(g, 0, 0.94, 0, len + 0.06, 0.08, 0.68, 0xd8c4a4);
   room.localBox(g, -len * 0.28, 0.98, 0.05, 0.42, 0.06, 0.36, 0x8aa0b0);
+  room.localBox(g, -len * 0.28, 1.04, 0.05, 0.08, 0.1, 0.08, IRON);
   room.localBox(g, len * 0.28, 1.02, 0, 0.5, 0.12, 0.48, IRON);
-  room.localBox(g, len * 0.28, 1.12, 0.05, 0.16, 0.08, 0.16, 0x2a2430);
+  room.localBox(g, len * 0.22, 1.12, 0.08, 0.16, 0.08, 0.16, 0x2a2430);
+  room.localBox(g, len * 0.34, 1.12, -0.08, 0.16, 0.08, 0.16, 0x2a2430);
+  g.add(mesh(CYL, mat(0x8a8680), len * 0.28, 1.2, 0.02, 0.22, 0.12, 0.22));
+  g.add(mesh(CYL, mat(0xc46a4a), -0.05, 1.08, 0.12, 0.16, 0.1, 0.16));
   room.localBox(g, -len * 0.22, 1.72, -0.12, len * 0.38, 0.62, 0.28, WOOD_LIGHT);
   room.localBox(g, len * 0.22, 1.72, -0.12, len * 0.38, 0.62, 0.28, WOOD_LIGHT);
   room.localBox(g, -len * 0.22, 1.72, 0.03, 0.03, 0.5, 0.02, WOOD_DARK);
   room.localBox(g, len * 0.22, 1.72, 0.03, 0.03, 0.5, 0.02, WOOD_DARK);
-  room.localBox(g, -0.4, 1.18, 0.1, 0.18, 0.22, 0.18, 0xc46a4a);
-  room.localBox(g, 0.15, 1.16, 0.12, 0.22, 0.12, 0.22, 0xe2b15a);
+  room.localBox(g, -0.42, 1.08, 0.14, 0.28, 0.03, 0.18, 0xc4a07a);
+  g.add(mesh(SPH, mat(0xe2b15a), 0.12, 1.08, 0.16, 0.22, 0.12, 0.16));
+  g.add(mesh(SPH, mat(0xd9a066), 0.32, 1.07, 0.14, 0.18, 0.1, 0.14));
   room.localBox(g, 0.05, 2.18, 0.08, len * 0.55, 0.04, 0.04, IRON);
-  room.localBox(g, -0.28, 2.02, 0.08, 0.16, 0.22, 0.16, 0x8a8680);
-  room.localBox(g, 0.22, 2.04, 0.08, 0.18, 0.18, 0.18, 0xb08958);
+  g.add(mesh(CYL, mat(0x8a8680), -0.28, 2.02, 0.08, 0.14, 0.2, 0.14));
+  g.add(mesh(CYL, mat(0xb08958), 0.08, 2.04, 0.08, 0.12, 0.16, 0.12));
+  g.add(mesh(CYL, mat(0x6a8f62), 0.32, 2.03, 0.08, 0.1, 0.18, 0.1));
+  g.add(mesh(CYL, mat(0xf7efe4), -len * 0.08, 1.08, -0.12, 0.1, 0.08, 0.1));
+  g.add(mesh(CYL, mat(0xc46a4a), len * 0.08, 1.08, -0.1, 0.09, 0.08, 0.09));
+  room.localBox(g, len * 0.02, 1.07, 0.18, 0.22, 0.03, 0.16, 0xd8c4a4);
+  g.add(mesh(SPH, mat(0xc46a4a), -len * 0.38, 1.08, 0.12, 0.1, 0.08, 0.1));
+  g.add(mesh(SPH, mat(0xe2b15a), -len * 0.32, 1.08, 0.16, 0.09, 0.07, 0.09));
+  room.localBox(g, len * 0.12, 1.08, 0.16, 0.32, 0.025, 0.04, WOOD_LIGHT);
+  g.add(mesh(CYL, mat(0xf7efe4), len * 0.4, 1.08, 0.14, 0.12, 0.06, 0.12));
+  g.add(mesh(SPH, mat(0xd9a066), len * 0.18, 1.1, -0.08, 0.16, 0.1, 0.14));
   return room.add(g, { name: "kitchen", solid: true });
 }
 
@@ -638,7 +792,12 @@ function makePlant(room, x, z, tall = true) {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
   g.add(mesh(CYL, mat(0xb56a48), 0, 0.16, 0, 0.28, 0.32, 0.28));
-  g.add(mesh(SPH, mat(0x4f8a52), 0, tall ? 0.7 : 0.48, 0, tall ? 0.55 : 0.4, tall ? 0.7 : 0.42, tall ? 0.55 : 0.4));
+  g.add(mesh(CYL, mat(0x8d5a3c), 0, 0.32, 0, 0.22, 0.06, 0.22));
+  const leaf = tall ? 0.55 : 0.38;
+  g.add(mesh(SPH, mat(0x4f8a52), 0, tall ? 0.72 : 0.5, 0, leaf, tall ? 0.62 : 0.4, leaf));
+  g.add(mesh(SPH, mat(0x3f7a48), 0.16, tall ? 0.62 : 0.44, 0.08, leaf * 0.7, leaf * 0.7, leaf * 0.7));
+  g.add(mesh(SPH, mat(0x5d9a58), -0.14, tall ? 0.66 : 0.46, -0.06, leaf * 0.65, leaf * 0.7, leaf * 0.65));
+  g.add(mesh(CONE, mat(0x4a8a4a), 0.04, tall ? 0.95 : 0.68, 0.02, 0.22, 0.28, 0.22));
   return room.add(g, { name: "plant", solid: true });
 }
 
@@ -666,9 +825,11 @@ function makeShelf(room, x, y, z, rot, w = 1.1) {
   g.position.set(x, y, z);
   g.rotation.y = rot;
   room.localBox(g, 0, 0, 0, w, 0.06, 0.22, WOOD);
-  room.localBox(g, -w * 0.25, 0.16, 0, 0.16, 0.26, 0.14, 0x6a8f62);
-  room.localBox(g, 0.1, 0.14, 0, 0.12, 0.22, 0.12, 0xc46a4a);
-  room.localBox(g, 0.32, 0.12, 0, 0.18, 0.18, 0.12, 0xe2b15a);
+  g.add(mesh(CYL, mat(0x6a8f62), -w * 0.28, 0.16, 0, 0.1, 0.22, 0.1));
+  g.add(mesh(CYL, mat(0xc46a4a), -0.05, 0.15, 0, 0.09, 0.2, 0.09));
+  g.add(mesh(CYL, mat(0xe2b15a), 0.16, 0.13, 0, 0.11, 0.16, 0.11));
+  const shelfBook = mesh(BOX, mat(0xffffff, bookTex(6)), w * 0.32, 0.12, 0, 0.08, 0.18, 0.14);
+  g.add(shelfBook);
   return room.add(g, { name: "wall-shelf", solid: false, camera: false, keep: true });
 }
 
@@ -676,8 +837,10 @@ function makePainting(room, x, y, z, rot, color = 0xc46a4a) {
   const g = new THREE.Group();
   g.position.set(x, y, z);
   g.rotation.y = rot;
-  room.localBox(g, 0, 0, 0, 0.7, 0.52, 0.04, WOOD_DARK);
-  room.localBox(g, 0, 0, 0.02, 0.58, 0.4, 0.02, color);
+  room.localBox(g, 0, 0, 0, 0.74, 0.56, 0.05, WOOD_DARK);
+  room.localBox(g, 0, 0, 0.02, 0.66, 0.48, 0.02, 0xc4a07a);
+  const art = mesh(BOX, mat(0xffffff, artTex(Math.floor(color), `#${color.toString(16).padStart(6, "0")}`)), 0, 0, 0.035, 0.58, 0.4, 0.015);
+  g.add(art);
   return room.add(g, { name: "painting", solid: false, camera: false, keep: true });
 }
 
@@ -701,6 +864,9 @@ function makeGameTable(room, x, z, kind) {
         room.localBox(g, -0.35 + i * 0.1, 0.81, -0.35 + j * 0.1, 0.095, 0.02, 0.095, (i + j) % 2 ? 0xf3d2b0 : 0x8a4038);
       }
     }
+    [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3], [0, -0.2], [0.1, 0.2]].forEach(([px, pz], i) => {
+      g.add(mesh(CYL, mat(i < 3 ? 0xf3e6d4 : 0x2a2430), px, 0.88, pz, 0.05, 0.1, 0.05));
+    });
   } else if (kind === "cards") {
     room.localBox(g, -0.15, 0.8, 0.05, 0.18, 0.02, 0.26, 0xf7efe4);
     room.localBox(g, 0.12, 0.8, -0.08, 0.18, 0.02, 0.26, 0xf7efe4);
@@ -726,9 +892,18 @@ function makeCounterBar(room, x, z, rot, len = 2.6) {
   room.localBox(g, 0, 0.58, 0.26, len - 0.12, 0.72, 0.04, WOOD_DARK);
   room.localBox(g, 0, 1.06, 0, len + 0.08, 0.08, 0.62, WOOD_LIGHT);
   room.localBox(g, 0, 0.18, 0.3, len - 0.2, 0.05, 0.05, IRON);
-  for (let i = 0; i < 6; i++) {
-    room.localBox(g, -len * 0.38 + i * 0.22, 1.22, 0, 0.08, 0.24, 0.08, i % 2 ? 0x6a8f62 : 0xc46a4a);
+  for (let i = 0; i < 7; i++) {
+    g.add(mesh(CYL, mat(i % 2 ? 0x6a8f62 : 0xc46a4a), -len * 0.4 + i * 0.18, 1.22, 0.02, 0.07, 0.22, 0.07));
+    g.add(mesh(CYL, mat(0xf7efe4), -len * 0.4 + i * 0.18, 1.35, 0.02, 0.04, 0.05, 0.04));
   }
+  g.add(mesh(CYL, mat(0xf7efe4), 0.35, 1.12, 0.12, 0.12, 0.08, 0.12));
+  g.add(mesh(CYL, mat(0xc46a4a), -0.4, 1.12, 0.1, 0.1, 0.08, 0.1));
+  g.add(mesh(CYL, mat(0xf3e6d4), 0.7, 1.11, 0.08, 0.16, 0.03, 0.16));
+  g.add(mesh(CYL, mat(0xf7efe4), -0.75, 1.11, 0.1, 0.15, 0.03, 0.15));
+  g.add(mesh(CYL, mat(0xe2b15a), 0.55, 1.14, -0.08, 0.08, 0.1, 0.08));
+  g.add(mesh(CYL, mat(0x6a8f62), -0.15, 1.16, -0.06, 0.07, 0.16, 0.07));
+  room.localBox(g, 0.05, 1.12, 0.14, 0.28, 0.03, 0.18, 0xd8c4a4);
+  room.localBox(g, 0, 1.1, 0.18, len * 0.7, 0.015, 0.12, 0xc46a4a);
   return room.add(g, { name: "bar", solid: true });
 }
 
@@ -773,11 +948,256 @@ function furnishHome(room, layout) {
   if (layout.plant) makePlant(room, layout.plantX ?? right - 0.15, front - 0.55, true);
   if (layout.lamp) makeFloorLamp(room, layout.lampX ?? left + 0.2, 0.9);
   if (layout.cabinet) makeCabinet(room, layout.cabinetSide === "right" ? right : left, back + 0.35, layout.cabinetSide === "right" ? -Math.PI / 2 : Math.PI / 2);
+  if (!layout.shelf) makeBookshelf(room, layout.bedSide === "right" ? left : right, 0.15, layout.bedSide === "right" ? Math.PI / 2 : -Math.PI / 2, m.innerHalfW > 2.4);
+  if (!layout.plant) makePlant(room, left + 0.15, front - 0.5, true);
+  if (!layout.lamp) makeFloorLamp(room, right - 0.2, 0.85);
   makeShelf(room, 0, 1.85, back + 0.08, 0, Math.min(1.4, m.innerHalfW));
   makePainting(room, left + 0.04, 1.85, 0.4, Math.PI / 2, layout.paint || 0xc46a4a);
+  makePainting(room, right - 0.04, 1.9, -0.35, -Math.PI / 2, layout.paint || 0x4a5878);
+  makeBasket(room, left + 0.2, back + 0.35);
   if (layout.crates) {
     makeCrate(room, right - 0.2, front - 0.7, 0.48);
     makeCrate(room, right - 0.2, front - 1.25, 0.4);
+  }
+  dressHomeDensity(room, layout);
+}
+
+function makeBasket(room, x, z) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.add(mesh(CYL, mat(0xb08958), 0, 0.16, 0, 0.32, 0.28, 0.32));
+  g.add(mesh(CYL, mat(0xc4a07a), 0, 0.3, 0, 0.34, 0.04, 0.34));
+  g.add(mesh(SPH, mat(0xc46a4a), 0.04, 0.34, 0.02, 0.12, 0.1, 0.12));
+  g.add(mesh(SPH, mat(0xe2b15a), -0.06, 0.33, -0.04, 0.1, 0.08, 0.1));
+  return room.add(g, { name: "basket", solid: true });
+}
+
+function makeWardrobe(room, x, z, rot) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = rot;
+  room.localBox(g, 0, 1.05, 0, 0.95, 2.1, 0.48, WOOD);
+  room.localBox(g, -0.22, 1.05, 0.25, 0.42, 1.9, 0.03, WOOD_DARK);
+  room.localBox(g, 0.22, 1.05, 0.25, 0.42, 1.9, 0.03, WOOD_DARK);
+  room.localBox(g, -0.06, 1.05, 0.28, 0.04, 0.08, 0.04, 0xc4a05a);
+  room.localBox(g, 0.06, 1.05, 0.28, 0.04, 0.08, 0.04, 0xc4a05a);
+  room.localBox(g, 0, 2.14, 0, 1.02, 0.08, 0.52, WOOD_LIGHT);
+  return room.add(g, { name: "wardrobe", solid: true });
+}
+
+function makeDresser(room, x, z, rot) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = rot;
+  room.localBox(g, 0, 0.48, 0, 1.05, 0.96, 0.46, WOOD);
+  room.localBox(g, 0, 0.98, 0, 1.1, 0.06, 0.5, WOOD_LIGHT);
+  room.localBox(g, 0, 0.32, 0.24, 0.9, 0.18, 0.03, WOOD_DARK);
+  room.localBox(g, 0, 0.58, 0.24, 0.9, 0.18, 0.03, WOOD_DARK);
+  room.localBox(g, 0, 0.4, 0.27, 0.08, 0.03, 0.03, 0xc4a05a);
+  room.localBox(g, 0, 0.66, 0.27, 0.08, 0.03, 0.03, 0xc4a05a);
+  g.add(mesh(CYL, mat(0xf7efe4), -0.28, 1.08, 0.04, 0.1, 0.1, 0.1));
+  const dresserBook = mesh(BOX, mat(0xffffff, bookTex(5)), 0.22, 1.05, 0.02, 0.16, 0.05, 0.2);
+  g.add(dresserBook);
+  g.add(mesh(SPH, mat(0x4f8a52), 0.38, 1.1, -0.08, 0.12, 0.14, 0.12));
+  return room.add(g, { name: "dresser", solid: true });
+}
+
+function makeArmchair(room, x, z, rot) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = rot;
+  room.localBox(g, 0, 0.28, 0, 0.72, 0.28, 0.68, 0x8a5a48);
+  room.localBox(g, 0, 0.62, -0.26, 0.72, 0.52, 0.14, 0x7a4a3c);
+  room.localBox(g, -0.32, 0.48, 0, 0.1, 0.28, 0.62, 0x7a4a3c);
+  room.localBox(g, 0.32, 0.48, 0, 0.1, 0.28, 0.62, 0x7a4a3c);
+  const cushion = mesh(BOX, mat(0xffffff, clothTex(room.theme.curtain)), 0, 0.46, 0.04, 0.48, 0.1, 0.42);
+  g.add(cushion);
+  return room.add(g, { name: "armchair", solid: true });
+}
+
+function makeChest(room, x, z, rot = 0) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = rot;
+  room.localBox(g, 0, 0.22, 0, 0.85, 0.44, 0.42, WOOD);
+  room.localBox(g, 0, 0.46, 0, 0.88, 0.08, 0.44, WOOD_DARK);
+  room.localBox(g, 0, 0.28, 0.22, 0.1, 0.08, 0.04, 0xc4a05a);
+  return room.add(g, { name: "chest", solid: true });
+}
+
+function makeSideTable(room, x, z) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  room.localBox(g, 0, 0.42, 0, 0.48, 0.06, 0.48, WOOD_LIGHT);
+  room.localBox(g, 0, 0.2, 0, 0.08, 0.4, 0.08, WOOD);
+  g.add(mesh(CYL, mat(0xf7efe4), 0.08, 0.5, 0.04, 0.1, 0.08, 0.1));
+  const sideBook = mesh(BOX, mat(0xffffff, bookTex(8)), -0.1, 0.48, -0.04, 0.14, 0.04, 0.18);
+  g.add(sideBook);
+  return room.add(g, { name: "side-table", solid: true });
+}
+
+function makeCoatStand(room, x, z) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.add(mesh(CYL, mat(WOOD_DARK), 0, 0.85, 0, 0.06, 1.7, 0.06));
+  g.add(mesh(CYL, mat(WOOD), 0, 0.04, 0, 0.28, 0.06, 0.28));
+  room.localBox(g, 0.16, 1.45, 0, 0.28, 0.04, 0.04, WOOD);
+  room.localBox(g, -0.16, 1.45, 0, 0.28, 0.04, 0.04, WOOD);
+  const coat = mesh(BOX, mat(0xffffff, clothTex(room.theme.curtain)), 0.18, 1.15, 0.04, 0.22, 0.55, 0.08);
+  g.add(coat);
+  return room.add(g, { name: "coat-stand", solid: true });
+}
+
+function makeBookStack(room, x, z) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.add(mesh(BOX, mat(0xffffff, bookTex(1)), 0, 0.04, 0, 0.22, 0.05, 0.16));
+  g.add(mesh(BOX, mat(0xffffff, bookTex(6)), 0.02, 0.09, 0.01, 0.2, 0.045, 0.15));
+  g.add(mesh(BOX, mat(0xffffff, bookTex(12)), -0.01, 0.14, 0, 0.18, 0.04, 0.14));
+  return room.add(g, { name: "book-stack", solid: false, camera: false, keep: true });
+}
+
+function makeSack(room, x, z) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.add(mesh(SPH, mat(0xd8c4a4), 0, 0.22, 0, 0.38, 0.42, 0.34));
+  g.add(mesh(CYL, mat(0xb08958), 0, 0.4, 0, 0.12, 0.08, 0.12));
+  return room.add(g, { name: "sack", solid: true });
+}
+
+function makeBarrel(room, x, z) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.add(mesh(CYL, mat(0x8a5a38), 0, 0.32, 0, 0.42, 0.64, 0.42));
+  g.add(mesh(CYL, mat(WOOD_DARK), 0, 0.18, 0, 0.44, 0.04, 0.44));
+  g.add(mesh(CYL, mat(WOOD_DARK), 0, 0.46, 0, 0.44, 0.04, 0.44));
+  return room.add(g, { name: "barrel", solid: true });
+}
+
+function dressHomeDensity(room, layout) {
+  const left = wallX(room, -1);
+  const right = wallX(room, 1);
+  const back = wallZ(room, -1);
+  const front = wallZ(room, 1);
+  const bedRight = layout.bedSide === "right";
+  const freeX = bedRight ? left : right;
+  const bedX = bedRight ? right - 0.55 : left + 0.55;
+  if (layout.bed !== false) {
+    makeChest(room, bedX, back + 2.35, 0);
+    makeBookStack(room, bedX + (bedRight ? -0.7 : 0.7), back + 2.15);
+  }
+  makeWardrobe(room, freeX, front - 0.95, bedRight ? Math.PI / 2 : -Math.PI / 2);
+  makeDresser(room, bedRight ? right : left, 0.15, bedRight ? -Math.PI / 2 : Math.PI / 2);
+  makeArmchair(room, freeX + (bedRight ? 0.55 : -0.55), 1.55, bedRight ? Math.PI / 2 : -Math.PI / 2);
+  makeSideTable(room, freeX + (bedRight ? 0.7 : -0.7), 0.85);
+  makeCoatStand(room, bedRight ? -1.35 : 1.35, front - 0.55);
+  makePlant(room, bedRight ? right - 0.15 : left + 0.15, front - 0.5, false);
+  makePainting(room, 0, 2.35, back + 0.05, 0, layout.paint || 0xc46a4a);
+}
+
+function dressLivedIn(room) {
+  const m = room.m;
+  makePainting(room, 0, 2.15, wallZ(room, -1) + 0.05, 0, 0x6a4330);
+  makeShelf(room, wallX(room, 1) - 0.06, 1.55, 0.55, -Math.PI / 2, 0.9);
+  if (m.innerHalfW > 2.2) makePlant(room, wallX(room, -1) + 0.18, wallZ(room, 1) - 0.42, false);
+}
+
+function dressThemeSignature(room) {
+  const theme = room.theme.id;
+  const left = wallX(room, -1);
+  const right = wallX(room, 1);
+  const back = wallZ(room, -1);
+  const front = wallZ(room, 1);
+  if (theme === "harbor-fisher") {
+    makeCrate(room, right - 0.15, back + 0.4, 0.5);
+    makeBarrel(room, left + 0.2, front - 0.7);
+    makeSack(room, right - 0.2, 1.15);
+    room.add(mesh(CYL, mat(0x8a7048), left + 0.2, 0.08, 1.2, 0.7, 0.08, 0.7), { name: "rope-coil", solid: false, camera: false, keep: true });
+    const net = mesh(BOX, mat(0xffffff, clothTex("#6a8a78")), left + 0.08, 1.35, -0.2, 0.04, 0.9, 0.7);
+    room.add(net, { name: "net", solid: false, camera: false, keep: true });
+    makePainting(room, 0, 2.2, back + 0.05, 0, 0x3d5a6a);
+  } else if (theme === "orchard-keeper") {
+    makeBasket(room, right - 0.2, 1.15);
+    makeBasket(room, right - 0.2, 0.7);
+    makeBasket(room, left + 0.2, front - 0.7);
+    makePlant(room, left + 0.15, 1.2, true);
+    makeShelf(room, 0, 1.55, back + 0.08, 0, 1.2);
+  } else if (theme === "mill-wright") {
+    makeCrate(room, left + 0.2, front - 0.55, 0.55);
+    makeCrate(room, left + 0.2, front - 1.15, 0.48);
+    makeCrate(room, right - 0.2, back + 0.4, 0.5);
+    makeSack(room, right - 0.2, 1.15);
+    makeSack(room, right - 0.55, 1.15);
+    makeBarrel(room, left + 0.2, 0.2);
+  } else if (theme === "chapel-guest") {
+    makeBench(room, right - 0.7, 1.15, -Math.PI / 2);
+    makeBench(room, left + 0.7, 1.15, Math.PI / 2);
+    const candle = mesh(CYL, glowMat(0xffe2b0, 0.9), left + 0.25, 0.85, back + 0.4, 0.06, 0.22, 0.06);
+    const candleB = mesh(CYL, glowMat(0xffe2b0, 0.9), right - 0.25, 0.85, back + 0.4, 0.06, 0.22, 0.06);
+    room.add(candle, { name: "candle", solid: false, camera: false, keep: true });
+    room.add(candleB, { name: "candle", solid: false, camera: false, keep: true });
+    const cloth = new THREE.Group();
+    cloth.position.set(0, 1.55, back + 0.08);
+    const clothMap = clothTex(room.theme.curtain);
+    cloth.add(mesh(BOX, mat(0xffffff, clothMap), 0, 0, 0, 0.72, 0.95, 0.03));
+    for (let f = 0; f < 4; f++) {
+      cloth.add(mesh(BOX, mat(f % 2 ? 0xd8c4b0 : 0xffffff, clothMap), -0.24 + f * 0.16, 0.02, 0.025, 0.08, 0.9, 0.025));
+    }
+    room.add(cloth, { name: "chapel-cloth", solid: false, camera: false, keep: true });
+  } else if (theme === "weaver-loft") {
+    room.add(mesh(BOX, mat(0xffffff, clothTex(room.theme.curtain)), right - 0.15, 0.7, 0.2, 0.18, 1.1, 0.7), { name: "cloth-bolt", solid: true });
+    room.add(mesh(BOX, mat(0xffffff, clothTex("#c46a4a")), right - 0.15, 0.55, -0.55, 0.18, 0.8, 0.55), { name: "cloth-bolt", solid: true });
+    const loom = new THREE.Group();
+    loom.position.set(left + 0.15, 0, 0.35);
+    room.localBox(loom, 0, 0.7, 0, 0.12, 1.4, 0.9, WOOD);
+    room.localBox(loom, 0.35, 0.7, 0, 0.12, 1.4, 0.9, WOOD);
+    room.localBox(loom, 0.18, 1.35, 0, 0.55, 0.08, 0.95, WOOD_DARK);
+    const warp = mesh(BOX, mat(0xffffff, clothTex(room.theme.curtain)), 0.18, 0.85, 0, 0.04, 0.9, 0.8);
+    loom.add(warp);
+    room.add(loom, { name: "loom", solid: true });
+  } else if (theme === "scholar-nook") {
+    makeBookshelf(room, right, 0.9, -Math.PI / 2, true);
+    makeBookStack(room, left + 0.35, 1.15);
+    makeBookStack(room, left + 0.35, 0.75);
+    makeSideTable(room, right - 0.55, 1.45);
+  } else if (theme === "baker-hearth") {
+    makeBasket(room, left + 0.2, 1.2);
+    makeSack(room, right - 0.2, front - 0.7);
+    makeSack(room, right - 0.55, front - 0.7);
+    room.add(mesh(SPH, mat(0xe2b15a), right - 0.3, 0.2, 1.1, 0.28, 0.14, 0.2), { name: "loaf", solid: false, camera: false, keep: true });
+    room.add(mesh(SPH, mat(0xd9a066), right - 0.55, 0.18, 1.05, 0.22, 0.12, 0.16), { name: "loaf", solid: false, camera: false, keep: true });
+  } else if (theme === "tinker-shop") {
+    makeCrate(room, left + 0.2, 1.15, 0.5);
+    makeBarrel(room, right - 0.2, front - 0.7);
+    makeStool(room, right - 0.7, 1.15);
+    makeShelf(room, 0, 1.55, back + 0.08, 0, 1.3);
+    makeCrate(room, left + 0.2, -0.55, 0.42);
+  } else if (theme === "gardener-sun") {
+    makePlant(room, left + 0.15, 0.2, true);
+    makePlant(room, left + 0.15, 1.15, false);
+    makePlant(room, right - 0.15, -0.4, true);
+    makePlant(room, right - 0.15, 0.55, false);
+    makeBasket(room, right - 0.2, 1.2);
+    makeBasket(room, left + 0.2, front - 0.7);
+  } else if (theme === "mapmaker") {
+    makePainting(room, 0, 2.05, back + 0.05, 0, 0x3d5a6a);
+    makePainting(room, left + 0.04, 1.7, -0.8, Math.PI / 2, 0x4a6a78);
+    makePainting(room, right - 0.04, 1.7, 0.8, -Math.PI / 2, 0x3d5a6a);
+    makeDesk(room, right - 0.5, 0.2, -Math.PI / 2);
+    makeBookStack(room, left + 0.35, 1.15);
+  } else if (theme === "musician") {
+    room.add(mesh(BOX, mat(0x4a2e22), right - 0.2, 0.35, 0.9, 0.28, 0.7, 0.9), { name: "instrument-case", solid: true });
+    room.add(mesh(BOX, mat(0x6a4330), right - 0.2, 0.28, -0.35, 0.22, 0.55, 0.7), { name: "instrument-case", solid: true });
+    makeBench(room, left + 0.7, 1.15, Math.PI / 2);
+    makeShelf(room, 0, 1.55, back + 0.08, 0, 1.1);
+  } else if (theme === "herbalist") {
+    makeShelf(room, left + 0.06, 1.7, 0.2, Math.PI / 2, 1.0);
+    makeShelf(room, left + 0.06, 1.35, 0.2, Math.PI / 2, 1.0);
+    makeShelf(room, right - 0.06, 1.55, -0.4, -Math.PI / 2, 0.9);
+    makePlant(room, right - 0.15, 1.15, true);
+    makeBasket(room, right - 0.2, 0.55);
+    const herbs = mesh(BOX, mat(0x4f8a52), 0, 2.05, back + 0.1, 0.9, 0.28, 0.08);
+    room.add(herbs, { name: "drying-herbs", solid: false, camera: false, keep: true });
   }
 }
 
@@ -820,6 +1240,15 @@ function furnishInn(room) {
   makeShelf(room, 0, 1.78, wallZ(room, -1) + 0.05, 0, 2.2);
   makeStool(room, -1.15, wallZ(room, -1) + 0.95);
   makeStool(room, 1.15, wallZ(room, -1) + 0.95);
+  makeCabinet(room, wallX(room, -1), wallZ(room, -1) + 0.45, Math.PI / 2, 1.5);
+  makeBench(room, 4.2, 1.15, -Math.PI / 2);
+  makePainting(room, wallX(room, -1) + 0.04, 1.9, -0.4, Math.PI / 2, 0x8a4038);
+  makePainting(room, wallX(room, 1) - 0.04, 1.9, 0.5, -Math.PI / 2, 0xc4843a);
+  makeTable(room, -4.05, -0.85, 0.85, 0.7, true);
+  makeChair(room, -4.05, -0.15, Math.PI, true);
+  makeBarrel(room, wallX(room, 1) - 0.15, wallZ(room, 1) - 0.55);
+  makeStool(room, 0.55, wallZ(room, -1) + 0.95);
+  makeBasket(room, wallX(room, -1) + 0.2, wallZ(room, 1) - 0.5);
 }
 
 function furnishBakery(room) {
@@ -839,6 +1268,15 @@ function furnishBakery(room) {
   const loafB = mesh(SPH, mat(0xd9a066), 0.15, 1.12, wallZ(room, -1) + 0.35, 0.4, 0.18, 0.26);
   room.add(loafA, { name: "loaf", solid: false, camera: false, keep: true });
   room.add(loafB, { name: "loaf", solid: false, camera: false, keep: true });
+  room.add(mesh(SPH, mat(0xe2b15a), 0.55, 1.12, wallZ(room, -1) + 0.35, 0.32, 0.16, 0.22), { name: "loaf", solid: false, camera: false, keep: true });
+  makeBasket(room, 1.7, 1.25);
+  makePainting(room, wallX(room, -1) + 0.04, 1.9, 0.3, Math.PI / 2, 0xc4843a);
+  makeShelf(room, 0, 1.85, wallZ(room, -1) + 0.08, 0, 1.6);
+  makeSack(room, wallX(room, 1) - 0.2, wallZ(room, 1) - 0.55);
+  makeSack(room, wallX(room, 1) - 0.55, wallZ(room, 1) - 0.55);
+  makeTable(room, 1.85, 1.2, 0.8, 0.7, true);
+  makeChair(room, 1.85, 1.9, Math.PI, true);
+  makeBarrel(room, wallX(room, -1) + 0.2, -0.35);
 }
 
 function furnishArchive(room) {
@@ -852,6 +1290,13 @@ function furnishArchive(room) {
   makeFloorLamp(room, wallX(room, -1) + 0.25, -1.2);
   makePlant(room, wallX(room, 1) - 0.2, 1.5, true);
   makeDesk(room, wallX(room, 1) - 0.55, wallZ(room, -1) + 0.55, Math.PI);
+  makePainting(room, 0, 2.2, wallZ(room, -1) + 0.05, 0, 0x3d4f6a);
+  makeBasket(room, wallX(room, -1) + 0.2, 1.45);
+  makeBookStack(room, -1.35, 1.35);
+  makeBookStack(room, 1.45, -1.15);
+  makeArmchair(room, wallX(room, -1) + 0.55, -1.15, Math.PI / 2);
+  makeSideTable(room, wallX(room, -1) + 0.7, -0.45);
+  makeCabinet(room, wallX(room, 1), wallZ(room, 1) - 0.7, -Math.PI / 2, 1.35);
 }
 
 function furnishStudio(room, shop) {
@@ -873,7 +1318,14 @@ function furnishStudio(room, shop) {
       const tile = mesh(BOX, mat([0xff8fb0, 0x7ec8e8, 0xf0c36a, 0x8ed0a0][i % 4]), -1.4 + (i % 4) * 0.55, 1.85 + Math.floor(i / 4) * 0.55, wallZ(room, -1) + 0.08, 0.38, 0.38, 0.05);
       room.add(tile, { name: "icon-tile", solid: false, camera: false, keep: true });
     }
+  } else {
+    makePainting(room, wallX(room, 1) - 0.04, 1.9, -0.3, -Math.PI / 2, 0xd46a58);
+    makeBookshelf(room, wallX(room, 1), -0.9, -Math.PI / 2, false);
   }
+  makeCabinet(room, wallX(room, 1), wallZ(room, 1) - 0.75, -Math.PI / 2, 1.25);
+  makePlant(room, wallX(room, 1) - 0.2, 1.35, true);
+  makeBookStack(room, -1.55, 1.35);
+  makeSideTable(room, 1.55, -1.15);
 }
 
 function furnishHall(room) {
@@ -894,6 +1346,16 @@ function furnishHall(room) {
   makeBench(room, -4.4, -0.2, Math.PI / 2);
   makeBench(room, 4.4, -0.2, -Math.PI / 2);
   makePainting(room, 0, 2.4, wallZ(room, -1) + 0.06, 0, 0x3d6278);
+  makePainting(room, -3.2, 2.3, wallZ(room, -1) + 0.06, 0, 0x8d3d4a);
+  makePainting(room, 3.2, 2.3, wallZ(room, -1) + 0.06, 0, 0x3d6278);
+  makeSofa(room, 2.6, 2.35, Math.PI);
+  makeBookshelf(room, wallX(room, -1), 0.4, Math.PI / 2, true);
+  makeBookshelf(room, wallX(room, 1), 0.4, -Math.PI / 2, true);
+  makeTable(room, 2.6, 1.45, 1.1, 0.6);
+  makeArmchair(room, -4.3, 1.55, Math.PI / 2);
+  makeArmchair(room, 4.3, 1.55, -Math.PI / 2);
+  makeCoatStand(room, -1.45, wallZ(room, 1) - 0.55);
+  makeCoatStand(room, 1.45, wallZ(room, 1) - 0.55);
 }
 
 function furnishHangar(room) {
@@ -908,6 +1370,14 @@ function furnishHangar(room) {
   makeCrate(room, wallX(room, -1) + 0.15, 1.4, 0.62);
   makeCrate(room, wallX(room, 1) - 0.15, -1.3, 0.55);
   makeShelf(room, 0, 1.7, wallZ(room, -1) + 0.08, 0, 1.8);
+  makeCrate(room, wallX(room, -1) + 0.15, -0.4, 0.5);
+  makeStool(room, 1.7, -0.9);
+  makePainting(room, wallX(room, 1) - 0.04, 1.85, 0.2, -Math.PI / 2, 0x5a5348);
+  makePlant(room, wallX(room, -1) + 0.2, 0.6, false);
+  makeBarrel(room, wallX(room, 1) - 0.2, wallZ(room, 1) - 0.55);
+  makeSack(room, wallX(room, -1) + 0.2, wallZ(room, 1) - 0.55);
+  makeCabinet(room, wallX(room, -1), 0.85, Math.PI / 2, 1.35);
+  makeBookStack(room, -1.15, -1.15);
 }
 
 function furnishGenerated(room) {
@@ -930,6 +1400,7 @@ function furnishGenerated(room) {
     herbalist: { bedSide: other, kitchen: true, kitchenSide: side, plant: true, shelf: true, shelfSide: other, paint: 0x4a6a40 },
   };
   furnishHome(room, layouts[theme] || layouts["scholar-nook"]);
+  dressThemeSignature(room);
   if (room.options.islandName) {
     makePainting(room, 0, 2.05, wallZ(room, -1) + 0.05, 0, 0x6a4330);
   }
@@ -968,6 +1439,7 @@ function furnishByKind(room, generated) {
     else if (spec.hall || spec.kind === "hall") furnishHall(room);
     else if (spec.kind === "hangar") furnishHangar(room);
     else furnishGenerated(room);
+    dressLivedIn(room);
     if (spec.kind !== "home" && spec.id) {
       dressGeneratedPublicShift(room);
     }
@@ -981,6 +1453,7 @@ function furnishByKind(room, generated) {
   else if (spec.hall || spec.kind === "hall") furnishHall(room);
   else if (spec.kind === "hangar") furnishHangar(room);
   else furnishHome(room, HOME_LAYOUTS[spec.id] || HOME_LAYOUTS.house);
+  dressLivedIn(room);
 }
 
 function collectResult(room, parent) {
