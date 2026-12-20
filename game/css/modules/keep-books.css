@@ -69,7 +69,7 @@
 }
 
 .skb-volume.is-turning {
-  perspective: 9000px;
+  perspective: 12000px;
   perspective-origin: 50% 50%;
 }
 
@@ -88,7 +88,7 @@
 .skb-clip {
   left: 0;
   right: 0;
-  overflow: hidden;
+  overflow: visible;
   z-index: 2;
   transform-style: preserve-3d;
 }
@@ -235,74 +235,46 @@
 }
 
 .skb-swing {
-  left: 0;
-  right: 0;
+  right: 18px;
+  width: calc(50% - 18px);
   z-index: 5;
+  transform-origin: left center;
   transform-style: preserve-3d;
   pointer-events: none;
   visibility: hidden;
-  --skb-curl: 0;
 }
 
 .skb-swing.is-active {
   visibility: visible;
 }
 
-.skb-slice {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 50%;
-  overflow: hidden;
-  transform-origin: left center;
-  transform-style: preserve-3d;
-  clip-path: inset(
-    0
-    calc((var(--n) - 1 - var(--i)) / var(--n) * 100%)
-    0
-    calc(var(--i) / var(--n) * 100%)
-  );
-}
-
-.skb-swing.is-back .skb-slice {
-  left: 0;
+.skb-swing.is-back {
+  right: auto;
+  left: 18px;
   transform-origin: right center;
 }
 
-.skb-slice-front,
-.skb-slice-back {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  backface-visibility: hidden;
-}
-
-.skb-slice-back {
-  transform: rotateY(180deg);
-}
-
-.skb-slice-sheet {
+.skb-swing-front,
+.skb-swing-back {
   position: absolute;
   inset: 0;
   padding: 18px 20px 72px;
+  overflow: hidden;
+  backface-visibility: hidden;
   background:
     radial-gradient(120% 80% at 100% 0%, rgba(255, 255, 255, 0.4), transparent 42%),
     linear-gradient(180deg, #fbf3e2, var(--skb-paper) 40%, var(--skb-paper-2));
 }
 
-.skb-slice-front::after,
-.skb-slice-back::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    rgba(70, 42, 22, calc(0.08 * var(--skb-curl))),
-    transparent 46%,
-    rgba(70, 42, 22, calc(0.12 * var(--skb-curl)))
-  );
+.skb-swing-back {
+  transform: rotateY(180deg);
+}
+
+.skb-swing.is-active .skb-swing-front,
+.skb-swing.is-active .skb-swing-back {
+  box-shadow:
+    -16px 8px 28px rgba(40, 24, 12, 0.22),
+    inset 10px 0 18px rgba(70, 42, 22, 0.08);
 }
 
 .skb-corner {
@@ -533,10 +505,11 @@ body.skb-reading {
     width: auto;
   }
 
-  .skb-slice,
-  .skb-swing.is-back .skb-slice {
+  .skb-swing,
+  .skb-swing.is-back {
     left: 22px;
-    width: calc(100% - 34px);
+    right: 12px;
+    width: auto;
     transform-origin: left center;
   }
 
