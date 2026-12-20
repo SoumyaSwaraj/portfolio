@@ -63,15 +63,15 @@
   position: relative;
   width: min(920px, 96vw);
   height: min(62vh, 560px);
-  perspective: 2200px;
+  perspective: 1800px;
+  perspective-origin: 50% 45%;
   transform-style: preserve-3d;
-  filter: drop-shadow(0 22px 28px rgba(0, 0, 0, 0.38));
 }
 
 .skb-board,
 .skb-stack,
 .skb-leaf,
-.skb-curl,
+.skb-swing,
 .skb-cover,
 .skb-gutter {
   position: absolute;
@@ -220,17 +220,48 @@
   font-size: 12px;
 }
 
-.skb-curl {
-  inset: 0;
-  width: 100%;
-  height: 100%;
+.skb-swing {
+  right: 18px;
+  width: calc(50% - 18px);
   z-index: 5;
+  transform-origin: left center;
+  transform-style: preserve-3d;
   pointer-events: none;
   visibility: hidden;
 }
 
-.skb-curl.is-active {
+.skb-swing.is-active {
   visibility: visible;
+}
+
+.skb-swing.is-back {
+  right: auto;
+  left: 18px;
+  transform-origin: right center;
+}
+
+.skb-swing-front,
+.skb-swing-back {
+  position: absolute;
+  inset: 0;
+  padding: 18px 20px 72px;
+  overflow: hidden;
+  backface-visibility: hidden;
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(255, 255, 255, 0.4), transparent 42%),
+    linear-gradient(180deg, #fbf3e2, var(--skb-paper) 40%, var(--skb-paper-2));
+  box-shadow: -12px 8px 28px rgba(40, 24, 12, 0.22);
+}
+
+.skb-swing-back {
+  transform: rotateY(180deg);
+}
+
+.skb-swing.is-active .skb-swing-front,
+.skb-swing.is-active .skb-swing-back {
+  box-shadow:
+    -18px 10px 32px rgba(40, 24, 12, 0.28),
+    inset 10px 0 18px rgba(70, 42, 22, 0.08);
 }
 
 .skb-corner {
@@ -454,7 +485,8 @@ body.skb-reading {
   }
 
   .skb-right-leaf,
-  .skb-curl {
+  .skb-swing,
+  .skb-swing.is-back {
     left: 22px;
     right: 12px;
     width: auto;

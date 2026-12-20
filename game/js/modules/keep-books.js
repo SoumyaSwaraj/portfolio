@@ -34,7 +34,7 @@ const REACH_Y = 2.15;
 const STREAM = 42;
 const STYLE_MARK = "data-skb-css";
 const DRAG_PX = 10;
-const FLIP_MS = 820;
+const FLIP_MS = 900;
 const COVER_MS = 640;
 const SWIPE_PX = 46;
 const COVERS = ["#7a2f32", "#2f4d63", "#3d5a3a", "#6a4a28", "#4a3358", "#6a3330", "#2c3848", "#5a4034"];
@@ -436,6 +436,18 @@ export function createKeepBooks({
     `;
   }
 
+  function swingFaceMarkup(side) {
+    return `
+      <div class="skb-swing-${side}">
+        <p class="skb-kicker">Swaraj Keep · Reading room</p>
+        <h2 class="skb-title"></h2>
+        <img class="skb-art" alt="" />
+        <p class="skb-text"></p>
+        <p class="skb-page"></p>
+      </div>
+    `;
+  }
+
   function showTitleOn(index) {
     if (index < 0) return false;
     return phoneLayout() ? index === 0 : index % 2 === 0;
@@ -564,129 +576,18 @@ export function createKeepBooks({
     ctx.fillText(`Page ${index + 1} of ${story.pages.length}`, 20, height - 18);
   }
 
-  function makePageCanvas(story, index, width, height) {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(2, Math.round(width * dpr));
-    canvas.height = Math.max(2, Math.round(height * dpr));
-    const ctx = canvas.getContext("2d");
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawPage(ctx, width, height, story, index);
-    return canvas;
-  }
-
   function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
   }
 
-  function clipHalfPlane(ctx, mx, my, nx, ny) {
-    const tx = -ny;
-    const ty = nx;
-    const reach = 4000;
-    ctx.beginPath();
-    ctx.moveTo(mx + tx * reach, my + ty * reach);
-    ctx.lineTo(mx - tx * reach, my - ty * reach);
-    ctx.lineTo(mx - tx * reach + nx * reach, my - ty * reach + ny * reach);
-    ctx.lineTo(mx + tx * reach + nx * reach, my + ty * reach + ny * reach);
-    ctx.closePath();
-    ctx.clip();
-  }
-
-  function reflectAcross(ctx, mx, my, nx, ny) {
-    const a = 1 - 2 * nx * nx;
-    const b = -2 * nx * ny;
-    ctx.translate(mx, my);
-    ctx.transform(a, b, b, 1 - 2 * ny * ny, 0, 0);
-    ctx.translate(-mx, -my);
-  }
-
-  function freeCorner(p, x0, y0, w, h, dir) {
-    const startX = dir > 0 ? x0 + w : x0;
-    const endX = dir > 0 ? x0 - w * 0.92 : x0 + w * 1.92;
-    const travel = p < 0.5 ? p * 0.62 : 0.31 + (p - 0.5) * 1.38;
-    const lift = Math.sin(clamp(p, 0, 1) * Math.PI);
-    return {
-      x: startX + (endX - startX) * travel,
-      y: y0 + h - lift * h * 0.34,
-      startX,
-      startY: y0 + h,
-    };
-  }
-
   function renderCurl() {
     if (!root || !curl.active) return;
-    const canvas = root.querySelector(".skb-curl");
-    const volume = root.querySelector(".skb-volume");
-    const leaf = root.querySelector(curl.dir > 0 ? ".skb-right-leaf" : ".skb-left-leaf");
-    if (!canvas || !volume || !leaf || !curl.front || !curl.back) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const vw = volume.clientWidth;
-    const vh = volume.clientHeight;
-    canvas.width = Math.max(2, Math.round(vw * dpr));
-    canvas.height = Math.max(2, Math.round(vh * dpr));
-    canvas.style.width = `${vw}px`;
-    canvas.style.height = `${vh}px`;
-    const ctx = canvas.getContext("2d");
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, vw, vh);
-
-    const x0 = leaf.offsetLeft;
-    const y0 = leaf.offsetTop;
-    const w = leaf.offsetWidth;
-    const h = leaf.offsetHeight;
-    if (curl.p <= 0.015) {
-      ctx.drawImage(curl.front, x0, y0, w, h);
-      return;
-    }
-
-    const corner = freeCorner(curl.p, x0, y0, w, h, curl.dir);
-    const dx = corner.x - corner.startX;
-    const dy = corner.y - corner.startY;
-    const len = Math.hypot(dx, dy) || 1;
-    const nx = dx / len;
-    const ny = dy / len;
-    const mx = (corner.startX + corner.x) / 2;
-    const my = (corner.startY + corner.y) / 2;
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(x0, y0, w, h);
-    ctx.clip();
-    clipHalfPlane(ctx, mx, my, -nx, -ny);
-    ctx.drawImage(curl.front, x0, y0, w, h);
-    ctx.restore();
-
-    ctx.save();
-    if (curl.p < 0.58) {
-      ctx.beginPath();
-      ctx.rect(curl.dir > 0 ? x0 - 2 : 0, 0, curl.dir > 0 ? vw - x0 + 2 : x0 + w + 2, vh);
-      ctx.clip();
-    }
-    clipHalfPlane(ctx, mx, my, nx, ny);
-    reflectAcross(ctx, mx, my, nx, ny);
-    ctx.save();
-    ctx.translate(x0 + w, y0);
-    ctx.scale(-1, 1);
-    ctx.drawImage(curl.back, 0, 0, w, h);
-    ctx.restore();
-    const shade = ctx.createLinearGradient(mx - nx * 40, my - ny * 40, mx + nx * 70, my + ny * 70);
-    shade.addColorStop(0, "rgba(255, 248, 230, 0.22)");
-    shade.addColorStop(0.4, "rgba(70, 42, 22, 0.06)");
-    shade.addColorStop(1, "rgba(40, 24, 12, 0.18)");
-    ctx.fillStyle = shade;
-    ctx.fillRect(x0 - w, y0 - h, w * 3, h * 3);
-    ctx.restore();
-
-    ctx.save();
-    ctx.strokeStyle = `rgba(48, 28, 12, ${0.2 + 0.22 * Math.sin(curl.p * Math.PI)})`;
-    ctx.lineWidth = 12;
-    ctx.shadowColor = "rgba(30, 18, 10, 0.3)";
-    ctx.shadowBlur = 18;
-    ctx.beginPath();
-    ctx.moveTo(mx - ny * h, my + nx * h);
-    ctx.quadraticCurveTo(mx + nx * 18, my + ny * 18, mx + ny * h, my - nx * h);
-    ctx.stroke();
-    ctx.restore();
+    const swing = root.querySelector(".skb-swing");
+    if (!swing) return;
+    const p = clamp(curl.p, 0, 1);
+    const angle = (curl.dir > 0 ? -1 : 1) * p * 180;
+    const lift = Math.sin(p * Math.PI);
+    swing.style.transform = `rotateY(${angle}deg) translateZ(${(lift * 26).toFixed(2)}px) rotateX(${(curl.dir > 0 ? -1 : 1) * lift * 4}deg)`;
   }
 
   function stopCurl() {
@@ -696,40 +597,67 @@ export function createKeepBooks({
     curl.p = 0;
     curl.front = null;
     curl.back = null;
-    const canvas = root?.querySelector(".skb-curl");
-    canvas?.classList.remove("is-active");
-    const ctx = canvas?.getContext?.("2d");
-    if (canvas && ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const swing = root?.querySelector(".skb-swing");
+    if (!swing) return;
+    swing.classList.remove("is-active", "is-back");
+    swing.style.transform = "";
   }
 
   function prepareCurl(dir, story) {
     const leftIndex = phoneLayout() ? page : page - (page % 2);
-    const leaf = root.querySelector(dir > 0 ? ".skb-right-leaf" : ".skb-left-leaf");
-    const rect = { width: leaf.offsetWidth, height: leaf.offsetHeight };
     let frontIndex;
     let backIndex;
+    let underIndex;
     if (phoneLayout()) {
       frontIndex = page;
       backIndex = page + dir;
+      underIndex = page + dir;
     } else if (dir > 0) {
       frontIndex = leftIndex + 1;
       backIndex = leftIndex + 2;
+      underIndex = leftIndex + 2;
     } else {
       frontIndex = leftIndex;
       backIndex = leftIndex - 1;
+      underIndex = leftIndex - 1;
     }
     curl.dir = dir;
     curl.p = 0;
-    curl.front = makePageCanvas(story, frontIndex, rect.width, rect.height);
-    curl.back = makePageCanvas(story, backIndex, rect.width, rect.height);
     curl.active = true;
-    root.querySelector(".skb-curl")?.classList.add("is-active");
+    const swing = root.querySelector(".skb-swing");
+    swing?.classList.add("is-active");
+    swing?.classList.toggle("is-back", dir < 0);
+    fillLeaf(swing?.querySelector(".skb-swing-front"), story, frontIndex);
+    fillLeaf(swing?.querySelector(".skb-swing-back"), story, backIndex);
+    swing?.querySelectorAll(".skb-title").forEach((node) => node.removeAttribute("id"));
+    const hideTitle = (node) => {
+      if (!node) return;
+      const kicker = node.querySelector(".skb-kicker");
+      const title = node.querySelector(".skb-title");
+      if (kicker) kicker.hidden = true;
+      if (title) {
+        title.hidden = true;
+        title.textContent = "";
+        title.removeAttribute("id");
+      }
+      node.classList.add("is-continued");
+    };
     if (dir > 0) {
-      fillLeaf(root.querySelector(".skb-right-leaf"), story, phoneLayout() ? page + 1 : Math.min(story.pages.length - 1, leftIndex + 3));
+      const right = root.querySelector(".skb-right-leaf");
+      fillLeaf(right, story, underIndex);
+      hideTitle(right);
     } else {
-      fillLeaf(root.querySelector(".skb-left-leaf"), story, phoneLayout() ? page - 1 : Math.max(0, leftIndex - 2));
-      if (phoneLayout()) fillLeaf(root.querySelector(".skb-right-leaf"), story, page - 1);
+      const left = root.querySelector(".skb-left-leaf");
+      fillLeaf(left, story, underIndex);
+      hideTitle(left);
+      if (phoneLayout()) {
+        const right = root.querySelector(".skb-right-leaf");
+        fillLeaf(right, story, underIndex);
+        hideTitle(right);
+      }
     }
+    const liveTitle = root.querySelector(".skb-left-leaf .skb-title:not([hidden]), .skb-right-leaf .skb-title:not([hidden])");
+    if (liveTitle) liveTitle.id = "skb-title";
     renderCurl();
   }
 
@@ -752,7 +680,10 @@ export function createKeepBooks({
           ${leafMarkup("left")}
           <div class="skb-gutter" aria-hidden="true"></div>
           ${leafMarkup("right")}
-          <canvas class="skb-curl" aria-hidden="true"></canvas>
+          <div class="skb-swing" aria-hidden="true">
+            ${swingFaceMarkup("front")}
+            ${swingFaceMarkup("back")}
+          </div>
           <button class="skb-corner skb-corner-prev" type="button" aria-label="Turn back a page"></button>
           <button class="skb-corner skb-corner-next" type="button" aria-label="Turn forward a page"></button>
           <div class="skb-cover">
