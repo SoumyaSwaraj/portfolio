@@ -492,6 +492,7 @@ export function createKeepBooks({
     if (img) {
       img.src = pageArt(story, index);
       img.alt = `${story.title}, page ${index + 1}`;
+      img.draggable = false;
     }
     if (text) text.textContent = story.pages[index];
     if (num) num.textContent = `Page ${index + 1} of ${story.pages.length}`;
@@ -539,6 +540,14 @@ export function createKeepBooks({
       sheet.setAttribute("aria-hidden", "true");
       face.appendChild(sheet);
     }
+    let pic = face.querySelector(".skb-swing-pic");
+    if (!pic) {
+      pic = document.createElement("img");
+      pic.className = "skb-swing-pic";
+      pic.alt = "";
+      pic.setAttribute("aria-hidden", "true");
+      face.appendChild(pic);
+    }
     const draw = () => {
       const width = Math.max(1, face.clientWidth || face.offsetWidth);
       const height = Math.max(1, face.clientHeight || face.offsetHeight);
@@ -548,6 +557,7 @@ export function createKeepBooks({
       const ctx = sheet.getContext("2d");
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       drawPage(ctx, width, height, story, index);
+      pic.src = sheet.toDataURL("image/png");
     };
     draw();
     const img = story && index >= 0 ? artImage(story, index) : null;
@@ -571,8 +581,11 @@ export function createKeepBooks({
     let y = 18;
     if (titled) {
       ctx.fillStyle = "#7a6233";
-      ctx.font = "10px Segoe UI, Helvetica Neue, Arial, sans-serif";
-      ctx.fillText("SWARAJ KEEP · READING ROOM", 20, y + 8);
+      const phoneHeader = phoneLayout();
+      ctx.font = phoneHeader
+        ? "700 14px Segoe UI, Helvetica Neue, Arial, sans-serif"
+        : "10px Segoe UI, Helvetica Neue, Arial, sans-serif";
+      ctx.fillText("SWARAJ KEEP · READING ROOM", phoneHeader ? 28 : 20, y + 9);
       y += 22;
       ctx.fillStyle = "#1a1424";
       ctx.font = "500 24px Palatino Linotype, Palatino, Georgia, serif";
@@ -621,8 +634,149 @@ export function createKeepBooks({
     if (!swing) return;
     const p = clamp(curl.p, 0, 1);
     const angle = (curl.dir > 0 ? -1 : 1) * p * 180;
-    const fit = 1 - Math.sin(p * Math.PI) * 0.23;
-    swing.style.transform = `rotateY(${angle}deg) scale(${fit.toFixed(4)})`;
+    swing.style.transform = `rotateY(${angle}deg)`;
+    drawSwingWarp(angle);
+  }
+
+  function pageBitmap(face) {
+    const pic = face?.querySelector(".skb-swing-pic");
+    if (pic?.naturalWidth) return pic;
+    const sheet = face?.querySelector(".skb-swing-sheet");
+    return sheet?.width ? sheet : null;
+  }
+
+  function drawSwingWarp(angle) {
+    const volume = root?.querySelector(".skb-volume");
+    const swing = root?.querySelector(".skb-swing");
+    const warp = root?.querySelector(".skb-swing-warp");
+    if (!volume || !swing || !warp || !curl.active) return;
+    const p = clamp(curl.p, 0, 1);
+    const showBack = p >= 0.5;
+    const source = pageBitmap(swing.querySelector(showBack ? ".skb-swing-back" : ".skb-swing-front"));
+    const cssW = volume.clientWidth;
+    const cssH = volume.clientHeight;
+    if (!cssW || !cssH) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const pixelW = Math.round(cssW * dpr);
+    const pixelH = Math.round(cssH * dpr);
+    if (warp.width !== pixelW || warp.height !== pixelH) {
+      warp.width = pixelW;
+      warp.height = pixelH;
+    }
+    const ctx = warp.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+    if (!source) return;
+    const pageW = swing.offsetWidth;
+    const pageH = swing.offsetHeight;
+    if (!pageW || !pageH) return;
+    const clip = root.querySelector(".skb-clip");
+    const originX = (clip?.offsetLeft || 0) + swing.offsetLeft;
+    const originY = (clip?.offsetTop || 0) + swing.offsetTop;
+    const phone = phoneLayout();
+    const hingeRight = !phone && curl.dir < 0;
+    const hingeX = originX + (hingeRight ? pageW : 0);
+    const hingeY = originY + pageH / 2;
+    const drawAngle = showBack && phone ? angle + (curl.dir > 0 ? 180 : -180) : angle;
+    const edge = Math.abs(Math.abs(angle) - 90);
+    const steep = phone ? clamp((42 - edge) / 28, 0, 1) : 0;
+    const fit = (1 - Math.sin(p * Math.PI) * 0.23) * (1 - steep * 0.82);
+    const reverseSource = showBack;
+    const rad = (drawAngle * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const persp = 1800;
+    const srcW = source.naturalWidth || source.width;
+    const srcH = source.naturalHeight || source.height;
+    const fitPoint = (x, y) => ({
+      x: hingeX + (x - hingeX) * fit,
+      y: hingeY + (y - hingeY) * fit,
+    });
+    const project = (localX, localY) => {
+      const x3 = localX * cos;
+      const z3 = -localX * sin;
+      const scale = persp / Math.max(1, persp - z3);
+      return fitPoint(
+        hingeX + x3 * scale,
+        originY + pageH / 2 + (localY - pageH / 2) * scale,
+      );
+    };
+    const localAt = (t) => (hingeRight ? -t * pageW : t * pageW);
+    const drawStrip = (sx, sw, tl, tr, bl, br, reverseStrip) => {
+      const width = Math.max(1, sw);
+      const flipped = tr.x < tl.x;
+      const leftTop = flipped ? tr : tl;
+      const rightTop = flipped ? tl : tr;
+      const leftBot = flipped ? br : bl;
+      ctx.save();
+      const dx1 = rightTop.x - leftTop.x;
+      const dy1 = rightTop.y - leftTop.y;
+      const dx2 = leftBot.x - leftTop.x;
+      const dy2 = leftBot.y - leftTop.y;
+      ctx.transform(dx1 / width, dy1 / width, dx2 / srcH, dy2 / srcH, leftTop.x, leftTop.y);
+      if (flipped && !reverseStrip) {
+        ctx.translate(width, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(source, sx, 0, width, srcH, 0, 0, width, srcH);
+      ctx.restore();
+    };
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, cssW, cssH);
+    ctx.clip();
+    const strips = 96;
+    const shadow = [
+      project(localAt(0), 0),
+      project(localAt(1), 0),
+      project(localAt(1), pageH),
+      project(localAt(0), pageH),
+    ];
+    ctx.fillStyle = "rgba(40, 24, 12, 0.18)";
+    ctx.beginPath();
+    ctx.moveTo(shadow[0].x + 5, shadow[0].y + 8);
+    ctx.lineTo(shadow[1].x + 5, shadow[1].y + 8);
+    ctx.lineTo(shadow[2].x + 5, shadow[2].y + 8);
+    ctx.lineTo(shadow[3].x + 5, shadow[3].y + 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#f7edd8";
+    ctx.beginPath();
+    ctx.moveTo(shadow[0].x, shadow[0].y);
+    ctx.lineTo(shadow[1].x, shadow[1].y);
+    ctx.lineTo(shadow[2].x, shadow[2].y);
+    ctx.lineTo(shadow[3].x, shadow[3].y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(shadow[0].x, shadow[0].y);
+    ctx.lineTo(shadow[1].x, shadow[1].y);
+    ctx.lineTo(shadow[2].x, shadow[2].y);
+    ctx.lineTo(shadow[3].x, shadow[3].y);
+    ctx.closePath();
+    ctx.clip();
+    for (let i = 0; i < strips; i++) {
+      const t0 = i / strips;
+      const t1 = (i + 1) / strips;
+      const pad = 0.0015;
+      const u0 = Math.max(0, t0 - pad);
+      const u1 = Math.min(1, t1 + pad);
+      const reverseStrip = hingeRight !== reverseSource;
+      const srcX = reverseStrip ? (1 - u1) * srcW : u0 * srcW;
+      const srcSpan = Math.max(1, (u1 - u0) * srcW);
+      drawStrip(
+        srcX,
+        srcSpan,
+        project(localAt(u0), 0),
+        project(localAt(u1), 0),
+        project(localAt(u0), pageH),
+        project(localAt(u1), pageH),
+        reverseStrip,
+      );
+    }
+    ctx.restore();
+    ctx.restore();
   }
 
   function stopCurl() {
@@ -633,6 +787,12 @@ export function createKeepBooks({
     curl.front = null;
     curl.back = null;
     const swing = root?.querySelector(".skb-swing");
+    const warp = root?.querySelector(".skb-swing-warp");
+    if (warp) {
+      const ctx = warp.getContext("2d");
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, warp.width, warp.height);
+    }
     if (!swing) return;
     swing.classList.remove("is-active", "is-back");
     root?.querySelector(".skb-volume")?.classList.remove("is-turning");
@@ -655,7 +815,7 @@ export function createKeepBooks({
     } else {
       frontIndex = leftIndex;
       backIndex = leftIndex - 1;
-      underIndex = leftIndex - 1;
+      underIndex = leftIndex - 2;
     }
     curl.dir = dir;
     curl.p = 0;
@@ -681,19 +841,17 @@ export function createKeepBooks({
       }
       node.classList.add("is-continued");
     };
-    if (dir > 0) {
+    if (phoneLayout()) {
+      const right = root.querySelector(".skb-right-leaf");
+      fillLeaf(right, story, underIndex);
+      if (!showTitleOn(underIndex)) hideTitle(right);
+    } else if (dir > 0) {
       const right = root.querySelector(".skb-right-leaf");
       fillLeaf(right, story, underIndex);
       hideTitle(right);
     } else {
       const left = root.querySelector(".skb-left-leaf");
       fillLeaf(left, story, underIndex);
-      hideTitle(left);
-      if (phoneLayout()) {
-        const right = root.querySelector(".skb-right-leaf");
-        fillLeaf(right, story, underIndex);
-        hideTitle(right);
-      }
     }
     const liveTitle = root.querySelector(".skb-left-leaf .skb-title:not([hidden]), .skb-right-leaf .skb-title:not([hidden])");
     if (liveTitle) liveTitle.id = "skb-title";
@@ -724,6 +882,7 @@ export function createKeepBooks({
             <button class="skb-corner skb-corner-prev" type="button" aria-label="Turn back a page"></button>
             <button class="skb-corner skb-corner-next" type="button" aria-label="Turn forward a page"></button>
           </div>
+          <canvas class="skb-swing-warp" aria-hidden="true"></canvas>
           <div class="skb-cover">
             <div class="skb-cover-face">
               <span>Swaraj Keep</span>
@@ -891,33 +1050,53 @@ export function createKeepBooks({
 
   function bindSwipe(node) {
     if (!node) return;
-    node.addEventListener("pointerdown", (event) => {
+    const startSwipe = (event, id, x, y) => {
       if (!open || closing || busy) return;
       if (event.target.closest(".skb-corner, .skb-nav, .skb-close")) return;
-      swipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
-    });
+      event.preventDefault();
+      event.stopPropagation();
+      swipe = { id, x, y, lastX: x, lastY: y };
+      node.setPointerCapture?.(event.pointerId);
+      const clearSel = window.getSelection?.();
+      clearSel?.removeAllRanges?.();
+    };
+    const trackSwipe = (event, id, x, y) => {
+      if (!swipe || swipe.id !== id) return;
+      swipe.lastX = x;
+      swipe.lastY = y;
+      if (Math.abs(x - swipe.x) > 6 || Math.abs(y - swipe.y) > 6) {
+        event.preventDefault();
+        window.getSelection?.()?.removeAllRanges?.();
+      }
+    };
     const finishSwipe = (x, y, id) => {
       if (!swipe || (id != null && swipe.id !== id)) return;
-      const dx = x - swipe.x;
-      const dy = y - swipe.y;
+      const dx = (x ?? swipe.lastX) - swipe.x;
+      const dy = (y ?? swipe.lastY) - swipe.y;
       swipe = null;
+      window.getSelection?.()?.removeAllRanges?.();
       if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(dy)) return;
       turn(dx < 0 ? 1 : -1);
     };
+    node.addEventListener("pointerdown", (event) => {
+      if (event.pointerType === "mouse" && event.button) return;
+      startSwipe(event, event.pointerId, event.clientX, event.clientY);
+    });
+    node.addEventListener("pointermove", (event) => {
+      trackSwipe(event, event.pointerId, event.clientX, event.clientY);
+    });
     node.addEventListener("pointerup", (event) => {
       finishSwipe(event.clientX, event.clientY, event.pointerId);
     });
-    node.addEventListener("touchstart", (event) => {
-      if (!open || closing || busy || swipe) return;
-      if (event.target.closest(".skb-corner, .skb-nav, .skb-close")) return;
-      const touch = event.changedTouches[0];
-      if (!touch) return;
-      swipe = { id: `touch-${touch.identifier}`, x: touch.clientX, y: touch.clientY };
-    }, { passive: true });
-    node.addEventListener("touchend", (event) => {
-      const touch = event.changedTouches[0];
-      if (!touch) return;
-      finishSwipe(touch.clientX, touch.clientY, `touch-${touch.identifier}`);
+    node.addEventListener("pointercancel", (event) => {
+      if (!swipe || swipe.id !== event.pointerId) return;
+      finishSwipe(swipe.lastX, swipe.lastY, event.pointerId);
+    });
+    node.addEventListener("dragstart", (event) => {
+      event.preventDefault();
+    });
+    node.addEventListener("selectstart", (event) => {
+      event.preventDefault();
     });
   }
 

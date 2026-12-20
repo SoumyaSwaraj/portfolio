@@ -21,6 +21,9 @@
   font-family: var(--skb-sans);
   color: var(--skb-ink);
   pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
 }
 
 .skb-root[hidden],
@@ -66,6 +69,9 @@
   perspective: 1800px;
   perspective-origin: 50% 45%;
   transform-style: preserve-3d;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .skb-volume.is-turning {
@@ -79,6 +85,25 @@
 
 .skb-volume.is-turning .skb-swing {
   z-index: 12;
+}
+
+.skb-swing-warp {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 13;
+  pointer-events: none;
+  opacity: 0;
+  overflow: visible;
+}
+
+.skb-volume.is-turning .skb-swing-warp {
+  opacity: 1;
+}
+
+.skb-volume.is-turning .skb-swing.is-active {
+  visibility: hidden;
 }
 
 .skb-board,
@@ -214,6 +239,9 @@
   border: 1px solid rgba(26, 20, 36, 0.18);
   background: #e7d7b8;
   margin: 0 0 10px;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  user-select: none;
 }
 
 .skb-right-leaf .skb-art,
@@ -230,6 +258,8 @@
   font-family: var(--skb-serif);
   font-size: clamp(15px, 1.6vw, 18px);
   line-height: 1.42;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .skb-page {
@@ -250,6 +280,7 @@
   transform-style: preserve-3d;
   pointer-events: none;
   visibility: hidden;
+  overflow: visible;
 }
 
 .skb-swing.is-active {
@@ -267,8 +298,9 @@
   position: absolute;
   inset: 0;
   padding: 18px 20px 72px;
-  overflow: hidden;
+  overflow: visible;
   backface-visibility: hidden;
+  transform-style: preserve-3d;
   background:
     radial-gradient(120% 80% at 100% 0%, rgba(255, 255, 255, 0.4), transparent 42%),
     linear-gradient(180deg, #fbf3e2, var(--skb-paper) 40%, var(--skb-paper-2));
@@ -283,12 +315,26 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  display: block;
+  display: none;
   pointer-events: none;
+  overflow: visible;
+  max-width: none;
 }
 
-.skb-swing-front > :not(.skb-swing-sheet),
-.skb-swing-back > :not(.skb-swing-sheet) {
+.skb-swing-pic {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  overflow: visible;
+  max-width: none;
+  object-fit: fill;
+}
+
+.skb-swing-front > :not(.skb-swing-sheet):not(.skb-swing-pic),
+.skb-swing-back > :not(.skb-swing-sheet):not(.skb-swing-pic) {
   display: none;
 }
 
