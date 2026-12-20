@@ -34,7 +34,7 @@ const REACH_Y = 2.15;
 const STREAM = 42;
 const STYLE_MARK = "data-skb-css";
 const DRAG_PX = 10;
-const FLIP_MS = 560;
+const FLIP_MS = 820;
 const COVER_MS = 640;
 const SWIPE_PX = 46;
 const COVERS = ["#7a2f32", "#2f4d63", "#3d5a3a", "#6a4a28", "#4a3358", "#6a3330", "#2c3848", "#5a4034"];
@@ -398,6 +398,15 @@ export function createKeepBooks({
   let coverTimer = 0;
   let drag = null;
   let swipe = null;
+  let curlRaf = 0;
+  const artCache = new Map();
+  const curl = {
+    active: false,
+    dir: 1,
+    p: 0,
+    front: null,
+    back: null,
+  };
 
   function reducedMotion() {
     return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -419,7 +428,7 @@ export function createKeepBooks({
     return `
       <article class="skb-leaf skb-${side}-leaf" data-side="${side}">
         <p class="skb-kicker">Swaraj Keep · Reading room</p>
-        <h2 class="skb-title"${side === "left" ? ' id="skb-title"' : ""}></h2>
+        <h2 class="skb-title"></h2>
         <img class="skb-art" alt="" />
         <p class="skb-text"></p>
         <p class="skb-page"></p>
@@ -427,14 +436,25 @@ export function createKeepBooks({
     `;
   }
 
+  function showTitleOn(index) {
+    if (index < 0) return false;
+    return phoneLayout() ? index === 0 : index % 2 === 0;
+  }
+
   function fillLeaf(node, story, index) {
     if (!node) return;
+    const kicker = node.querySelector(".skb-kicker");
     const title = node.querySelector(".skb-title");
     const img = node.querySelector(".skb-art");
     const text = node.querySelector(".skb-text");
     const num = node.querySelector(".skb-page");
     if (!story || index < 0 || index >= story.pages.length) {
-      if (title) title.textContent = story?.title || "";
+      if (kicker) kicker.hidden = true;
+      if (title) {
+        title.textContent = "";
+        title.hidden = true;
+        title.removeAttribute("id");
+      }
       if (img) {
         img.removeAttribute("src");
         img.alt = "";
@@ -442,16 +462,275 @@ export function createKeepBooks({
       if (text) text.textContent = "";
       if (num) num.textContent = "";
       node.hidden = !story;
+      node.classList.remove("is-continued");
       return;
     }
+    const titled = showTitleOn(index);
     node.hidden = false;
-    if (title) title.textContent = story.title;
+    node.classList.toggle("is-continued", !titled);
+    if (kicker) kicker.hidden = !titled;
+    if (title) {
+      title.hidden = !titled;
+      title.textContent = titled ? story.title : "";
+      if (titled) title.id = "skb-title";
+      else title.removeAttribute("id");
+    }
     if (img) {
       img.src = pageArt(story, index);
       img.alt = `${story.title}, page ${index + 1}`;
     }
     if (text) text.textContent = story.pages[index];
     if (num) num.textContent = `Page ${index + 1} of ${story.pages.length}`;
+  }
+
+  function artImage(story, index) {
+    const src = pageArt(story, index);
+    let img = artCache.get(src);
+    if (!img) {
+      img = new Image();
+      img.src = src;
+      artCache.set(src, img);
+    }
+    return img;
+  }
+
+  function preloadStory(story) {
+    if (!story) return;
+    story.pages.forEach((_, index) => artImage(story, index));
+  }
+
+  function wrapText(ctx, text, maxWidth) {
+    const words = String(text || "").split(/\s+/);
+    const lines = [];
+    let line = "";
+    words.forEach((word) => {
+      const next = line ? `${line} ${word}` : word;
+      if (line && ctx.measureText(next).width > maxWidth) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = next;
+      }
+    });
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function drawPage(ctx, width, height, story, index) {
+    ctx.clearRect(0, 0, width, height);
+    const paper = ctx.createLinearGradient(0, 0, 0, height);
+    paper.addColorStop(0, "#fbf3e2");
+    paper.addColorStop(0.4, "#f7edd8");
+    paper.addColorStop(1, "#efe0c4");
+    ctx.fillStyle = paper;
+    ctx.fillRect(0, 0, width, height);
+    if (!story || index < 0 || index >= story.pages.length) return;
+    const titled = showTitleOn(index);
+    let y = 18;
+    if (titled) {
+      ctx.fillStyle = "#7a6233";
+      ctx.font = "10px Segoe UI, Helvetica Neue, Arial, sans-serif";
+      ctx.fillText("SWARAJ KEEP · READING ROOM", 20, y + 8);
+      y += 22;
+      ctx.fillStyle = "#1a1424";
+      ctx.font = "500 24px Palatino Linotype, Palatino, Georgia, serif";
+      wrapText(ctx, story.title, width - 40).forEach((line) => {
+        ctx.fillText(line, 20, y + 22);
+        y += 28;
+      });
+      y += 8;
+    }
+    const artH = titled ? Math.min(height * 0.38, 210) : Math.min(height * 0.46, 250);
+    const img = artImage(story, index);
+    ctx.fillStyle = "#e7d7b8";
+    ctx.fillRect(20, y, width - 40, artH);
+    if (img.complete && img.naturalWidth) {
+      const scale = Math.min((width - 40) / img.naturalWidth, artH / img.naturalHeight);
+      const dw = img.naturalWidth * scale;
+      const dh = img.naturalHeight * scale;
+      ctx.drawImage(img, 20 + (width - 40 - dw) / 2, y + (artH - dh) / 2, dw, dh);
+    }
+    ctx.strokeStyle = "rgba(26, 20, 36, 0.18)";
+    ctx.strokeRect(20.5, y + 0.5, width - 41, artH);
+    y += artH + 12;
+    ctx.fillStyle = "#1a1424";
+    ctx.font = "17px Palatino Linotype, Palatino, Georgia, serif";
+    wrapText(ctx, story.pages[index], width - 40).forEach((line) => {
+      ctx.fillText(line, 20, y + 16);
+      y += 24;
+    });
+    ctx.fillStyle = "#6a5844";
+    ctx.font = "12px Segoe UI, Helvetica Neue, Arial, sans-serif";
+    ctx.fillText(`Page ${index + 1} of ${story.pages.length}`, 20, height - 18);
+  }
+
+  function makePageCanvas(story, index, width, height) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(2, Math.round(width * dpr));
+    canvas.height = Math.max(2, Math.round(height * dpr));
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawPage(ctx, width, height, story, index);
+    return canvas;
+  }
+
+  function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+  }
+
+  function clipHalfPlane(ctx, mx, my, nx, ny) {
+    const tx = -ny;
+    const ty = nx;
+    const reach = 4000;
+    ctx.beginPath();
+    ctx.moveTo(mx + tx * reach, my + ty * reach);
+    ctx.lineTo(mx - tx * reach, my - ty * reach);
+    ctx.lineTo(mx - tx * reach + nx * reach, my - ty * reach + ny * reach);
+    ctx.lineTo(mx + tx * reach + nx * reach, my + ty * reach + ny * reach);
+    ctx.closePath();
+    ctx.clip();
+  }
+
+  function reflectAcross(ctx, mx, my, nx, ny) {
+    const a = 1 - 2 * nx * nx;
+    const b = -2 * nx * ny;
+    ctx.translate(mx, my);
+    ctx.transform(a, b, b, 1 - 2 * ny * ny, 0, 0);
+    ctx.translate(-mx, -my);
+  }
+
+  function freeCorner(p, x0, y0, w, h, dir) {
+    const startX = dir > 0 ? x0 + w : x0;
+    const endX = dir > 0 ? x0 - w * 0.92 : x0 + w * 1.92;
+    const travel = p < 0.5 ? p * 0.62 : 0.31 + (p - 0.5) * 1.38;
+    const lift = Math.sin(clamp(p, 0, 1) * Math.PI);
+    return {
+      x: startX + (endX - startX) * travel,
+      y: y0 + h - lift * h * 0.34,
+      startX,
+      startY: y0 + h,
+    };
+  }
+
+  function renderCurl() {
+    if (!root || !curl.active) return;
+    const canvas = root.querySelector(".skb-curl");
+    const volume = root.querySelector(".skb-volume");
+    const leaf = root.querySelector(curl.dir > 0 ? ".skb-right-leaf" : ".skb-left-leaf");
+    if (!canvas || !volume || !leaf || !curl.front || !curl.back) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const vw = volume.clientWidth;
+    const vh = volume.clientHeight;
+    canvas.width = Math.max(2, Math.round(vw * dpr));
+    canvas.height = Math.max(2, Math.round(vh * dpr));
+    canvas.style.width = `${vw}px`;
+    canvas.style.height = `${vh}px`;
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, vw, vh);
+
+    const x0 = leaf.offsetLeft;
+    const y0 = leaf.offsetTop;
+    const w = leaf.offsetWidth;
+    const h = leaf.offsetHeight;
+    if (curl.p <= 0.015) {
+      ctx.drawImage(curl.front, x0, y0, w, h);
+      return;
+    }
+
+    const corner = freeCorner(curl.p, x0, y0, w, h, curl.dir);
+    const dx = corner.x - corner.startX;
+    const dy = corner.y - corner.startY;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = dx / len;
+    const ny = dy / len;
+    const mx = (corner.startX + corner.x) / 2;
+    const my = (corner.startY + corner.y) / 2;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x0, y0, w, h);
+    ctx.clip();
+    clipHalfPlane(ctx, mx, my, -nx, -ny);
+    ctx.drawImage(curl.front, x0, y0, w, h);
+    ctx.restore();
+
+    ctx.save();
+    if (curl.p < 0.58) {
+      ctx.beginPath();
+      ctx.rect(curl.dir > 0 ? x0 - 2 : 0, 0, curl.dir > 0 ? vw - x0 + 2 : x0 + w + 2, vh);
+      ctx.clip();
+    }
+    clipHalfPlane(ctx, mx, my, nx, ny);
+    reflectAcross(ctx, mx, my, nx, ny);
+    ctx.save();
+    ctx.translate(x0 + w, y0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(curl.back, 0, 0, w, h);
+    ctx.restore();
+    const shade = ctx.createLinearGradient(mx - nx * 40, my - ny * 40, mx + nx * 70, my + ny * 70);
+    shade.addColorStop(0, "rgba(255, 248, 230, 0.22)");
+    shade.addColorStop(0.4, "rgba(70, 42, 22, 0.06)");
+    shade.addColorStop(1, "rgba(40, 24, 12, 0.18)");
+    ctx.fillStyle = shade;
+    ctx.fillRect(x0 - w, y0 - h, w * 3, h * 3);
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = `rgba(48, 28, 12, ${0.2 + 0.22 * Math.sin(curl.p * Math.PI)})`;
+    ctx.lineWidth = 12;
+    ctx.shadowColor = "rgba(30, 18, 10, 0.3)";
+    ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.moveTo(mx - ny * h, my + nx * h);
+    ctx.quadraticCurveTo(mx + nx * 18, my + ny * 18, mx + ny * h, my - nx * h);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function stopCurl() {
+    if (curlRaf) cancelAnimationFrame(curlRaf);
+    curlRaf = 0;
+    curl.active = false;
+    curl.p = 0;
+    curl.front = null;
+    curl.back = null;
+    const canvas = root?.querySelector(".skb-curl");
+    canvas?.classList.remove("is-active");
+    const ctx = canvas?.getContext?.("2d");
+    if (canvas && ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  function prepareCurl(dir, story) {
+    const leftIndex = phoneLayout() ? page : page - (page % 2);
+    const leaf = root.querySelector(dir > 0 ? ".skb-right-leaf" : ".skb-left-leaf");
+    const rect = { width: leaf.offsetWidth, height: leaf.offsetHeight };
+    let frontIndex;
+    let backIndex;
+    if (phoneLayout()) {
+      frontIndex = page;
+      backIndex = page + dir;
+    } else if (dir > 0) {
+      frontIndex = leftIndex + 1;
+      backIndex = leftIndex + 2;
+    } else {
+      frontIndex = leftIndex;
+      backIndex = leftIndex - 1;
+    }
+    curl.dir = dir;
+    curl.p = 0;
+    curl.front = makePageCanvas(story, frontIndex, rect.width, rect.height);
+    curl.back = makePageCanvas(story, backIndex, rect.width, rect.height);
+    curl.active = true;
+    root.querySelector(".skb-curl")?.classList.add("is-active");
+    if (dir > 0) {
+      fillLeaf(root.querySelector(".skb-right-leaf"), story, phoneLayout() ? page + 1 : Math.min(story.pages.length - 1, leftIndex + 3));
+    } else {
+      fillLeaf(root.querySelector(".skb-left-leaf"), story, phoneLayout() ? page - 1 : Math.max(0, leftIndex - 2));
+      if (phoneLayout()) fillLeaf(root.querySelector(".skb-right-leaf"), story, page - 1);
+    }
+    renderCurl();
   }
 
   function ui() {
@@ -473,22 +752,7 @@ export function createKeepBooks({
           ${leafMarkup("left")}
           <div class="skb-gutter" aria-hidden="true"></div>
           ${leafMarkup("right")}
-          <div class="skb-flip" aria-hidden="true">
-            <div class="skb-flip-front">
-              <p class="skb-kicker">Swaraj Keep · Reading room</p>
-              <h2 class="skb-title"></h2>
-              <img class="skb-art" alt="" />
-              <p class="skb-text"></p>
-              <p class="skb-page"></p>
-            </div>
-            <div class="skb-flip-back">
-              <p class="skb-kicker">Swaraj Keep · Reading room</p>
-              <h2 class="skb-title"></h2>
-              <img class="skb-art" alt="" />
-              <p class="skb-text"></p>
-              <p class="skb-page"></p>
-            </div>
-          </div>
+          <canvas class="skb-curl" aria-hidden="true"></canvas>
           <button class="skb-corner skb-corner-prev" type="button" aria-label="Turn back a page"></button>
           <button class="skb-corner skb-corner-next" type="button" aria-label="Turn forward a page"></button>
           <div class="skb-cover">
@@ -537,6 +801,10 @@ export function createKeepBooks({
     }
     const coverTitle = root.querySelector(".skb-cover-title");
     if (coverTitle) coverTitle.textContent = story.title;
+    if (!root.querySelector("#skb-title")) {
+      const fallback = root.querySelector(".skb-leaf .skb-title:not([hidden])") || root.querySelector(".skb-cover-title");
+      if (fallback) fallback.id = "skb-title";
+    }
     const atStart = page <= 0;
     const atEnd = phoneLayout() ? page >= last : page + 1 >= last;
     root.querySelector(".skb-prev").disabled = atStart || busy;
@@ -550,12 +818,24 @@ export function createKeepBooks({
     if (!story) return;
     page += dir * pageStep();
     busy = false;
-    const flip = root?.querySelector(".skb-flip");
-    const volume = root?.querySelector(".skb-volume");
-    flip?.classList.remove("is-active", "is-forward", "is-back");
-    volume?.classList.remove("is-dragging");
-    if (flip) flip.style.transform = "";
+    stopCurl();
+    root?.querySelector(".skb-volume")?.classList.remove("is-dragging");
     paint();
+  }
+
+  function animateCurl(dir, from = 0) {
+    const start = performance.now();
+    const origin = from;
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / FLIP_MS);
+      const eased = t * t * (3 - 2 * t);
+      curl.p = origin + (1 - origin) * eased;
+      renderCurl();
+      if (t < 1) curlRaf = requestAnimationFrame(tick);
+      else finishFlip(dir);
+    };
+    if (curlRaf) cancelAnimationFrame(curlRaf);
+    curlRaf = requestAnimationFrame(tick);
   }
 
   function turn(dir) {
@@ -577,25 +857,10 @@ export function createKeepBooks({
 
     busy = true;
     paint();
-    const flip = root.querySelector(".skb-flip");
-    const volume = root.querySelector(".skb-volume");
-    const leftIndex = phoneLayout() ? page : page - (page % 2);
-    if (dir > 0) {
-      fillLeaf(flip.querySelector(".skb-flip-front"), story, phoneLayout() ? page : leftIndex + 1);
-      fillLeaf(flip.querySelector(".skb-flip-back"), story, phoneLayout() ? page + 1 : leftIndex + 2);
-      if (!phoneLayout()) {
-        fillLeaf(root.querySelector(".skb-right-leaf"), story, Math.min(story.pages.length - 1, leftIndex + 3));
-      }
-    } else {
-      fillLeaf(flip.querySelector(".skb-flip-front"), story, phoneLayout() ? page : leftIndex);
-      fillLeaf(flip.querySelector(".skb-flip-back"), story, phoneLayout() ? page - 1 : leftIndex - 1);
-      if (!phoneLayout()) fillLeaf(root.querySelector(".skb-left-leaf"), story, Math.max(0, leftIndex - 2));
-      if (phoneLayout()) fillLeaf(root.querySelector(".skb-right-leaf"), story, page - 1);
-    }
-    flip.classList.add("is-active", dir > 0 ? "is-forward" : "is-back");
-    volume.classList.remove("is-dragging");
+    prepareCurl(dir, story);
+    root.querySelector(".skb-volume").classList.remove("is-dragging");
     clearTimeout(flipTimer);
-    flipTimer = setTimeout(() => finishFlip(dir), FLIP_MS);
+    animateCurl(dir, 0);
   }
 
   function bindCorner(node, dir) {
@@ -604,46 +869,51 @@ export function createKeepBooks({
       if (!open || closing || busy || node.disabled) return;
       event.preventDefault();
       node.setPointerCapture?.(event.pointerId);
-      drag = { dir, id: event.pointerId, x: event.clientX, moved: 0 };
+      drag = { dir, id: event.pointerId, x: event.clientX, moved: 0, curling: false };
     });
     node.addEventListener("pointermove", (event) => {
       if (!drag || drag.id !== event.pointerId) return;
       const dx = event.clientX - drag.x;
       drag.moved = dx;
-      const volume = root.querySelector(".skb-volume");
-      const flip = root.querySelector(".skb-flip");
       const story = storyNow();
       if (!story) return;
-      volume.classList.add("is-dragging");
-      flip.classList.add("is-active", dir > 0 ? "is-forward" : "is-back");
-      flip.classList.remove(dir > 0 ? "is-back" : "is-forward");
-      const width = Math.max(120, flip.getBoundingClientRect().width);
+      const width = Math.max(120, root.querySelector(".skb-volume").getBoundingClientRect().width * (phoneLayout() ? 0.7 : 0.42));
       const raw = dir > 0 ? Math.min(0, dx) : Math.max(0, dx);
-      const t = Math.max(-1, Math.min(1, raw / width));
-      const angle = dir > 0 ? t * 180 : t * 180;
-      flip.style.transform = `rotateY(${angle}deg)`;
-      const leftIndex = phoneLayout() ? page : page - (page % 2);
-      if (dir > 0) {
-        fillLeaf(flip.querySelector(".skb-flip-front"), story, phoneLayout() ? page : leftIndex + 1);
-        fillLeaf(flip.querySelector(".skb-flip-back"), story, phoneLayout() ? Math.min(story.pages.length - 1, page + 1) : leftIndex + 2);
-      } else {
-        fillLeaf(flip.querySelector(".skb-flip-front"), story, phoneLayout() ? page : leftIndex);
-        fillLeaf(flip.querySelector(".skb-flip-back"), story, phoneLayout() ? Math.max(0, page - 1) : Math.max(0, leftIndex - 1));
+      const progress = clamp(Math.abs(raw) / width, 0, 1);
+      if (progress < 0.02 && !drag.curling) return;
+      if (!drag.curling) {
+        busy = true;
+        paint();
+        prepareCurl(dir, story);
+        drag.curling = true;
       }
+      root.querySelector(".skb-volume").classList.add("is-dragging");
+      curl.p = progress;
+      renderCurl();
     });
     const endDrag = (event) => {
       if (!drag || drag.id !== event.pointerId) return;
       const dx = drag.moved;
       const dirNow = drag.dir;
+      const curling = drag.curling;
+      const progress = curl.p;
       drag = null;
-      const flip = root.querySelector(".skb-flip");
-      const volume = root.querySelector(".skb-volume");
-      volume.classList.remove("is-dragging");
-      flip.style.transform = "";
-      flip.classList.remove("is-active", "is-forward", "is-back");
+      root.querySelector(".skb-volume").classList.remove("is-dragging");
       const threshold = 28;
-      if ((dirNow > 0 && dx < -threshold) || (dirNow < 0 && dx > threshold) || Math.abs(dx) < 8) {
-        turn(dirNow);
+      const commit = (dirNow > 0 && dx < -threshold) || (dirNow < 0 && dx > threshold) || Math.abs(dx) < 8;
+      if (commit) {
+        if (!curling) {
+          busy = false;
+          turn(dirNow);
+        } else {
+          animateCurl(dirNow, progress);
+        }
+        return;
+      }
+      if (curling) {
+        stopCurl();
+        busy = false;
+        paint();
       }
     };
     node.addEventListener("pointerup", endDrag);
@@ -707,6 +977,7 @@ export function createKeepBooks({
     root.classList.remove("hidden");
     document.body.classList.add("skb-reading");
     setCoverColor(story.id);
+    preloadStory(story);
     paint();
     const volume = root.querySelector(".skb-volume");
     volume.classList.remove("is-open", "is-shutting");
@@ -748,6 +1019,7 @@ export function createKeepBooks({
     closing = true;
     busy = true;
     clearTimeout(flipTimer);
+    stopCurl();
     const volume = root?.querySelector(".skb-volume");
     volume?.classList.remove("is-open", "is-opening");
     volume?.classList.add("is-shutting", "is-shut");
@@ -882,6 +1154,7 @@ export function createKeepBooks({
       disposed = true;
       clearTimeout(flipTimer);
       clearTimeout(coverTimer);
+      stopCurl();
       if (open || closing) finishClose();
       if (host.canvas) {
         host.canvas.removeEventListener("pointerdown", onPointerDown);
