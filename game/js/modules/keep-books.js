@@ -445,8 +445,8 @@ export function createKeepBooks({
       <p class="skb-page"></p>
     `;
     return `
-      <div class="skb-swing-front">${face}</div>
-      <div class="skb-swing-back">${face}</div>
+      <div class="skb-swing-front">${face}<canvas class="skb-swing-sheet" aria-hidden="true"></canvas></div>
+      <div class="skb-swing-back">${face}<canvas class="skb-swing-sheet" aria-hidden="true"></canvas></div>
     `;
   }
 
@@ -530,6 +530,34 @@ export function createKeepBooks({
     return lines;
   }
 
+  function paintSwingSheet(face, story, index) {
+    if (!face) return;
+    let sheet = face.querySelector(".skb-swing-sheet");
+    if (!sheet) {
+      sheet = document.createElement("canvas");
+      sheet.className = "skb-swing-sheet";
+      sheet.setAttribute("aria-hidden", "true");
+      face.appendChild(sheet);
+    }
+    const draw = () => {
+      const width = Math.max(1, face.clientWidth || face.offsetWidth);
+      const height = Math.max(1, face.clientHeight || face.offsetHeight);
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      sheet.width = Math.round(width * dpr);
+      sheet.height = Math.round(height * dpr);
+      const ctx = sheet.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawPage(ctx, width, height, story, index);
+    };
+    draw();
+    const img = story && index >= 0 ? artImage(story, index) : null;
+    if (img && !img.complete) {
+      img.addEventListener("load", () => {
+        if (curl.active) draw();
+      }, { once: true });
+    }
+  }
+
   function drawPage(ctx, width, height, story, index) {
     ctx.clearRect(0, 0, width, height);
     const paper = ctx.createLinearGradient(0, 0, 0, height);
@@ -554,7 +582,12 @@ export function createKeepBooks({
       });
       y += 8;
     }
-    const artH = titled ? Math.min(height * 0.38, 210) : Math.min(height * 0.46, 250);
+    const viewH = window.innerHeight || height;
+    const artH = phoneLayout()
+      ? Math.min(viewH * 0.28, 220)
+      : titled
+        ? Math.min(viewH * 0.26, 210)
+        : Math.min(viewH * 0.32, 250);
     const img = artImage(story, index);
     ctx.fillStyle = "#e7d7b8";
     ctx.fillRect(20, y, width - 40, artH);
@@ -633,6 +666,8 @@ export function createKeepBooks({
     root.querySelector(".skb-volume")?.classList.add("is-turning");
     fillLeaf(swing?.querySelector(".skb-swing-front"), story, frontIndex);
     fillLeaf(swing?.querySelector(".skb-swing-back"), story, backIndex);
+    paintSwingSheet(swing?.querySelector(".skb-swing-front"), story, frontIndex);
+    paintSwingSheet(swing?.querySelector(".skb-swing-back"), story, backIndex);
     swing?.querySelectorAll(".skb-title").forEach((node) => node.removeAttribute("id"));
     const hideTitle = (node) => {
       if (!node) return;
