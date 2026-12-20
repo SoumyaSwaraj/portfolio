@@ -69,8 +69,8 @@
 }
 
 .skb-volume.is-turning {
-  perspective: 12000px;
-  perspective-origin: 50% 50%;
+  perspective: 1800px;
+  perspective-origin: 50% 42%;
 }
 
 .skb-board,

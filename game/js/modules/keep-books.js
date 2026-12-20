@@ -588,7 +588,7 @@ export function createKeepBooks({
     if (!swing) return;
     const p = clamp(curl.p, 0, 1);
     const angle = (curl.dir > 0 ? -1 : 1) * p * 180;
-    const fit = 1 - Math.sin(p * Math.PI) * 0.045;
+    const fit = 1 - Math.sin(p * Math.PI) * 0.23;
     swing.style.transform = `rotateY(${angle}deg) scale(${fit.toFixed(4)})`;
   }
 
