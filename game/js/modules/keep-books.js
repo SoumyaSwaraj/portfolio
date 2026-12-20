@@ -35,6 +35,7 @@ const STREAM = 42;
 const STYLE_MARK = "data-skb-css";
 const DRAG_PX = 10;
 const FLIP_MS = 900;
+const SWING_SLICES = 16;
 const COVER_MS = 640;
 const SWIPE_PX = 46;
 const COVERS = ["#7a2f32", "#2f4d63", "#3d5a3a", "#6a4a28", "#4a3358", "#6a3330", "#2c3848", "#5a4034"];
@@ -436,16 +437,20 @@ export function createKeepBooks({
     `;
   }
 
-  function swingFaceMarkup(side) {
-    return `
-      <div class="skb-swing-${side}">
-        <p class="skb-kicker">Swaraj Keep · Reading room</p>
-        <h2 class="skb-title"></h2>
-        <img class="skb-art" alt="" />
-        <p class="skb-text"></p>
-        <p class="skb-page"></p>
-      </div>
+  function swingMarkup() {
+    const face = `
+      <p class="skb-kicker">Swaraj Keep · Reading room</p>
+      <h2 class="skb-title"></h2>
+      <img class="skb-art" alt="" />
+      <p class="skb-text"></p>
+      <p class="skb-page"></p>
     `;
+    return Array.from({ length: SWING_SLICES }, (_, i) => `
+      <div class="skb-slice" style="--i:${i}; --n:${SWING_SLICES}">
+        <div class="skb-slice-front"><div class="skb-slice-sheet">${face}</div></div>
+        <div class="skb-slice-back"><div class="skb-slice-sheet">${face}</div></div>
+      </div>
+    `).join("");
   }
 
   function showTitleOn(index) {
@@ -585,9 +590,15 @@ export function createKeepBooks({
     const swing = root.querySelector(".skb-swing");
     if (!swing) return;
     const p = clamp(curl.p, 0, 1);
-    const angle = (curl.dir > 0 ? -1 : 1) * p * 180;
-    const lift = Math.sin(p * Math.PI);
-    swing.style.transform = `rotateY(${angle}deg) translateZ(${(lift * 26).toFixed(2)}px) rotateX(${(curl.dir > 0 ? -1 : 1) * lift * 4}deg)`;
+    const bend = Math.sin(p * Math.PI) * 18;
+    const slices = swing.querySelectorAll(".skb-slice");
+    slices.forEach((slice, i) => {
+      const u = SWING_SLICES <= 1 ? 0 : i / (SWING_SLICES - 1);
+      const lead = curl.dir > 0 ? u : 1 - u;
+      const angle = (curl.dir > 0 ? -1 : 1) * (p * 180 + bend * lead);
+      slice.style.transform = `rotateY(${angle}deg)`;
+    });
+    swing.style.setProperty("--skb-curl", String(Math.sin(p * Math.PI)));
   }
 
   function stopCurl() {
@@ -600,7 +611,11 @@ export function createKeepBooks({
     const swing = root?.querySelector(".skb-swing");
     if (!swing) return;
     swing.classList.remove("is-active", "is-back");
-    swing.style.transform = "";
+    root?.querySelector(".skb-volume")?.classList.remove("is-turning");
+    swing.style.removeProperty("--skb-curl");
+    swing.querySelectorAll(".skb-slice").forEach((slice) => {
+      slice.style.transform = "";
+    });
   }
 
   function prepareCurl(dir, story) {
@@ -627,8 +642,9 @@ export function createKeepBooks({
     const swing = root.querySelector(".skb-swing");
     swing?.classList.add("is-active");
     swing?.classList.toggle("is-back", dir < 0);
-    fillLeaf(swing?.querySelector(".skb-swing-front"), story, frontIndex);
-    fillLeaf(swing?.querySelector(".skb-swing-back"), story, backIndex);
+    root.querySelector(".skb-volume")?.classList.add("is-turning");
+    swing?.querySelectorAll(".skb-slice-front .skb-slice-sheet").forEach((node) => fillLeaf(node, story, frontIndex));
+    swing?.querySelectorAll(".skb-slice-back .skb-slice-sheet").forEach((node) => fillLeaf(node, story, backIndex));
     swing?.querySelectorAll(".skb-title").forEach((node) => node.removeAttribute("id"));
     const hideTitle = (node) => {
       if (!node) return;
@@ -677,15 +693,14 @@ export function createKeepBooks({
           <div class="skb-board skb-board-right"></div>
           <div class="skb-stack skb-stack-left"></div>
           <div class="skb-stack skb-stack-right"></div>
-          ${leafMarkup("left")}
-          <div class="skb-gutter" aria-hidden="true"></div>
-          ${leafMarkup("right")}
-          <div class="skb-swing" aria-hidden="true">
-            ${swingFaceMarkup("front")}
-            ${swingFaceMarkup("back")}
+          <div class="skb-clip">
+            ${leafMarkup("left")}
+            <div class="skb-gutter" aria-hidden="true"></div>
+            ${leafMarkup("right")}
+            <div class="skb-swing" aria-hidden="true">${swingMarkup()}</div>
+            <button class="skb-corner skb-corner-prev" type="button" aria-label="Turn back a page"></button>
+            <button class="skb-corner skb-corner-next" type="button" aria-label="Turn forward a page"></button>
           </div>
-          <button class="skb-corner skb-corner-prev" type="button" aria-label="Turn back a page"></button>
-          <button class="skb-corner skb-corner-next" type="button" aria-label="Turn forward a page"></button>
           <div class="skb-cover">
             <div class="skb-cover-face">
               <span>Swaraj Keep</span>
