@@ -20,6 +20,9 @@
  * Click or tap a titled book, or call tryOpen() when the walker is close.
  * Escape and the close button exit the reader. Opening a book calls onOpen
  * so the host can pause movement until onClose.
+ *
+ * The reader is a physical open book: hardcover, two-page spread on desktop,
+ * page-flip turns, cover open and shut.
  */
 
 import * as THREE from "three";
@@ -31,6 +34,10 @@ const REACH_Y = 2.15;
 const STREAM = 42;
 const STYLE_MARK = "data-skb-css";
 const DRAG_PX = 10;
+const FLIP_MS = 560;
+const COVER_MS = 640;
+const SWIPE_PX = 46;
+const COVERS = ["#7a2f32", "#2f4d63", "#3d5a3a", "#6a4a28", "#4a3358", "#6a3330", "#2c3848", "#5a4034"];
 
 const CASE_X = [-5.85, -2.5, 2.25, 5.85];
 const HIT_Z = -6.7;
@@ -377,6 +384,7 @@ export function createKeepBooks({
   if (attachTo) attachTo.add(group);
 
   let open = false;
+  let closing = false;
   let current = null;
   let page = 0;
   let nearest = null;
@@ -385,6 +393,66 @@ export function createKeepBooks({
   let root = null;
   let lastFocus = null;
   let pointerDown = null;
+  let busy = false;
+  let flipTimer = 0;
+  let coverTimer = 0;
+  let drag = null;
+  let swipe = null;
+
+  function reducedMotion() {
+    return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  function phoneLayout() {
+    return typeof matchMedia === "function" && matchMedia("(max-width: 760px)").matches;
+  }
+
+  function storyNow() {
+    return current ? bookById(current.storyId) : null;
+  }
+
+  function pageStep() {
+    return phoneLayout() ? 1 : 2;
+  }
+
+  function leafMarkup(side) {
+    return `
+      <article class="skb-leaf skb-${side}-leaf" data-side="${side}">
+        <p class="skb-kicker">Swaraj Keep · Reading room</p>
+        <h2 class="skb-title"${side === "left" ? ' id="skb-title"' : ""}></h2>
+        <img class="skb-art" alt="" />
+        <p class="skb-text"></p>
+        <p class="skb-page"></p>
+      </article>
+    `;
+  }
+
+  function fillLeaf(node, story, index) {
+    if (!node) return;
+    const title = node.querySelector(".skb-title");
+    const img = node.querySelector(".skb-art");
+    const text = node.querySelector(".skb-text");
+    const num = node.querySelector(".skb-page");
+    if (!story || index < 0 || index >= story.pages.length) {
+      if (title) title.textContent = story?.title || "";
+      if (img) {
+        img.removeAttribute("src");
+        img.alt = "";
+      }
+      if (text) text.textContent = "";
+      if (num) num.textContent = "";
+      node.hidden = !story;
+      return;
+    }
+    node.hidden = false;
+    if (title) title.textContent = story.title;
+    if (img) {
+      img.src = pageArt(story, index);
+      img.alt = `${story.title}, page ${index + 1}`;
+    }
+    if (text) text.textContent = story.pages[index];
+    if (num) num.textContent = `Page ${index + 1} of ${story.pages.length}`;
+  }
 
   function ui() {
     if (root || typeof document === "undefined") return root;
@@ -395,34 +463,56 @@ export function createKeepBooks({
     root.setAttribute("aria-modal", "true");
     root.setAttribute("aria-labelledby", "skb-title");
     root.innerHTML = `
-      <div class="skb-book">
-        <header class="skb-head">
-          <div>
-            <p class="skb-kicker">Swaraj Keep · Reading room</p>
-            <h2 class="skb-title" id="skb-title"></h2>
+      <button class="skb-close" type="button" aria-label="Close book">Close</button>
+      <div class="skb-stage">
+        <div class="skb-volume is-shut">
+          <div class="skb-board skb-board-left"></div>
+          <div class="skb-board skb-board-right"></div>
+          <div class="skb-stack skb-stack-left"></div>
+          <div class="skb-stack skb-stack-right"></div>
+          ${leafMarkup("left")}
+          <div class="skb-gutter" aria-hidden="true"></div>
+          ${leafMarkup("right")}
+          <div class="skb-flip" aria-hidden="true">
+            <div class="skb-flip-front">
+              <p class="skb-kicker">Swaraj Keep · Reading room</p>
+              <h2 class="skb-title"></h2>
+              <img class="skb-art" alt="" />
+              <p class="skb-text"></p>
+              <p class="skb-page"></p>
+            </div>
+            <div class="skb-flip-back">
+              <p class="skb-kicker">Swaraj Keep · Reading room</p>
+              <h2 class="skb-title"></h2>
+              <img class="skb-art" alt="" />
+              <p class="skb-text"></p>
+              <p class="skb-page"></p>
+            </div>
           </div>
-          <button class="skb-close" type="button" aria-label="Close book">Close</button>
-        </header>
-        <div class="skb-spread">
-          <figure class="skb-art-wrap">
-            <img class="skb-art" alt="" />
-          </figure>
-          <div class="skb-copy">
-            <p class="skb-text"></p>
-            <p class="skb-page"></p>
+          <button class="skb-corner skb-corner-prev" type="button" aria-label="Turn back a page"></button>
+          <button class="skb-corner skb-corner-next" type="button" aria-label="Turn forward a page"></button>
+          <div class="skb-cover">
+            <div class="skb-cover-face">
+              <span>Swaraj Keep</span>
+              <strong class="skb-cover-title"></strong>
+            </div>
+            <div class="skb-cover-inside"></div>
           </div>
         </div>
-        <footer class="skb-foot">
+        <div class="skb-tools">
           <button class="skb-nav skb-prev" type="button">Previous</button>
-          <p class="skb-hint">Esc closes the book</p>
+          <p class="skb-hint">Turn a corner, swipe, or use the arrows</p>
           <button class="skb-nav skb-next" type="button">Next</button>
-        </footer>
+        </div>
       </div>
     `;
     (host.container || document.body).appendChild(root);
     root.querySelector(".skb-close").addEventListener("click", close);
     root.querySelector(".skb-prev").addEventListener("click", () => turn(-1));
     root.querySelector(".skb-next").addEventListener("click", () => turn(1));
+    bindCorner(root.querySelector(".skb-corner-next"), 1);
+    bindCorner(root.querySelector(".skb-corner-prev"), -1);
+    bindSwipe(root.querySelector(".skb-volume"));
     root.addEventListener("click", (event) => {
       if (event.target === root) close();
     });
@@ -431,30 +521,178 @@ export function createKeepBooks({
 
   function paint() {
     if (!root || !current) return;
-    const story = bookById(current.storyId) || KEEP_BOOKS[0];
+    const story = storyNow() || KEEP_BOOKS[0];
     const last = story.pages.length - 1;
     page = Math.max(0, Math.min(last, page));
-    root.querySelector(".skb-title").textContent = story.title;
-    const img = root.querySelector(".skb-art");
-    img.src = pageArt(story, page);
-    img.alt = `${story.title}, page ${page + 1}`;
-    root.querySelector(".skb-text").textContent = story.pages[page];
-    root.querySelector(".skb-page").textContent = `Page ${page + 1} of ${story.pages.length}`;
-    root.querySelector(".skb-prev").disabled = page <= 0;
-    root.querySelector(".skb-next").disabled = page >= last;
+    const left = root.querySelector(".skb-left-leaf");
+    const right = root.querySelector(".skb-right-leaf");
+    if (phoneLayout()) {
+      fillLeaf(right, story, page);
+      fillLeaf(left, story, -1);
+    } else {
+      const leftIndex = page - (page % 2);
+      fillLeaf(left, story, leftIndex);
+      fillLeaf(right, story, leftIndex + 1);
+      page = leftIndex;
+    }
+    const coverTitle = root.querySelector(".skb-cover-title");
+    if (coverTitle) coverTitle.textContent = story.title;
+    const atStart = page <= 0;
+    const atEnd = phoneLayout() ? page >= last : page + 1 >= last;
+    root.querySelector(".skb-prev").disabled = atStart || busy;
+    root.querySelector(".skb-next").disabled = atEnd || busy;
+    root.querySelector(".skb-corner-prev").disabled = atStart || busy;
+    root.querySelector(".skb-corner-next").disabled = atEnd || busy;
   }
 
-  function turn(dir) {
-    if (!open || !current) return;
-    const story = bookById(current.storyId);
-    const next = page + dir;
-    if (next < 0 || next >= story.pages.length) return;
-    page = next;
+  function finishFlip(dir) {
+    const story = storyNow();
+    if (!story) return;
+    page += dir * pageStep();
+    busy = false;
+    const flip = root?.querySelector(".skb-flip");
+    const volume = root?.querySelector(".skb-volume");
+    flip?.classList.remove("is-active", "is-forward", "is-back");
+    volume?.classList.remove("is-dragging");
+    if (flip) flip.style.transform = "";
     paint();
   }
 
+  function turn(dir) {
+    if (!open || closing || !current || busy) return;
+    const story = storyNow();
+    if (!story) return;
+    const step = pageStep();
+    const next = page + dir * step;
+    if (next < 0) return;
+    if (phoneLayout() && next >= story.pages.length) return;
+    if (!phoneLayout() && dir > 0 && page >= story.pages.length - 2) return;
+    if (!phoneLayout() && dir < 0 && page <= 0) return;
+
+    if (reducedMotion()) {
+      page = Math.max(0, next);
+      paint();
+      return;
+    }
+
+    busy = true;
+    paint();
+    const flip = root.querySelector(".skb-flip");
+    const volume = root.querySelector(".skb-volume");
+    const leftIndex = phoneLayout() ? page : page - (page % 2);
+    if (dir > 0) {
+      fillLeaf(flip.querySelector(".skb-flip-front"), story, phoneLayout() ? page : leftIndex + 1);
+      fillLeaf(flip.querySelector(".skb-flip-back"), story, phoneLayout() ? page + 1 : leftIndex + 2);
+      if (!phoneLayout()) {
+        fillLeaf(root.querySelector(".skb-right-leaf"), story, Math.min(story.pages.length - 1, leftIndex + 3));
+      }
+    } else {
+      fillLeaf(flip.querySelector(".skb-flip-front"), story, phoneLayout() ? page : leftIndex);
+      fillLeaf(flip.querySelector(".skb-flip-back"), story, phoneLayout() ? page - 1 : leftIndex - 1);
+      if (!phoneLayout()) fillLeaf(root.querySelector(".skb-left-leaf"), story, Math.max(0, leftIndex - 2));
+      if (phoneLayout()) fillLeaf(root.querySelector(".skb-right-leaf"), story, page - 1);
+    }
+    flip.classList.add("is-active", dir > 0 ? "is-forward" : "is-back");
+    volume.classList.remove("is-dragging");
+    clearTimeout(flipTimer);
+    flipTimer = setTimeout(() => finishFlip(dir), FLIP_MS);
+  }
+
+  function bindCorner(node, dir) {
+    if (!node) return;
+    node.addEventListener("pointerdown", (event) => {
+      if (!open || closing || busy || node.disabled) return;
+      event.preventDefault();
+      node.setPointerCapture?.(event.pointerId);
+      drag = { dir, id: event.pointerId, x: event.clientX, moved: 0 };
+    });
+    node.addEventListener("pointermove", (event) => {
+      if (!drag || drag.id !== event.pointerId) return;
+      const dx = event.clientX - drag.x;
+      drag.moved = dx;
+      const volume = root.querySelector(".skb-volume");
+      const flip = root.querySelector(".skb-flip");
+      const story = storyNow();
+      if (!story) return;
+      volume.classList.add("is-dragging");
+      flip.classList.add("is-active", dir > 0 ? "is-forward" : "is-back");
+      flip.classList.remove(dir > 0 ? "is-back" : "is-forward");
+      const width = Math.max(120, flip.getBoundingClientRect().width);
+      const raw = dir > 0 ? Math.min(0, dx) : Math.max(0, dx);
+      const t = Math.max(-1, Math.min(1, raw / width));
+      const angle = dir > 0 ? t * 180 : t * 180;
+      flip.style.transform = `rotateY(${angle}deg)`;
+      const leftIndex = phoneLayout() ? page : page - (page % 2);
+      if (dir > 0) {
+        fillLeaf(flip.querySelector(".skb-flip-front"), story, phoneLayout() ? page : leftIndex + 1);
+        fillLeaf(flip.querySelector(".skb-flip-back"), story, phoneLayout() ? Math.min(story.pages.length - 1, page + 1) : leftIndex + 2);
+      } else {
+        fillLeaf(flip.querySelector(".skb-flip-front"), story, phoneLayout() ? page : leftIndex);
+        fillLeaf(flip.querySelector(".skb-flip-back"), story, phoneLayout() ? Math.max(0, page - 1) : Math.max(0, leftIndex - 1));
+      }
+    });
+    const endDrag = (event) => {
+      if (!drag || drag.id !== event.pointerId) return;
+      const dx = drag.moved;
+      const dirNow = drag.dir;
+      drag = null;
+      const flip = root.querySelector(".skb-flip");
+      const volume = root.querySelector(".skb-volume");
+      volume.classList.remove("is-dragging");
+      flip.style.transform = "";
+      flip.classList.remove("is-active", "is-forward", "is-back");
+      const threshold = 28;
+      if ((dirNow > 0 && dx < -threshold) || (dirNow < 0 && dx > threshold) || Math.abs(dx) < 8) {
+        turn(dirNow);
+      }
+    };
+    node.addEventListener("pointerup", endDrag);
+    node.addEventListener("pointercancel", endDrag);
+  }
+
+  function bindSwipe(node) {
+    if (!node) return;
+    node.addEventListener("pointerdown", (event) => {
+      if (!open || closing || busy) return;
+      if (event.target.closest(".skb-corner, .skb-nav, .skb-close")) return;
+      swipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    });
+    const finishSwipe = (x, y, id) => {
+      if (!swipe || (id != null && swipe.id !== id)) return;
+      const dx = x - swipe.x;
+      const dy = y - swipe.y;
+      swipe = null;
+      if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(dy)) return;
+      turn(dx < 0 ? 1 : -1);
+    };
+    node.addEventListener("pointerup", (event) => {
+      finishSwipe(event.clientX, event.clientY, event.pointerId);
+    });
+    node.addEventListener("touchstart", (event) => {
+      if (!open || closing || busy || swipe) return;
+      if (event.target.closest(".skb-corner, .skb-nav, .skb-close")) return;
+      const touch = event.changedTouches[0];
+      if (!touch) return;
+      swipe = { id: `touch-${touch.identifier}`, x: touch.clientX, y: touch.clientY };
+    }, { passive: true });
+    node.addEventListener("touchend", (event) => {
+      const touch = event.changedTouches[0];
+      if (!touch) return;
+      finishSwipe(touch.clientX, touch.clientY, `touch-${touch.identifier}`);
+    });
+  }
+
+  function setCoverColor(storyId) {
+    const volume = root?.querySelector(".skb-volume");
+    if (!volume) return;
+    const index = Math.max(0, KEEP_BOOKS.findIndex((book) => book.id === storyId));
+    const color = COVERS[index % COVERS.length];
+    volume.style.setProperty("--skb-cover", color);
+    volume.style.setProperty("--skb-cover-2", color);
+  }
+
   function openVolume(vol) {
-    if (disposed || !vol) return false;
+    if (disposed || !vol || closing) return false;
     const story = bookById(vol.storyId);
     if (!story) return false;
     ui();
@@ -462,32 +700,59 @@ export function createKeepBooks({
     current = vol;
     page = 0;
     open = true;
+    closing = false;
+    busy = false;
     lastFocus = document.activeElement;
     root.hidden = false;
     root.classList.remove("hidden");
-    root.classList.add("is-opening");
     document.body.classList.add("skb-reading");
+    setCoverColor(story.id);
     paint();
-    requestAnimationFrame(() => root?.classList.remove("is-opening"));
+    const volume = root.querySelector(".skb-volume");
+    volume.classList.remove("is-open", "is-shutting");
+    volume.classList.add("is-shut", "is-opening");
     root.querySelector(".skb-close").focus();
     if (!wasOpen) host.onOpen?.({ bookId: story.id, title: story.title });
     host.setPrompt?.("");
+    clearTimeout(coverTimer);
+    const openCover = () => {
+      volume.classList.remove("is-shut");
+      volume.classList.add("is-open");
+    };
+    if (reducedMotion()) openCover();
+    else requestAnimationFrame(() => requestAnimationFrame(openCover));
+    coverTimer = setTimeout(() => volume.classList.remove("is-opening"), reducedMotion() ? 0 : COVER_MS);
     return true;
   }
 
-  function close() {
-    if (!open) return;
+  function finishClose() {
     open = false;
+    closing = false;
+    busy = false;
     current = null;
     page = 0;
     if (root) {
       root.hidden = true;
       root.classList.add("hidden");
+      root.querySelector(".skb-volume")?.classList.remove("is-open", "is-opening", "is-shutting", "is-dragging");
+      root.querySelector(".skb-volume")?.classList.add("is-shut");
     }
     document.body.classList.remove("skb-reading");
     host.onClose?.();
     if (lastFocus && typeof lastFocus.focus === "function") lastFocus.focus();
     lastFocus = null;
+  }
+
+  function close() {
+    if (!open || closing) return;
+    closing = true;
+    busy = true;
+    clearTimeout(flipTimer);
+    const volume = root?.querySelector(".skb-volume");
+    volume?.classList.remove("is-open", "is-opening");
+    volume?.classList.add("is-shutting", "is-shut");
+    clearTimeout(coverTimer);
+    coverTimer = setTimeout(finishClose, reducedMotion() ? 0 : COVER_MS);
   }
 
   function playerPose(snap = snapshot) {
@@ -615,7 +880,9 @@ export function createKeepBooks({
     dispose() {
       if (disposed) return;
       disposed = true;
-      if (open) close();
+      clearTimeout(flipTimer);
+      clearTimeout(coverTimer);
+      if (open || closing) finishClose();
       if (host.canvas) {
         host.canvas.removeEventListener("pointerdown", onPointerDown);
         host.canvas.removeEventListener("pointerup", onPointerUp);
