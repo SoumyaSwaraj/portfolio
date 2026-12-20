@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420" role="img">
+  <rect width="640" height="420" fill="#fff6ea"/>
+  <rect x="18" y="18" width="604" height="384" rx="18" fill="#243656" stroke="#1a1424" stroke-width="4"/>
+  <g transform="translate(200 70) scale(0.8)" fill="#fff6ea" stroke="#1a1424" stroke-width="3">
+    <ellipse cx="0" cy="0" rx="34" ry="18"/>
+    <ellipse cx="26" cy="4" rx="24" ry="14"/>
+    <ellipse cx="-24" cy="6" rx="20" ry="12"/>
+  </g><path d="M18 300 C 140 260, 240 310, 360 282 C 470 258, 540 308, 622 292 L 622 402 L 18 402 Z" fill="#3f5a48" stroke="#1a1424" stroke-width="3"/><g transform="translate(250 150) scale(1)" stroke="#1a1424" stroke-width="3" stroke-linejoin="round">
+    <rect x="0" y="40" width="140" height="110" fill="#cbbba6"/>
+    <polygon points="0,40 70,0 140,40" fill="#6d7d92"/>
+    <rect x="58" y="96" width="24" height="54" fill="#6a4330"/>
+    <rect x="18" y="62" width="22" height="22" fill="#f0c36a"/>
+    <rect x="100" y="62" width="22" height="22" fill="#f0c36a"/>
+    <rect x="62" y="-18" width="16" height="22" fill="#cbbba6"/>
+    <polygon points="70,-34 86,-18 54,-18" fill="#963241"/>
+  </g><text x="320" y="388" text-anchor="middle" font-family="Palatino Linotype, Georgia, serif" font-size="18" fill="#1a1424">The keep windows blink like sleepy eyes</text>
+  <rect x="18" y="18" width="604" height="384" rx="18" fill="none" stroke="#1a1424" stroke-width="4"/>
+</svg>

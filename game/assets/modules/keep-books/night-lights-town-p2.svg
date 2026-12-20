@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420" role="img">
+  <rect width="640" height="420" fill="#fff6ea"/>
+  <rect x="18" y="18" width="604" height="384" rx="18" fill="#1d2c4a" stroke="#1a1424" stroke-width="4"/>
+  <path d="M18 300 C 140 260, 240 310, 360 282 C 470 258, 540 308, 622 292 L 622 402 L 18 402 Z" fill="#3f5a48" stroke="#1a1424" stroke-width="3"/><g transform="translate(180 276) scale(1.1 1.1)" stroke="#1a1424" stroke-width="3" stroke-linejoin="round">
+    <rect x="0" y="18" width="118" height="36" rx="8" fill="#f0c36a"/>
+    <path d="M22 18 L38 0 H86 L104 18 Z" fill="#ffe7a8"/>
+    <rect x="44" y="4" width="36" height="12" rx="2" fill="#8eb7f0"/>
+    <circle cx="28" cy="56" r="12" fill="#3a3344"/>
+    <circle cx="90" cy="56" r="12" fill="#3a3344"/>
+    <circle cx="28" cy="56" r="5" fill="#d9cbb8"/>
+    <circle cx="90" cy="56" r="5" fill="#d9cbb8"/>
+    <rect x="50" y="24" width="22" height="10" rx="2" fill="#1a1424"/>
+    <text x="61" y="33" text-anchor="middle" font-size="8" fill="#f0c36a" font-family="Georgia, serif">TAXI</text>
+  </g><g transform="translate(400 210) scale(1)" stroke="#1a1424" stroke-width="3" stroke-linejoin="round">
+    <rect x="-28" y="78" width="56" height="16" fill="#b7a894"/>
+    <rect x="-16" y="28" width="32" height="52" fill="#d8cbb8"/>
+    <circle cx="0" cy="14" r="16" fill="#e7dccb"/>
+    <path d="M-16 40 H16" />
+    <rect x="-22" y="48" width="10" height="22" fill="#d8cbb8"/>
+    <rect x="12" y="48" width="10" height="22" fill="#d8cbb8"/>
+  </g><text x="320" y="388" text-anchor="middle" font-family="Palatino Linotype, Georgia, serif" font-size="18" fill="#1a1424">The square statue keeps the night shift</text>
+  <rect x="18" y="18" width="604" height="384" rx="18" fill="none" stroke="#1a1424" stroke-width="4"/>
+</svg>

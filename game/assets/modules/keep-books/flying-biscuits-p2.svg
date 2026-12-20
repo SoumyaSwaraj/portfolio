@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420" role="img">
+  <rect width="640" height="420" fill="#fff6ea"/>
+  <rect x="18" y="18" width="604" height="384" rx="18" fill="#8eb7f0" stroke="#1a1424" stroke-width="4"/>
+  <path d="M18 300 C 140 260, 240 310, 360 282 C 470 258, 540 308, 622 292 L 622 402 L 18 402 Z" fill="#7ea36a" stroke="#1a1424" stroke-width="3"/><g transform="translate(200 250) scale(1.2)" stroke="#1a1424" stroke-width="3" stroke-linejoin="round">
+    <circle cx="0" cy="0" r="12" fill="#f0c9a0"/>
+    <rect x="-12" y="12" width="24" height="28" rx="6" fill="#4f7a52"/>
+    <rect x="-10" y="40" width="8" height="18" fill="#3a3344"/>
+    <rect x="2" y="40" width="8" height="18" fill="#3a3344"/>
+  </g><g transform="translate(380 160) rotate(-12) scale(1.1)" stroke="#1a1424" stroke-width="3" stroke-linejoin="round">
+    <ellipse cx="0" cy="0" rx="46" ry="12" fill="#e8eef6"/>
+    <polygon points="-8,-4 -28,-28 8,-8" fill="#c45c4a"/>
+    <polygon points="10,2 48,18 18,8" fill="#8eb7f0"/>
+    <circle cx="28" cy="-2" r="4" fill="#8eb7f0"/>
+    <rect x="-50" y="-4" width="10" height="8" fill="#6a4330"/>
+  </g><text x="320" y="388" text-anchor="middle" font-family="Palatino Linotype, Georgia, serif" font-size="18" fill="#1a1424">Lesson two: waving is not steering</text>
+  <rect x="18" y="18" width="604" height="384" rx="18" fill="none" stroke="#1a1424" stroke-width="4"/>
+</svg>

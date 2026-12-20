@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420" role="img">
+  <rect width="640" height="420" fill="#fff6ea"/>
+  <rect x="18" y="18" width="604" height="384" rx="18" fill="#e7dccb" stroke="#1a1424" stroke-width="4"/>
+  <path d="M18 310 C 140 270, 240 320, 360 292 C 470 268, 540 318, 622 302 L 622 402 L 18 402 Z" fill="#d8cbb8" stroke="#1a1424" stroke-width="3"/><g transform="translate(180 250) scale(1.15)" stroke="#1a1424" stroke-width="3" stroke-linejoin="round">
+    <circle cx="0" cy="0" r="12" fill="#f0c9a0"/>
+    <rect x="-12" y="12" width="24" height="28" rx="6" fill="#3d6ea8"/>
+    <rect x="-10" y="40" width="8" height="18" fill="#3a3344"/>
+    <rect x="2" y="40" width="8" height="18" fill="#3a3344"/>
+  </g><g transform="translate(280 250) scale(1.3)" stroke="#1a1424" stroke-width="3">
+    <ellipse cx="0" cy="16" rx="22" ry="8" fill="#d9cbb8"/>
+    <path d="M-16 0 H16 L12 16 H-12 Z" fill="#fff6ea"/>
+    <path d="M16 4 Q28 8 16 14" fill="none"/>
+    <path d="M-4 -8 Q0 -18 4 -8" fill="none"/>
+  </g><g transform="translate(360 246) scale(1.2)" stroke="#1a1424" stroke-width="3">
+    <rect x="0" y="0" width="36" height="48" rx="3" fill="#8a3d32"/>
+    <rect x="6" y="8" width="24" height="4" fill="#fff6ea"/>
+    <rect x="6" y="18" width="18" height="3" fill="#e2c27a"/>
+  </g><text x="320" y="388" text-anchor="middle" font-family="Palatino Linotype, Georgia, serif" font-size="18" fill="#1a1424">Tea tastes braver on the landing</text>
+  <rect x="18" y="18" width="604" height="384" rx="18" fill="none" stroke="#1a1424" stroke-width="4"/>
+</svg>

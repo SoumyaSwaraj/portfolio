@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420" role="img">
+  <rect width="640" height="420" fill="#fff6ea"/>
+  <rect x="18" y="18" width="604" height="384" rx="18" fill="#d9c4a8" stroke="#1a1424" stroke-width="4"/>
+  <g transform="translate(250 130) scale(1.2)" stroke="#1a1424" stroke-width="3" stroke-linejoin="round">
+    <rect x="0" y="40" width="140" height="110" fill="#cbbba6"/>
+    <polygon points="0,40 70,0 140,40" fill="#6d7d92"/>
+    <rect x="58" y="96" width="24" height="54" fill="#6a4330"/>
+    <rect x="18" y="62" width="22" height="22" fill="#f0c36a"/>
+    <rect x="100" y="62" width="22" height="22" fill="#f0c36a"/>
+    <rect x="62" y="-18" width="16" height="22" fill="#cbbba6"/>
+    <polygon points="70,-34 86,-18 54,-18" fill="#963241"/>
+  </g><g transform="translate(80 280) scale(0.85 0.85)" stroke="#1a1424" stroke-width="3" stroke-linejoin="round">
+    <rect x="0" y="18" width="118" height="36" rx="8" fill="#f0c36a"/>
+    <path d="M22 18 L38 0 H86 L104 18 Z" fill="#ffe7a8"/>
+    <rect x="44" y="4" width="36" height="12" rx="2" fill="#8eb7f0"/>
+    <circle cx="28" cy="56" r="12" fill="#3a3344"/>
+    <circle cx="90" cy="56" r="12" fill="#3a3344"/>
+    <circle cx="28" cy="56" r="5" fill="#d9cbb8"/>
+    <circle cx="90" cy="56" r="5" fill="#d9cbb8"/>
+    <rect x="50" y="24" width="22" height="10" rx="2" fill="#1a1424"/>
+    <text x="61" y="33" text-anchor="middle" font-size="8" fill="#f0c36a" font-family="Georgia, serif">TAXI</text>
+  </g><text x="320" y="388" text-anchor="middle" font-family="Palatino Linotype, Georgia, serif" font-size="18" fill="#1a1424">The taxi bowed with its bumper</text>
+  <rect x="18" y="18" width="604" height="384" rx="18" fill="none" stroke="#1a1424" stroke-width="4"/>
+</svg>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420" role="img">
+  <rect width="640" height="420" fill="#fff6ea"/>
+  <rect x="18" y="18" width="604" height="384" rx="18" fill="#f0c9a0" stroke="#1a1424" stroke-width="4"/>
+  <circle cx="520" cy="78" r="28" fill="#f0c36a" stroke="#1a1424" stroke-width="3"/><g transform="translate(250 140) scale(1.15)" stroke="#1a1424" stroke-width="3" stroke-linejoin="round">
+    <rect x="0" y="40" width="140" height="110" fill="#cbbba6"/>
+    <polygon points="0,40 70,0 140,40" fill="#6d7d92"/>
+    <rect x="58" y="96" width="24" height="54" fill="#6a4330"/>
+    <rect x="18" y="62" width="22" height="22" fill="#f0c36a"/>
+    <rect x="100" y="62" width="22" height="22" fill="#f0c36a"/>
+    <rect x="62" y="-18" width="16" height="22" fill="#cbbba6"/>
+    <polygon points="70,-34 86,-18 54,-18" fill="#963241"/>
+  </g><g transform="translate(200 272) scale(1)" stroke="#1a1424" stroke-width="3" stroke-linejoin="round">
+    <circle cx="0" cy="0" r="12" fill="#f0c9a0"/>
+    <rect x="-12" y="12" width="24" height="28" rx="6" fill="#3d6ea8"/>
+    <rect x="-10" y="40" width="8" height="18" fill="#3a3344"/>
+    <rect x="2" y="40" width="8" height="18" fill="#3a3344"/>
+  </g><g transform="translate(400 272) scale(1)" stroke="#1a1424" stroke-width="3" stroke-linejoin="round">
+    <circle cx="0" cy="0" r="12" fill="#f0c9a0"/>
+    <rect x="-12" y="12" width="24" height="28" rx="6" fill="#c45c4a"/>
+    <rect x="-10" y="40" width="8" height="18" fill="#3a3344"/>
+    <rect x="2" y="40" width="8" height="18" fill="#3a3344"/>
+  </g><text x="320" y="388" text-anchor="middle" font-family="Palatino Linotype, Georgia, serif" font-size="18" fill="#1a1424">Everyone bowed. The door was pleased</text>
+  <rect x="18" y="18" width="604" height="384" rx="18" fill="none" stroke="#1a1424" stroke-width="4"/>
+</svg>

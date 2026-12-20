@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420" role="img">
+  <rect width="640" height="420" fill="#fff6ea"/>
+  <rect x="18" y="18" width="604" height="384" rx="18" fill="#9ec4f2" stroke="#1a1424" stroke-width="4"/>
+  <g transform="translate(80 168) scale(0.75)" stroke="#1a1424" stroke-width="3" stroke-linejoin="round">
+    <rect x="0" y="40" width="140" height="110" fill="#cbbba6"/>
+    <polygon points="0,40 70,0 140,40" fill="#6d7d92"/>
+    <rect x="58" y="96" width="24" height="54" fill="#6a4330"/>
+    <rect x="18" y="62" width="22" height="22" fill="#f0c36a"/>
+    <rect x="100" y="62" width="22" height="22" fill="#f0c36a"/>
+    <rect x="62" y="-18" width="16" height="22" fill="#cbbba6"/>
+    <polygon points="70,-34 86,-18 54,-18" fill="#963241"/>
+  </g><path d="M18 300 C 140 260, 240 310, 360 282 C 470 258, 540 308, 622 292 L 622 402 L 18 402 Z" fill="#7ea36a" stroke="#1a1424" stroke-width="3"/><g transform="translate(340 204) scale(1.2)" stroke="#1a1424" stroke-width="3" stroke-linejoin="round">
+    <rect x="-28" y="78" width="56" height="16" fill="#b7a894"/>
+    <rect x="-16" y="28" width="32" height="52" fill="#d8cbb8"/>
+    <circle cx="0" cy="14" r="16" fill="#e7dccb"/>
+    <path d="M-16 40 H16" />
+    <rect x="-22" y="48" width="10" height="22" fill="#d8cbb8"/>
+    <rect x="12" y="48" width="10" height="22" fill="#d8cbb8"/>
+  </g><g transform="translate(340 190) rotate(0) scale(1.05)" stroke="#1a1424" stroke-width="3">
+    <ellipse cx="0" cy="8" rx="22" ry="6" fill="#3d5a6a"/>
+    <path d="M-12 8 Q0 -16 12 8" fill="#4f6d80"/>
+  </g><g transform="translate(430 258) scale(1)" stroke="#1a1424" stroke-width="3" stroke-linejoin="round">
+    <circle cx="0" cy="0" r="12" fill="#f0c9a0"/>
+    <rect x="-12" y="12" width="24" height="28" rx="6" fill="#3d6ea8"/>
+    <rect x="-10" y="40" width="8" height="18" fill="#3a3344"/>
+    <rect x="2" y="40" width="8" height="18" fill="#3a3344"/>
+  </g><text x="320" y="388" text-anchor="middle" font-family="Palatino Linotype, Georgia, serif" font-size="18" fill="#1a1424">Returned, slightly gull-scented</text>
+  <rect x="18" y="18" width="604" height="384" rx="18" fill="none" stroke="#1a1424" stroke-width="4"/>
+</svg>

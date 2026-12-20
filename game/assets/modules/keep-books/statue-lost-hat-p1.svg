@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420" role="img">
+  <rect width="640" height="420" fill="#fff6ea"/>
+  <rect x="18" y="18" width="604" height="384" rx="18" fill="#8eb7f0" stroke="#1a1424" stroke-width="4"/>
+  <circle cx="520" cy="78" r="28" fill="#f0c36a" stroke="#1a1424" stroke-width="3"/><path d="M18 300 C 140 260, 240 310, 360 282 C 470 258, 540 308, 622 292 L 622 402 L 18 402 Z" fill="#7ea36a" stroke="#1a1424" stroke-width="3"/><g transform="translate(300 200) scale(1.25)" stroke="#1a1424" stroke-width="3" stroke-linejoin="round">
+    <rect x="-28" y="78" width="56" height="16" fill="#b7a894"/>
+    <rect x="-16" y="28" width="32" height="52" fill="#d8cbb8"/>
+    <circle cx="0" cy="14" r="16" fill="#e7dccb"/>
+    <path d="M-16 40 H16" />
+    <rect x="-22" y="48" width="10" height="22" fill="#d8cbb8"/>
+    <rect x="12" y="48" width="10" height="22" fill="#d8cbb8"/>
+  </g><g transform="translate(300 188) rotate(0) scale(1.1)" stroke="#1a1424" stroke-width="3">
+    <ellipse cx="0" cy="8" rx="22" ry="6" fill="#3d5a6a"/>
+    <path d="M-12 8 Q0 -16 12 8" fill="#4f6d80"/>
+  </g><text x="320" y="388" text-anchor="middle" font-family="Palatino Linotype, Georgia, serif" font-size="18" fill="#1a1424">The statue wore a very serious hat</text>
+  <rect x="18" y="18" width="604" height="384" rx="18" fill="none" stroke="#1a1424" stroke-width="4"/>
+</svg>

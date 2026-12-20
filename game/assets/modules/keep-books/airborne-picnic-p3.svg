@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420" role="img">
+  <rect width="640" height="420" fill="#fff6ea"/>
+  <rect x="18" y="18" width="604" height="384" rx="18" fill="#8eb7f0" stroke="#1a1424" stroke-width="4"/>
+  <circle cx="520" cy="78" r="28" fill="#f0c36a" stroke="#1a1424" stroke-width="3"/><g transform="translate(300 270) scale(1.2)" stroke="#1a1424" stroke-width="3">
+    <ellipse cx="0" cy="18" rx="70" ry="16" fill="#7ea36a"/>
+    <path d="M-18 18 Q0 -28 18 18" fill="#4f7a52"/>
+    <rect x="-4" y="0" width="8" height="20" fill="#6a4330"/>
+  </g><g transform="translate(220 150) scale(1.2 1.2)" stroke="#1a1424" stroke-width="3" fill="#fff6ea" stroke-linejoin="round">
+    <ellipse cx="0" cy="0" rx="22" ry="12"/>
+    <circle cx="18" cy="-8" r="9"/>
+    <polygon points="26,-8 40,-4 26,-1" fill="#f0c36a"/>
+    <path d="M-8 -2 C -28 -22, -8 -28, 6 -10" fill="#e8eef6"/>
+    <circle cx="20" cy="-10" r="1.8" fill="#1a1424" stroke="none"/>
+    <path d="M-18 8 L-28 18" fill="none"/>
+  </g><g transform="translate(400 170) scale(-1 1)" stroke="#1a1424" stroke-width="3" fill="#fff6ea" stroke-linejoin="round">
+    <ellipse cx="0" cy="0" rx="22" ry="12"/>
+    <circle cx="18" cy="-8" r="9"/>
+    <polygon points="26,-8 40,-4 26,-1" fill="#f0c36a"/>
+    <path d="M-8 -2 C -28 -22, -8 -28, 6 -10" fill="#e8eef6"/>
+    <circle cx="20" cy="-10" r="1.8" fill="#1a1424" stroke="none"/>
+    <path d="M-18 8 L-28 18" fill="none"/>
+  </g><text x="320" y="388" text-anchor="middle" font-family="Palatino Linotype, Georgia, serif" font-size="18" fill="#1a1424">Guests may hover, not snatch</text>
+  <rect x="18" y="18" width="604" height="384" rx="18" fill="none" stroke="#1a1424" stroke-width="4"/>
+</svg>

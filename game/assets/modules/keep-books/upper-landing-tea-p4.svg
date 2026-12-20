@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420" role="img">
+  <rect width="640" height="420" fill="#fff6ea"/>
+  <rect x="18" y="18" width="604" height="384" rx="18" fill="#f0c9a0" stroke="#1a1424" stroke-width="4"/>
+  <circle cx="140" cy="86" r="28" fill="#f0c36a" stroke="#1a1424" stroke-width="3"/><path d="M18 310 C 140 270, 240 320, 360 292 C 470 268, 540 318, 622 302 L 622 402 L 18 402 Z" fill="#d8cbb8" stroke="#1a1424" stroke-width="3"/><g transform="translate(300 236) scale(1.4)" stroke="#1a1424" stroke-width="3">
+    <ellipse cx="0" cy="16" rx="22" ry="8" fill="#d9cbb8"/>
+    <path d="M-16 0 H16 L12 16 H-12 Z" fill="#fff6ea"/>
+    <path d="M16 4 Q28 8 16 14" fill="none"/>
+    <path d="M-4 -8 Q0 -18 4 -8" fill="none"/>
+  </g><text x="320" y="388" text-anchor="middle" font-family="Palatino Linotype, Georgia, serif" font-size="18" fill="#1a1424">Last cup, first quiet laugh</text>
+  <rect x="18" y="18" width="604" height="384" rx="18" fill="none" stroke="#1a1424" stroke-width="4"/>
+</svg>
