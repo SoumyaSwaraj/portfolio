@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
     <!-- ————— Primary SEO ————— -->
     <title>Soumya Swaraj — AI &amp; Cloud Architect | Founder of Evergrow</title>
@@ -12,8 +12,8 @@
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
     <meta name="googlebot" content="index, follow">
     <link rel="canonical" href="https://soumyaswaraj.com/">
-    <meta name="theme-color" content="#0D0D10">
-    <meta name="color-scheme" content="dark light">
+    <meta name="theme-color" content="#F3EEE2">
+    <meta name="color-scheme" content="light">
 
     <!-- ————— Open Graph ————— -->
     <meta property="og:type" content="website">
@@ -35,36 +35,19 @@
     <meta name="twitter:creator" content="@isoumyaswaraj">
     <meta name="twitter:site" content="@isoumyaswaraj">
 
-    <!-- ————— Fonts: Editorial serif + modern sans ————— -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,500;1,700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700&family=Mr+De+Haviland&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&display=swap" rel="stylesheet">
-
     <!-- ————— Icons ————— -->
-    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="icon" type="image/x-icon" href="favicon.ico" sizes="32x32">
     <link rel="apple-touch-icon" href="favicon.png">
-    <link rel="mask-icon" href="favicon.png" color="#C9A86B">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="mask-icon" href="favicon.svg" color="#C9A86B">
 
-    <link rel="stylesheet" href="css/base.css">
-    <link rel="stylesheet" href="css/layout.css">
-    <link rel="stylesheet" href="css/cursor.css">
-    <link rel="stylesheet" href="css/loader.css">
-    <link rel="stylesheet" href="css/navbar.css">
-    <link rel="stylesheet" href="css/hero.css">
-    <link rel="stylesheet" href="css/sections.css">
-    <link rel="stylesheet" href="css/modal.css">
-    <link rel="stylesheet" href="css/footer.css">
-    <link rel="stylesheet" href="css/responsive.css">
-    <link rel="stylesheet" href="css/redesign.css">
-    <link rel="stylesheet" href="css/mastery.css">
-    <link rel="stylesheet" href="css/hero-blueprint.css">
-    <link rel="stylesheet" href="css/intro.css">
-    <link rel="stylesheet" href="css/proof.css">
-    <link rel="stylesheet" href="css/philosophy.css">
-    <link rel="stylesheet" href="css/work.css">
-    <link rel="stylesheet" href="css/record.css">
+    <!-- ————— Type and styles ————— -->
+    <link rel="preload" href="fonts/jakarta.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/fraunces-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="css/site.css">
+    <script>
+        /* First visit draws the sheet in; later pages of the same visit open composed. */
+        try { if (sessionStorage.getItem("seen")) document.documentElement.classList.add("seen"); sessionStorage.setItem("seen", "1"); } catch (e) {}
+    </script>
 
     <!-- ————— Structured data ————— -->
     <script type="application/ld+json">
@@ -243,1065 +226,446 @@
     }
     </script>
 </head>
-<body class="loading" data-theme="light">
+<body>
+    <a class="skip" href="#architect-profile">Skip to content</a>
 
-    <!-- ——— Global WebGL Background ——— -->
-    <canvas id="webgl-canvas"></canvas>
-
-    <!-- ——— Loader ——— -->
-    <div id="loader" class="loader" aria-hidden="true">
-        <div class="ld-id">
-            <span class="ld-role"><span class="ld-mask"><span class="ld-line">AI &amp; Cloud Architect</span></span></span>
-            <span class="ld-name">
-                <span class="ld-mask"><span class="ld-line ld-sans"><span class="ld-ch" style="--i:0">S</span><span class="ld-ch" style="--i:1">o</span><span class="ld-ch" style="--i:2">u</span><span class="ld-ch" style="--i:3">m</span><span class="ld-ch" style="--i:4">y</span><span class="ld-ch" style="--i:5">a</span></span></span>
-                <span class="ld-mask"><span class="ld-line ld-serif"><span class="ld-ch" style="--i:6">S</span><span class="ld-ch" style="--i:7">w</span><span class="ld-ch" style="--i:8">a</span><span class="ld-ch" style="--i:9">r</span><span class="ld-ch" style="--i:10">a</span><span class="ld-ch" style="--i:11">j</span></span></span>
-            </span>
-        </div>
-        <div class="ld-dim"><span class="ld-dim-rule"></span><span class="ld-count"><span class="ld-num">0</span><span class="ld-pct">%</span></span></div>
-    </div>
-    <noscript><style>body.loading .navbar, body.loading #smooth-content > *, body.loading .hero-bp > *, body.loading .footer { visibility: visible !important; opacity: 1 !important; } .loader { display: none !important; }</style></noscript>
-
-    <div class="bg-grid" aria-hidden="true">
-        <span></span><span></span><span></span><span></span><span></span>
-        <span></span><span></span><span></span><span></span>
-    </div>
-
-    <!-- ——— Scroll Progress ——— -->
-    <div class="scroll-progress" aria-hidden="true"><div class="scroll-progress-bar" id="scroll-progress-bar"></div></div>
-
-    <!-- ——— Custom Cursor ——— -->
-    <div class="cur" aria-hidden="true"><span class="cur-ring"></span><span class="cur-dot"></span></div>
-
-    <!-- ——— Nav ——— -->
-    <nav class="navbar">
-
-        <div class="nav-brand">
-            <a href="#hero" class="nav-logo hover-target" aria-label="Home">
-                <div class="logo-mark">
-                    <img src="icons/logo.webp" class="nav-logo-img" alt="Evergrow Logo">
-                </div>
-                <div class="nav-brand-text">
-                    <div class="nav-name-wrapper">
-                        <span class="nav-name" data-text="Soumya Swaraj">Soumya Swaraj</span>
-                    </div>
-                    <div class="nav-role-wrapper">
-                        <span class="nav-role" data-text="Cloud x AI Architect">Cloud x AI Architect</span>
-                    </div>
-                </div>
-            </a>
-        </div>
-
-        <!-- Center navigation links -->
-        <div class="nav-center">
-            <div class="nav-links">
-                <a href="#philosophy" class="nav-link hover-target">Philosophy</a>
-                <a href="#pillars" class="nav-link hover-target">Pillars</a>
-                <a href="#projects" class="nav-link hover-target">Work</a>
-                <a href="#record" class="nav-link hover-target">Record</a>
-                <a href="#about" class="nav-link hover-target">Story</a>
-            </div>
-        </div>
-
-        <!-- Actions -->
-        <div class="nav-actions">
-            <div class="nav-status">
-                <span class="pulse-sm"></span>
-                <span>Available · 2026</span>
-            </div>
-            <button type="button" class="nav-cta hover-target" data-book-trigger aria-label="Book a call">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <rect x="3" y="4" width="18" height="17" rx="2" stroke="currentColor" stroke-width="1.6"/>
-                    <path d="M3 9h18M8 2v4M16 2v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-                    <circle cx="12" cy="15" r="1.8" fill="currentColor"/>
-                </svg>
-                <span>Book a Call</span>
-                <span class="dot"></span>
-            </button>
-        </div>
-
-    </nav>
-
-    <!-- ——— Sticky Pill Nav ——— -->
-    <nav class="navbar-pill">
-        <a href="#hero" class="nav-pill-logo hover-target" aria-label="Home">
-            <img src="icons/logo.webp" class="nav-logo-img" alt="Evergrow Logo">
-            <div class="nav-mobile-marquee">
-                <div class="marquee-track">
-                    <span>SOUMYA SWARAJ <span class="dot-sep">✦</span> ARCHITECT <span class="dot-sep">✦</span>&nbsp;</span>
-                    <span>SOUMYA SWARAJ <span class="dot-sep">✦</span> ARCHITECT <span class="dot-sep">✦</span>&nbsp;</span>
-                </div>
-            </div>
+    <!-- Header -->
+    <header class="bar" data-tone="paper">
+        <a class="brand" href="#hero" aria-label="Soumya Swaraj, back to the top">
+            <img src="icons/logo-96.webp" alt="" width="34" height="34">
+            <span class="brand-text"><span class="brand-name">Soumya Swaraj</span><span class="brand-role">Cloud x AI Architect</span></span>
         </a>
-        <div class="nav-pill-links">
-            <a href="#philosophy" class="nav-pill-link hover-target">Philosophy</a>
-            <a href="#pillars" class="nav-pill-link hover-target">Pillars</a>
-            <a href="#projects" class="nav-pill-link hover-target">Work</a>
-            <a href="#record" class="nav-pill-link hover-target">Record</a>
-            <a href="#about" class="nav-pill-link hover-target">Story</a>
-        </div>
-        <button type="button" class="nav-cta hover-target" data-book-trigger aria-label="Book a call">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <rect x="3" y="4" width="18" height="17" rx="2" stroke="currentColor" stroke-width="1.6"/>
-                <path d="M3 9h18M8 2v4M16 2v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-                <circle cx="12" cy="15" r="1.8" fill="currentColor"/>
-            </svg>
-            <span>Let's Talk</span>
-            <span class="dot"></span>
-        </button>
-    </nav>
+        <nav class="bar-nav" aria-label="Sections">
+            <a href="#philosophy">Philosophy</a>
+            <a href="#pillars">Pillars</a>
+            <a href="#projects">Work</a>
+            <a href="#record">Record</a>
+            <a href="#about">Story</a>
+            <span class="bar-mark" aria-hidden="true"></span>
+        </nav>
+        <button class="bar-menu" type="button" popovertarget="menu"><span class="sr-only">Open sections menu, now at </span><span class="bar-here">Menu</span><svg viewBox="0 0 18 10" width="18" height="10" aria-hidden="true"><path d="M1 1.5h16M1 8.5h10"/></svg></button>
+        <a class="bar-book" href="https://cal.com/evergrow/soumya" data-book>Book a call</a>
+    </header>
 
-    <div id="smooth-wrapper">
-    <div id="smooth-content">
+    <div class="menu" id="menu" popover>
+        <nav aria-label="All sections">
+            <a href="#philosophy">Philosophy</a>
+            <a href="#pillars">Pillars</a>
+            <a href="#projects">Work</a>
+            <a href="#record">Record</a>
+            <a href="#about">Story</a>
+            <a href="#contact">Contact</a>
+        </nav>
+        <button class="menu-close" type="button" popovertarget="menu" popovertargetaction="hide">Close</button>
+    </div>
 
-        <!-- ——— Hero ——— -->
-        <header class="hero hero-bp" id="hero">
-            <div class="bp-sheet" aria-hidden="true">
-                <div class="bp-grid"></div>
-                <div class="bp-frame">
-                    <span class="bp-reg bp-reg-tl"></span>
-                    <span class="bp-reg bp-reg-tr"></span>
-                    <span class="bp-reg bp-reg-bl"></span>
-                    <span class="bp-reg bp-reg-br"></span>
-                </div>
-                <span class="bp-edge">Soumya Swaraj · AI &amp; Cloud Architect · Bengaluru</span>
-            </div>
-
-            <div class="bp-stage" aria-hidden="true">
-                <canvas class="bp-canvas"></canvas>
-                <div class="bp-labels">
-                    <span class="bp-tag" data-level="2"><span class="bp-tag-lead"></span><span class="bp-tag-txt"><em><b>L3</b>Agents</em><small>LLM agents · RAG</small></span></span>
-                    <span class="bp-tag" data-level="1"><span class="bp-tag-lead"></span><span class="bp-tag-txt"><em><b>L2</b>Platform</em><small>AWS · serverless</small></span></span>
-                    <span class="bp-tag" data-level="0"><span class="bp-tag-lead"></span><span class="bp-tag-txt"><em><b>L1</b>Data</em><small>10M+ requests / day</small></span></span>
-                </div>
-            </div>
-
-
-            <div class="hero-top">
-                <p class="hero-eyebrow">
-                    <span class="pulse"></span>
-                    <span>Available for select engagements · 2026</span>
-                </p>
-                <p class="hero-meta">
-                    <span>AI Architecture</span>
-                    <span class="dot-sep">/</span>
-                    <span>Cloud Platforms</span>
-                    <span class="dot-sep">/</span>
-                    <span>Agentic Workflows</span>
-                </p>
-            </div>
-
-            <div class="hero-content">
-                <h1 class="hero-title cinematic bp-title">
-                    <span class="bp-kicker">
-                        <span class="bp-kicker-rule" aria-hidden="true"></span>
-                        <span class="bp-kicker-name">Soumya Swaraj</span>
-                        <span class="bp-kicker-sep"> — </span>
-                        <span class="bp-kicker-role">AI &amp; Cloud Architect</span><span class="sr-only">: </span>
-                    </span>
-                    <span class="cht-line"><span class="cht-mask"><span class="cht-word cht-sans">I build AI</span></span></span>
-                    <span class="cht-line cht-serif-line"><span class="cht-mask"><span class="cht-word cht-serif">that works</span></span></span>
-                    <span class="cht-line cht-dim-line"><span class="cht-mask"><span class="cht-word cht-sans">at scale.</span></span>
-                        <span class="bp-dim" aria-hidden="true">
-                            <span class="bp-dim-rule"></span>
-                            <span class="bp-dim-label" data-label="10M+ requests / day"></span>
-                        </span>
-                    </span>
+    <main>
+        <!-- Hero -->
+        <section class="hero paper grid" id="hero" data-tone="paper">
+            <div class="hero-main wrap">
+                <h1 class="hero-title">
+                    <span class="hero-kicker">Soumya Swaraj <span class="hero-kicker-role">— AI &amp; Cloud Architect</span><span class="sr-only">: </span></span>
+                    <span class="ht-line"><span class="ht-in">I build AI</span></span>
+                    <span class="ht-line ht-serif"><span class="ht-in">that works</span></span>
+                    <span class="ht-line"><span class="ht-in">at scale.</span></span>
                 </h1>
-
-                <p class="hero-lede">
-                    <strong>I'm Soumya Swaraj — founder of Evergrow and a former JPMorgan Chase engineer.</strong>
-                    I help companies take AI from prototype to production: LLM agents, RAG and agentic workflows on AWS that stay fast, reliable and affordable as usage grows.
-                </p>
-
-                <div class="hero-cta-row">
-                    <a href="#projects" class="btn btn-primary hover-target">
-                        <span class="btn-text"><span>See the work</span><span>See the work</span></span>
-                        <span class="btn-arrow" aria-hidden="true">→</span>
-                    </a>
-                    <button type="button" class="btn btn-ghost hover-target" data-book-trigger>
-                        <span class="btn-text"><span>Book a call</span><span>Book a call</span></span>
-                        <span class="btn-arrow" aria-hidden="true">↗</span>
-                    </button>
+                <div class="tower" aria-hidden="true">
+                    <canvas class="tower-canvas"></canvas>
+                    <span class="tower-tag" data-level="2"><b>Agents</b><small>LLM agents · RAG</small></span>
+                    <span class="tower-tag" data-level="1"><b>Platform</b><small>AWS · serverless</small></span>
+                    <span class="tower-tag" data-level="0"><b>Data</b><small>10M+ requests / day</small></span>
+                </div>
+                <div class="hero-copy">
+                    <p class="hero-lede"><strong>I'm Soumya Swaraj — founder of Evergrow and a former JPMorgan Chase engineer.</strong> I help companies take AI from prototype to production: LLM agents, RAG and agentic workflows on AWS that stay fast, reliable and affordable as usage grows.</p>
+                    <div class="hero-cta">
+                        <a class="btn btn-solid" href="#projects">See the work <span aria-hidden="true">→</span></a>
+                        <a class="btn" href="https://cal.com/evergrow/soumya" data-book>Book a call <span aria-hidden="true">↗</span></a>
+                    </div>
+                    <p class="hero-open"><span class="lamp" aria-hidden="true"></span>Available for select engagements · 2026</p>
                 </div>
             </div>
+            <dl class="strip wrap">
+                <div><dt>Now</dt><dd>Founder, Evergrow</dd></div>
+                <div><dt>Previously</dt><dd>JPMorgan Chase</dd></div>
+                <div><dt>Certified</dt><dd>6× AWS</dd></div>
+                <div><dt>Proven at</dt><dd>10M+ requests / day</dd></div>
+                <div><dt>Builds</dt><dd>LLM agents · RAG · AWS</dd></div>
+            </dl>
+            <div class="crosshair" aria-hidden="true"><i></i><i></i></div>
+        </section>
 
-            <div class="bp-titleblock">
-                <div class="tb-head" aria-hidden="true">
-                    <span>At a glance</span>
-                    <span>2026</span>
+        <!-- Introduction: a door is drawn, then opened -->
+        <section class="intro night" id="architect-profile" aria-labelledby="intro-title" data-tone="night">
+            <div class="door">
+                <div class="door-stage">
+                    <svg class="door-draw" aria-hidden="true"><path/></svg>
+                    <div class="door-room">
+                        <div class="door-copy wrap">
+                            <h2 class="title" id="intro-title">Hi, I'm <em>Soumya</em>.</h2>
+                            <p class="lede">I design AI and cloud systems for companies that can't afford for them to break.</p>
+                        </div>
+                        <img class="portrait" src="images/portrait.webp" alt="Portrait of Soumya Swaraj" width="466" height="720" decoding="async">
+                    </div>
+                    <div class="door-leaf" aria-hidden="true"><i></i></div>
                 </div>
-                <dl>
-                    <div class="tb-cell"><dt>Architect</dt><dd>Soumya Swaraj</dd></div>
-                    <div class="tb-cell"><dt>Now</dt><dd>Founder, Evergrow</dd></div>
-                    <div class="tb-cell"><dt>Previously</dt><dd>JPMorgan Chase</dd></div>
-                    <div class="tb-cell"><dt>Certified</dt><dd>6× AWS</dd></div>
-                    <div class="tb-cell"><dt>Proven at</dt><dd>10M+ requests / day</dd></div>
-                    <div class="tb-cell"><dt>Builds</dt><dd>LLM agents · RAG · AWS</dd></div>
+            </div>
+            <div class="intro-more wrap">
+                <p class="intro-body">I learned the craft at JPMorgan Chase, building data platforms inside a bank that moves billions of dollars a day. Today I run Evergrow, where teams of AI agents research, write and fact-check content made for AI search.</p>
+                <p class="intro-open"><span>Based in Bengaluru, India. Clients worldwide.</span> <span>Available for select AI &amp; cloud engagements in 2026.</span> <a class="link" href="https://cal.com/evergrow/soumya" data-book>Book a call <span aria-hidden="true">↗</span></a></p>
+            </div>
+            <span class="axis" aria-hidden="true"></span>
+        </section>
+
+        <!-- Platform engineering -->
+        <section class="flow night" id="hero-cover-section" aria-labelledby="proof-title" data-tone="night">
+            <div class="wrap flow-grid">
+                <div class="flow-copy">
+                    <h2 class="title title-xl" id="proof-title">Zero <em>downtime</em>, by design.</h2>
+                    <p class="body">Decoupled, event-driven AWS platforms built to absorb traffic spikes and survive the loss of a zone without dropping a request. Run either scenario.</p>
+                    <div class="sim" role="group" aria-label="Simulations">
+                        <button type="button" class="btn" data-sim="spike">Simulate a traffic spike</button>
+                        <button type="button" class="btn" data-sim="outage">Take a zone offline</button>
+                        <p class="sim-status" aria-live="polite"><span class="sim-bar" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="sim-text">Pick a scenario to watch the platform respond.</span></p>
+                    </div>
+                    <details class="more">
+                        <summary>Self-healing data pipelines</summary>
+                        <div class="more-in">
+                            <ol class="heal">
+                                <li>Detect the anomaly</li>
+                                <li>Diagnose the cause</li>
+                                <li>Resolve it automatically</li>
+                                <li>Before anyone downstream notices</li>
+                            </ol>
+                            <p><strong>80%</strong> fewer daily production tickets.</p>
+                            <p class="stack-line">Aurora Serverless, Kinesis, Firehose, Lambda, S3, ECS, Bedrock</p>
+                        </div>
+                    </details>
+                </div>
+                <div class="flow-stage" aria-hidden="true"><canvas></canvas></div>
+            </div>
+        </section>
+
+        <!-- Interlude: the question, then the elevation rises and it is day -->
+        <section class="rise night" aria-label="The question" data-tone="night" data-tone-end="paper">
+            <div class="rise-stage">
+                <p class="rise-q wrap">What happens when this <em>works</em>?</p>
+                <div class="rise-ground" aria-hidden="true"></div>
+                <div class="rise-blocks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+        </section>
+
+        <!-- Philosophy -->
+        <section class="philo paper" id="philosophy" aria-labelledby="philo-title" data-tone="paper">
+            <div class="wrap">
+                <h2 class="title title-xl" id="philo-title">Scale isn't something you <em>add later</em>.</h2>
+                <div class="philo-story">
+                    <p>Back in high school, I built a gaming community that grew to 15,000 members, then watched it collapse on shared hosting. The code was fine. The system around it wasn't.</p>
+                    <p>Every project since has started with one question: what happens when this works? More users, more data, more agents, more money moving through it. I design for that day first, so growth shows up as revenue instead of an outage.</p>
+                </div>
+                <ol class="principles">
+                    <li><h3>Design for the day it <em>works</em>.</h3><p>Capacity, cost and failure modes get planned before the first user arrives, not after the first outage.</p></li>
+                    <li><h3>Make failure <em>boring</em>.</h3><p>Good systems detect, diagnose and fix the common problems themselves. People handle the rare ones.</p></li>
+                    <li><h3>Measure what <em>changed</em>.</h3><p>Revenue earned, hours saved, tickets closed. If it can't be measured, it isn't finished.</p></li>
+                </ol>
+            </div>
+        </section>
+
+        <!-- Pillars: a fresh sheet laid on the board -->
+        <section class="pillars" id="pillars" aria-labelledby="pillars-title" data-tone="sheet">
+            <div class="sheet grid">
+                <span class="reg" aria-hidden="true"></span><span class="reg" aria-hidden="true"></span>
+                <div class="wrap">
+                    <h2 class="title" id="pillars-title">What I <em>build</em>. How I <em>think</em>.</h2>
+                    <div class="pillar-row">
+                        <article class="pillar">
+                            <svg class="draw" viewBox="0 0 80 80" aria-hidden="true"><path pathLength="1" d="M10 14h60v12H10zM10 34h60v12H10zM10 54h60v12H10z"/><path pathLength="1" d="M28 20h30M28 40h30M28 60h30M17 20h2M17 40h2M17 60h2"/></svg>
+                            <h3>Enterprise <em>Scalability</em></h3>
+                            <p>Designing robust, highly-available cloud infrastructures capable of processing massive data throughput — without friction or failure.</p>
+                            <p class="with">AWS, Terraform, Distributed SQL</p>
+                        </article>
+                        <article class="pillar">
+                            <svg class="draw" viewBox="0 0 80 80" aria-hidden="true"><path pathLength="1" d="M48 40a8 8 0 1 1-16 0 8 8 0 0 1 16 0zM45 15a5 5 0 1 1-10 0 5 5 0 0 1 10 0zM20 55a5 5 0 1 1-10 0 5 5 0 0 1 10 0zM70 55a5 5 0 1 1-10 0 5 5 0 0 1 10 0zM45 68a5 5 0 1 1-10 0 5 5 0 0 1 10 0z"/><path pathLength="1" d="M40 20v12M19.500 52.500l13.500-8M60.500 52.500l-13.500-8M40 63V48"/></svg>
+                            <h3>Applied AI &amp; <em>Agentic</em> Workflows</h3>
+                            <p>Moving beyond basic LLM wrappers to engineer intelligent, multi-agent ecosystems that automate deep research and complex, multi-step problem-solving.</p>
+                            <p class="with">RAG, Multi-Agent, LangGraph</p>
+                        </article>
+                        <article class="pillar">
+                            <svg class="draw" viewBox="0 0 80 80" aria-hidden="true"><path pathLength="1" d="M10 70V45h18V30h18V18h21"/><path pathLength="1" d="M10 70h60M73 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/></svg>
+                            <h3>Founder's <em>Execution</em></h3>
+                            <p>Approaching engineering through the lens of a founder. Every architectural decision driven by product-market fit, user growth, and actionable business metrics.</p>
+                            <p class="with">PMF, Revenue, Velocity</p>
+                        </article>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Interlude: four numbers on one dimension line, as the shadow crosses the sheet -->
+        <section class="dims night" aria-label="In numbers" data-tone="night">
+            <div class="wrap dims-in">
+                <div class="dim-line" aria-hidden="true"></div>
+                <dl class="dim-row">
+                    <div><dt>requests a day, routed with zero downtime</dt><dd><span data-count="10">10</span>M+</dd></div>
+                    <div><dt>compute hours saved across 400+ batch feeds</dt><dd><span data-count="1.5">1.5</span>M+</dd></div>
+                    <div><dt>revenue in 60 days</dt><dd>$<span data-count="200">200</span>K</dd></div>
+                    <div><dt>AWS certifications</dt><dd><span data-count="6">6</span>×</dd></div>
                 </dl>
             </div>
-
-            <a href="#architect-profile" class="hero-scroll hover-target" aria-label="Scroll to profile">
-                <svg width="10" height="40" viewBox="0 0 10 40" fill="none" aria-hidden="true">
-                    <line x1="5" y1="0" x2="5" y2="40" stroke="currentColor" stroke-width="1" stroke-dasharray="2 3"/>
-                </svg>
-                <span>Scroll</span>
-            </a>
-        </header>
-
-        <!-- ——— Introduction ——— -->
-        <section class="intro theme-dark" id="architect-profile" aria-labelledby="intro-title">
-            <div class="intro-grid">
-                <div class="intro-copy">
-                    <div class="philosophy-label">
-                        <span class="num">00</span>
-                        <span class="sep"></span>
-                        <span>Introduction</span>
-                    </div>
-                    <h2 class="intro-title" id="intro-title">Hi, I'm <em>Soumya</em>.</h2>
-                    <p class="intro-lede">I design AI and cloud systems for companies that can't afford for them to break.</p>
-                    <p class="intro-body">I learned the craft at JPMorgan Chase, building data platforms inside a bank that moves billions of dollars a day. Today I run Evergrow, where teams of AI agents research, write and fact-check content made for AI search.</p>
-                    <dl class="intro-facts">
-                        <div class="if-row"><dt>Based in</dt><dd>Bengaluru, India</dd></div>
-                        <div class="if-row"><dt>Now</dt><dd>Founder, Evergrow</dd></div>
-                        <div class="if-row"><dt>Before</dt><dd>JPMorgan Chase</dd></div>
-                        <div class="if-row"><dt>Clients</dt><dd>Worldwide</dd></div>
-                    </dl>
-                    <p class="intro-cta">
-                        <span class="pulse" aria-hidden="true"></span>
-                        <span class="intro-cta-text">Available for select AI &amp; cloud engagements in 2026.</span>
-                        <button type="button" class="intro-cta-link hover-target" data-book-trigger>Book a call <span aria-hidden="true">↗</span></button>
-                    </p>
-                </div>
-
-                <figure class="intro-portrait">
-                    <div class="ip-stage">
-                        <svg class="ip-rings ip-rings-back" aria-hidden="true">
-                            <ellipse class="ip-ring ip-ticks"/>
-                            <ellipse class="ip-ring ip-ring-a"/>
-                            <ellipse class="ip-ring ip-ring-b"/>
-                        </svg>
-                        <div class="ip-photo">
-                            <img src="images/og-cover-hero.png" alt="Portrait of Soumya Swaraj" width="806" height="806">
-                        </div>
-                        <svg class="ip-rings ip-rings-front" aria-hidden="true">
-                            <path class="ip-ring ip-ring-a"/>
-                            <path class="ip-ring ip-ring-b"/>
-                        </svg>
-                        <div class="ip-nodes">
-                            <span class="ip-node hover-target" data-name="ChatGPT" style="--glow: rgba(16, 163, 127, 0.55)"><img src="images/chatgpt.png" alt="ChatGPT"></span>
-                            <span class="ip-node hover-target" data-name="Claude" style="--glow: rgba(217, 115, 80, 0.55)"><img src="images/claude-color.svg" alt="Claude"></span>
-                            <span class="ip-node hover-target" data-name="Gemini" style="--glow: rgba(66, 133, 244, 0.55)"><img src="images/gemini-color.svg" alt="Gemini"></span>
-                            <span class="ip-node hover-target" data-name="Cursor" style="--glow: rgba(0, 242, 254, 0.5)"><img src="images/cursor.webp" alt="Cursor"></span>
-                            <span class="ip-node ip-node-aws hover-target" data-name="Amazon EC2" style="--glow: rgba(255, 153, 0, 0.5)"><img src="aws_icons/Architecture-Service-Icons_01302026/Arch_Compute/48/Arch_Amazon-EC2_48.svg" alt="Amazon EC2"></span>
-                            <span class="ip-node ip-node-aws hover-target" data-name="Amazon S3" style="--glow: rgba(255, 153, 0, 0.5)"><img src="aws_icons/Architecture-Service-Icons_01302026/Arch_Storage/48/Arch_Amazon-Simple-Storage-Service_48.svg" alt="Amazon S3"></span>
-                            <span class="ip-node ip-node-aws hover-target" data-name="DynamoDB" style="--glow: rgba(255, 153, 0, 0.5)"><img src="aws_icons/Architecture-Service-Icons_01302026/Arch_Databases/48/Arch_Amazon-DynamoDB_48.svg" alt="DynamoDB"></span>
-                            <span class="ip-node ip-node-aws hover-target" data-name="Bedrock" style="--glow: rgba(255, 153, 0, 0.5)"><img src="aws_icons/Architecture-Service-Icons_01302026/Arch_Artificial-Intelligence/48/Arch_Amazon-Bedrock_48.svg" alt="Bedrock"></span>
-                        </div>
-                    </div>
-                </figure>
-            </div>
+            <span class="dim-drop" aria-hidden="true"></span>
         </section>
 
-        <!-- ——— Platform engineering ——— -->
-        <section class="proof theme-dark" id="hero-cover-section" aria-labelledby="proof-title">
-            <canvas class="proof-canvas" aria-hidden="true"></canvas>
-            <div class="pf-marks" aria-hidden="true">
-                <span class="pf-mark" data-at="ingress">Ingress</span>
-                <span class="pf-mark" data-at="lb">Load balancer</span>
-                <span class="pf-mark" data-at="z0">Zone A</span>
-                <span class="pf-mark" data-at="z1">Zone B</span>
-                <span class="pf-mark" data-at="z2">Zone C</span>
-                <span class="pf-mark" data-at="stream">Stream</span>
-                <span class="pf-mark" data-at="store">Storage</span>
-            </div>
-            <div class="proof-vignette" aria-hidden="true"></div>
-
-            <div class="proof-layout">
-                <div class="proof-core">
-                    <p class="proof-eyebrow">Platform engineering</p>
-                    <h2 class="proof-title" id="proof-title">
-                        <span class="pt-line"><span class="pt-in">Zero</span></span>
-                        <span class="pt-line pt-serif"><span class="pt-in"><em>downtime</em>,</span></span>
-                        <span class="pt-line"><span class="pt-in">by design.</span></span>
-                    </h2>
-                    <p class="proof-desc">Decoupled, event-driven AWS platforms built to absorb traffic spikes and survive the loss of a zone without dropping a request. Run either scenario below.</p>
-                    <div class="proof-sim" role="group" aria-label="Simulations">
-                        <div class="ps-controls">
-                            <button type="button" class="ps-btn hover-target" data-sim="spike"><span class="ps-dot" aria-hidden="true"></span>Simulate a traffic spike</button>
-                            <button type="button" class="ps-btn hover-target" data-sim="outage"><span class="ps-dot" aria-hidden="true"></span>Take a zone offline</button>
-                        </div>
-                        <div class="ps-status" aria-live="polite">
-                            <div class="ps-bar" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-                            <p class="ps-text">Pick a scenario to watch the platform respond.</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pf-panel pf-tl">
-                    <p class="pf-tag">Throughput</p>
-                    <p class="pf-value"><span class="pf-num" data-to="10">10</span><span class="pf-unit">M+</span></p>
-                    <p class="pf-note">requests a day, routed with zero downtime</p>
-                </div>
-
-                <div class="pf-panel pf-tr">
-                    <p class="pf-tag">Efficiency</p>
-                    <p class="pf-value"><span class="pf-num" data-to="1.5">1.5</span><span class="pf-unit">M+</span></p>
-                    <p class="pf-note">compute hours saved across 400+ batch feeds</p>
-                </div>
-
-                <div class="pf-panel pf-bl">
-                    <p class="pf-tag">Stack</p>
-                    <ul class="pf-stack">
-                        <li>Aurora Serverless</li><li>Kinesis</li><li>Firehose</li><li>Lambda</li><li>S3</li><li>ECS</li><li>Bedrock</li>
-                    </ul>
-                </div>
-
-                <div class="pf-panel pf-br">
-                    <p class="pf-tag">Self-healing data pipelines</p>
-                    <ol class="pf-loop">
-                        <li>Detect the anomaly</li>
-                        <li>Diagnose the cause</li>
-                        <li>Resolve it automatically</li>
-                        <li>Before anyone downstream notices</li>
-                    </ol>
-                    <p class="pf-note"><strong>80%</strong> fewer daily production tickets</p>
-                </div>
-            </div>
-        </section>
-
-
-        <!-- ——— Philosophy ——— -->
-        <section class="philosophy theme-dark" id="philosophy" aria-labelledby="philo-title">
-            <div class="philo-inner">
-                <div class="philosophy-label">
-                    <span class="num">01</span>
-                    <span class="sep"></span>
-                    <span>Philosophy</span>
-                </div>
-
-                <h2 class="philo-title" id="philo-title">Scale isn't something you <em>add later</em>.</h2>
-
-                <div class="philo-story">
-                    <div class="philosophy-body">
-                        <p class="drop">Back in high school, I built a gaming community that grew to 15,000 members, then watched it collapse on shared hosting. The code was fine. The system around it wasn't.</p>
-                        <p>Every project since has started with one question: what happens when this works? More users, more data, more agents, more money moving through it. I design for that day first, so growth shows up as revenue instead of an outage.</p>
-                    </div>
-                </div>
-
-                <ol class="philo-principles">
-                    <li class="pr-item">
-                        <span class="pr-n">Principle 01</span>
-                        <h3 class="pr-title">Design for the day it <em>works</em>.</h3>
-                        <p class="pr-body">Capacity, cost and failure modes get planned before the first user arrives, not after the first outage.</p>
-                    </li>
-                    <li class="pr-item">
-                        <span class="pr-n">Principle 02</span>
-                        <h3 class="pr-title">Make failure <em>boring</em>.</h3>
-                        <p class="pr-body">Good systems detect, diagnose and fix the common problems themselves. People handle the rare ones.</p>
-                    </li>
-                    <li class="pr-item">
-                        <span class="pr-n">Principle 03</span>
-                        <h3 class="pr-title">Measure what <em>changed</em>.</h3>
-                        <p class="pr-body">Revenue earned, hours saved, tickets closed. If it can't be measured, it isn't finished.</p>
-                    </li>
-                </ol>
-
-                <div class="signature" aria-hidden="true">
-                    <span class="signature-handwritten">Soumya Swaraj</span>
-                </div>
-            </div>
-        </section>
-
-        <!-- ——— Three Pillars ——— -->
-        <section class="pillars solid-block theme-light" id="pillars">
-            <div class="pillars-gold-wipe" aria-hidden="true"></div>
-            <div class="pillars-inner">
-                <div class="pillars-head">
-                <div class="philosophy-label">
-                    <span class="num">02</span>
-                    <span class="sep"></span>
-                    <span>The Three Pillars</span>
-                </div>
-                <h2 class="section-title right">
-                    What I <em>build</em>.<br>
-                    How I <em>think</em>.
-                </h2>
-            </div>
-
-            <div class="pillars-grid">
-                <article class="pillar hover-target">
-                    <div class="pillar-num">I</div>
-                    <div class="pillar-icon">
-                        <svg viewBox="0 0 80 80" width="72" height="72" fill="none" aria-hidden="true">
-                            <rect x="10" y="14" width="60" height="12" rx="1" stroke="currentColor" stroke-width="1"/>
-                            <rect x="10" y="34" width="60" height="12" rx="1" stroke="currentColor" stroke-width="1"/>
-                            <rect x="10" y="54" width="60" height="12" rx="1" stroke="currentColor" stroke-width="1"/>
-                            <circle cx="18" cy="20" r="1.5" fill="currentColor"/>
-                            <circle cx="18" cy="40" r="1.5" fill="currentColor"/>
-                            <circle cx="18" cy="60" r="1.5" fill="currentColor"/>
-                            <line x1="28" y1="20" x2="58" y2="20" stroke="currentColor" stroke-width="0.75" stroke-dasharray="2 2"/>
-                            <line x1="28" y1="40" x2="58" y2="40" stroke="currentColor" stroke-width="0.75" stroke-dasharray="2 2"/>
-                            <line x1="28" y1="60" x2="58" y2="60" stroke="currentColor" stroke-width="0.75" stroke-dasharray="2 2"/>
-                        </svg>
-                    </div>
-                    <h3 class="pillar-title">Enterprise <em>Scalability</em></h3>
-                    <p class="pillar-body">
-                        Designing robust, highly-available cloud infrastructures capable of processing massive data throughput — without friction or failure.
-                    </p>
-                    <div class="pillar-tags">
-                        <span>AWS</span><span>Terraform</span><span>Distributed SQL</span>
-                    </div>
-                    <div class="pillar-arrow">→</div>
-                </article>
-
-                <article class="pillar hover-target">
-                    <div class="pillar-num">II</div>
-                    <div class="pillar-icon">
-                        <svg viewBox="0 0 80 80" width="72" height="72" fill="none" aria-hidden="true">
-                            <circle cx="40" cy="40" r="8" stroke="currentColor" stroke-width="1"/>
-                            <circle cx="40" cy="15" r="5" stroke="currentColor" stroke-width="1"/>
-                            <circle cx="15" cy="55" r="5" stroke="currentColor" stroke-width="1"/>
-                            <circle cx="65" cy="55" r="5" stroke="currentColor" stroke-width="1"/>
-                            <circle cx="40" cy="65" r="5" stroke="currentColor" stroke-width="1"/>
-                            <line x1="40" y1="20" x2="40" y2="32" stroke="currentColor" stroke-width="0.75"/>
-                            <line x1="20" y1="55" x2="32" y2="45" stroke="currentColor" stroke-width="0.75"/>
-                            <line x1="60" y1="55" x2="48" y2="45" stroke="currentColor" stroke-width="0.75"/>
-                            <line x1="40" y1="60" x2="40" y2="48" stroke="currentColor" stroke-width="0.75"/>
-                            <circle cx="40" cy="40" r="2" fill="currentColor"/>
-                        </svg>
-                    </div>
-                    <h3 class="pillar-title">Applied AI &amp; <em>Agentic</em> Workflows</h3>
-                    <p class="pillar-body">
-                        Moving beyond basic LLM wrappers to engineer intelligent, multi-agent ecosystems that automate deep research and complex, multi-step problem-solving.
-                    </p>
-                    <div class="pillar-tags">
-                        <span>RAG</span><span>Multi-Agent</span><span>LangGraph</span>
-                    </div>
-                    <div class="pillar-arrow">→</div>
-                </article>
-
-                <article class="pillar hover-target">
-                    <div class="pillar-num">III</div>
-                    <div class="pillar-icon">
-                        <svg viewBox="0 0 80 80" width="72" height="72" fill="none" aria-hidden="true">
-                            <path d="M10 70 L 10 45 L 28 45 L 28 30 L 46 30 L 46 18 L 70 18" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>
-                            <circle cx="10" cy="45" r="2" fill="currentColor"/>
-                            <circle cx="28" cy="30" r="2" fill="currentColor"/>
-                            <circle cx="46" cy="18" r="2" fill="currentColor"/>
-                            <circle cx="70" cy="18" r="3" stroke="currentColor" stroke-width="1"/>
-                            <path d="M66 14 L 74 22 M 74 14 L 66 22" stroke="currentColor" stroke-width="0.75"/>
-                            <line x1="10" y1="70" x2="70" y2="70" stroke="currentColor" stroke-width="0.75" opacity="0.4"/>
-                        </svg>
-                    </div>
-                    <h3 class="pillar-title">Founder's <em>Execution</em></h3>
-                    <p class="pillar-body">
-                        Approaching engineering through the lens of a founder. Every architectural decision driven by product-market fit, user growth, and actionable business metrics.
-                    </p>
-                    <div class="pillar-tags">
-                        <span>PMF</span><span>Revenue</span><span>Velocity</span>
-                    </div>
-                    <div class="pillar-arrow">→</div>
-                </article>
-            </div>
-          </div>
-        </section>
-
-        <!-- ——— Stats Strip ——— -->
-        <section class="stats solid-block theme-dark">
-            <div class="stat">
-                <div class="stat-top">
-                    <span class="stat-num" data-count="10">0</span><span class="stat-unit">M+</span>
-                </div>
-                <div class="stat-label">Daily requests routed</div>
-            </div>
-            <div class="stat-sep"></div>
-            <div class="stat">
-                <div class="stat-top">
-                    <span class="stat-num" data-count="1.5">0</span><span class="stat-unit">M+</span>
-                </div>
-                <div class="stat-label">Compute hours saved</div>
-            </div>
-            <div class="stat-sep"></div>
-            <div class="stat">
-                <div class="stat-top">
-                    <span class="stat-num" data-count="200">0</span><span class="stat-unit">K</span>
-                </div>
-                <div class="stat-label">Revenue in 60 days</div>
-            </div>
-            <div class="stat-sep"></div>
-            <div class="stat">
-                <div class="stat-top">
-                    <span class="stat-num" data-count="6">0</span><span class="stat-unit">×</span>
-                </div>
-                <div class="stat-label">AWS certifications</div>
-            </div>
-        </section>
-
-        <!-- ——— Selected work ——— -->
-        <section class="work theme-dark" id="projects" aria-labelledby="work-title">
-            <div class="work-grid-bg" aria-hidden="true"></div>
-
-            <header class="work-head">
-                <div class="philosophy-label">
-                    <span class="num">03</span>
-                    <span class="sep"></span>
-                    <span>Selected Work</span>
-                </div>
-                <h2 class="section-title work-title" id="work-title">Proof, not <em>promises</em>.</h2>
-                <p class="work-lede">Five case files, from a bank-scale data platform to an AI content engine. What was broken, what I built, and what changed, with the numbers.</p>
-            </header>
-
-            <div class="work-body">
+        <!-- Selected work -->
+        <section class="work night" id="projects" aria-labelledby="work-title" data-tone="night">
+            <div class="wrap work-grid">
+                <header class="work-head">
+                    <h2 class="title title-xl" id="work-title">Proof, not <em>promises</em>.</h2>
+                    <p class="lede">Five case files, from a bank-scale data platform to an AI content engine. What was broken, what I built, and what changed, with the numbers.</p>
+                </header>
                 <nav class="work-index" aria-label="Case files">
-                    <span class="wi-label" aria-hidden="true">Index</span>
-                    <ol class="wi-list">
-                        <li><a class="wi-item hover-target" href="#case-evergrow"><span class="wi-num">01</span><span class="wi-name">Evergrow</span><span class="wi-what">AI content engine</span></a></li>
-                        <li><a class="wi-item hover-target" href="#case-platform"><span class="wi-num">02</span><span class="wi-name">JPMorgan Chase</span><span class="wi-what">Cloud data platform</span></a></li>
-                        <li><a class="wi-item hover-target" href="#case-agents"><span class="wi-num">03</span><span class="wi-name">JPMorgan Chase</span><span class="wi-what">Early LLM agents</span></a></li>
-                        <li><a class="wi-item hover-target" href="#case-automation"><span class="wi-num">04</span><span class="wi-name">JPMorgan Chase</span><span class="wi-what">Batch automation</span></a></li>
-                        <li><a class="wi-item hover-target" href="#case-credentials"><span class="wi-num">05</span><span class="wi-name">Amazon Web Services</span><span class="wi-what">Six certifications</span></a></li>
+                    <span class="wi-rail" aria-hidden="true"><i></i></span>
+                    <ol>
+                        <li><a href="#case-evergrow">Evergrow<small>AI content engine</small></a></li>
+                        <li><a href="#case-platform">JPMorgan Chase<small>Cloud data platform</small></a></li>
+                        <li><a href="#case-agents">JPMorgan Chase<small>Early LLM agents</small></a></li>
+                        <li><a href="#case-automation">JPMorgan Chase<small>Batch automation</small></a></li>
+                        <li><a href="#case-credentials">Amazon Web Services<small>Six certifications</small></a></li>
                     </ol>
-                    <div class="wi-track" aria-hidden="true"><span class="wi-fill"></span></div>
-                    <button type="button" class="wi-cta hover-target" data-book-trigger>
-                        <span class="wi-cta-q">Got a system that can't keep up?</span>
-                        <span class="wi-cta-a">Book a call <span aria-hidden="true">↗</span></span>
-                    </button>
                 </nav>
-
-                <div class="work-cases">
-
-                    <!-- Case 01 — Evergrow -->
+                <div class="cases">
                     <article class="case" id="case-evergrow" aria-labelledby="case-evergrow-title">
-                        <span class="case-tab" aria-hidden="true">Case 01</span>
-                        <span class="case-mark" aria-hidden="true">01</span>
-                        <p class="case-meta">
-                            <span>Evergrow</span><span class="cm-sep" aria-hidden="true">/</span><span>Founder</span><span class="cm-sep" aria-hidden="true">/</span><span>2025 — now</span>
-                            <span class="case-status is-live">Live</span>
-                        </p>
-                        <h3 class="case-title" id="case-evergrow-title">Making brands the answer <em>AI gives</em>.</h3>
-                        <div class="case-metrics">
-                            <div class="cmx">
-                                <span class="cmx-num"><span class="cmx-unit">$</span><span class="cmx-val" data-to="200">200</span><span class="cmx-unit">K</span></span>
-                                <span class="cmx-label">revenue in 60 days for a B2B SaaS client</span>
+                        <div class="case-text">
+                            <p class="case-meta">Evergrow, founder. 2025 — now <span class="live"><span class="lamp" aria-hidden="true"></span>Live</span></p>
+                            <h3 id="case-evergrow-title">Making brands the answer <em>AI gives</em>.</h3>
+                            <dl class="nums">
+                                <div><dt>revenue in 60 days for a B2B SaaS client</dt><dd>$<span data-count="200">200</span>K</dd></div>
+                                <div><dt>organic traffic in 100 days for tourism agencies</dt><dd><span data-count="7">7</span>×</dd></div>
+                            </dl>
+                        </div>
+                        <figure class="case-fig">
+                            <svg class="draw" viewBox="0 0 400 300" role="img" aria-label="Ten search links converging into one answer"><path pathLength="1" class="thin" d="M14 34H92C190 34 190 150 268 150 M14 60H92C190 60 190 150 268 150 M14 86H92C190 86 190 150 268 150 M14 111H92C190 111 190 150 268 150 M14 137H92C190 137 190 150 268 150 M14 163H92C190 163 190 150 268 150 M14 189H92C190 189 190 150 268 150 M14 215H92C190 215 190 150 268 150 M14 240H92C190 240 190 150 268 150 M14 266H92C190 266 190 150 268 150"/><path pathLength="1" class="gold" d="M268 150H352M386 150a17 17 0 1 1-34 0 17 17 0 0 1 34 0z"/></svg>
+                            <figcaption>Ten blue links, one answer</figcaption>
+                        </figure>
+                        <p class="case-result">Content that ranks on Google and is written to be recommended by ChatGPT, Gemini and Perplexity, with revenue to show for it.</p>
+                        <details class="more">
+                            <summary>The problem, and what I built</summary>
+                            <div class="more-in">
+                                <h4>The problem</h4><p>Search is moving from ten blue links to one AI answer. Most brands aren't in that answer, and generic AI content won't put them there.</p>
+                                <h4>What I built</h4><p>An AI content OS: a multi-agent system where adversarial AI personas research, challenge and fact-check every piece before it ships. We run it as a done-for-you service for startups and established brands.</p>
+                                <h4>Approach</h4><p>Multi-agent, adversarial review, RAG, GEO</p>
+                                <h4>Written for</h4><p class="logos"><img loading="lazy" src="images/openai.svg" alt="OpenAI" width="22" height="22"><img loading="lazy" src="images/claude-color.svg" alt="Claude" width="22" height="22"><img loading="lazy" src="images/perplexity-color.svg" alt="Perplexity" width="22" height="22"><img loading="lazy" src="images/gemini-color.svg" alt="Gemini" width="22" height="22"><img loading="lazy" src="images/deepseek-color.svg" alt="DeepSeek" width="22" height="22"><img loading="lazy" src="images/google-color.svg" alt="Google" width="22" height="22"></p>
                             </div>
-                            <div class="cmx">
-                                <span class="cmx-num"><span class="cmx-val" data-to="7">7</span><span class="cmx-unit">×</span></span>
-                                <span class="cmx-label">organic traffic in 100 days for tourism agencies</span>
-                            </div>
-                        </div>
-                        <dl class="case-story">
-                            <div class="cs-row"><dt>The problem</dt><dd>Search is moving from ten blue links to one AI answer. Most brands aren't in that answer, and generic AI content won't put them there.</dd></div>
-                            <div class="cs-row"><dt>What I built</dt><dd>An AI content OS: a multi-agent system where adversarial AI personas research, challenge and fact-check every piece before it ships. We run it as a done-for-you service for startups and established brands.</dd></div>
-                            <div class="cs-row"><dt>The result</dt><dd>Content that ranks on Google and is written to be recommended by ChatGPT, Gemini and Perplexity, with revenue to show for it.</dd></div>
-                        </dl>
-                        <div class="case-engines">
-                            <span class="ce-label">Written for</span>
-                            <img loading="lazy" decoding="async" src="images/openai.svg" alt="OpenAI">
-                            <img loading="lazy" decoding="async" src="images/claude-color.svg" alt="Claude">
-                            <img loading="lazy" decoding="async" src="images/perplexity-color.svg" alt="Perplexity">
-                            <img loading="lazy" decoding="async" src="images/gemini-color.svg" alt="Gemini">
-                            <img loading="lazy" decoding="async" src="images/deepseek-color.svg" alt="DeepSeek">
-                            <img loading="lazy" decoding="async" src="images/google-color.svg" alt="Google">
-                        </div>
-                        <div class="case-foot">
-                            <ul class="case-stack" aria-label="Approach">
-                                <li>Multi-agent</li><li>Adversarial review</li><li>RAG</li><li>GEO</li>
-                            </ul>
-                            <a class="case-link hover-target" href="https://withevergrow.com" target="_blank" rel="noopener">Visit Evergrow <span aria-hidden="true">↗</span></a>
-                        </div>
+                        </details>
+                        <a class="link case-link" href="https://withevergrow.com" target="_blank" rel="noopener">Visit Evergrow <span aria-hidden="true">↗</span></a>
                     </article>
 
-                    <!-- Case 02 — JPMorgan Chase · Cloud data platform -->
                     <article class="case" id="case-platform" aria-labelledby="case-platform-title">
-                        <span class="case-tab" aria-hidden="true">Case 02</span>
-                        <span class="case-mark" aria-hidden="true">02</span>
-                        <p class="case-meta">
-                            <span>JPMorgan Chase</span><span class="cm-sep" aria-hidden="true">/</span><span>Software Engineer</span><span class="cm-sep" aria-hidden="true">/</span><span>2022 — 2024</span>
-                            <span class="case-status">Shipped</span>
-                        </p>
-                        <h3 class="case-title" id="case-platform-title">Freeing a bank's reports from its most <em>expensive</em> hardware.</h3>
-                        <div class="case-metrics">
-                            <div class="cmx">
-                                <span class="cmx-num"><span class="cmx-val" data-to="10">10</span><span class="cmx-unit">M+</span></span>
-                                <span class="cmx-label">requests routed every day, with zero downtime</span>
-                            </div>
-                            <div class="cmx">
-                                <span class="cmx-num"><span class="cmx-unit">$</span><span class="cmx-val" data-to="1">1</span><span class="cmx-unit">M+</span></span>
-                                <span class="cmx-label">in yearly savings the platform work contributed to</span>
-                            </div>
+                        <div class="case-text">
+                            <p class="case-meta">JPMorgan Chase, software engineer. 2022&nbsp;—&nbsp;2024</p>
+                            <h3 id="case-platform-title">Freeing a bank's reports from its most <em>expensive</em> hardware.</h3>
+                            <dl class="nums">
+                                <div><dt>requests routed every day, with zero downtime</dt><dd><span data-count="10">10</span>M+</dd></div>
+                                <div><dt>in yearly savings the platform work contributed to</dt><dd>$<span data-count="1">1</span>M+</dd></div>
+                            </dl>
                         </div>
-                        <dl class="case-story">
-                            <div class="cs-row"><dt>The problem</dt><dd>Thousands of accounting, settlement, regulatory and risk reports lived on in-memory clusters built for real-time trading. Fast, but costly, and some datasets ran to terabytes.</dd></div>
-                            <div class="cs-row"><dt>What I built</dt><dd>A decoupled, cloud-native replica on AWS that took over every workload that didn't need microsecond latency. I designed the streaming pipelines, the consumer SDK and the migration tooling, plus anomaly detection and self-healing.</dd></div>
-                            <div class="cs-row"><dt>The result</dt><dd>10M+ requests a day with zero downtime, in an environment that moves billions of dollars daily.</dd></div>
-                        </dl>
-                        <div class="case-foot">
-                            <ul class="case-stack" aria-label="Stack">
-                                <li>Aurora Serverless</li><li>Kinesis</li><li>Firehose</li><li>Lambda</li><li>S3</li><li>SNS</li><li>Athena</li>
-                            </ul>
-                        </div>
+                        <figure class="case-fig">
+                            <svg class="draw" viewBox="0 0 400 300" role="img" aria-label="A stack of hardware and its lighter replica"><path pathLength="1" class="heavy" d="M104 163L158 194L104 225L50 194ZM50 194L50 207L104 238L104 225M104 238L158 207L158 194M104 146L158 177L104 208L50 177ZM50 177L50 190L104 221L104 208M104 221L158 190L158 177M104 129L158 160L104 191L50 160ZM50 160L50 173L104 204L104 191M104 204L158 173L158 160M104 112L158 143L104 174L50 143ZM50 143L50 156L104 187L104 174M104 187L158 156L158 143M104 95L158 126L104 157L50 126ZM50 126L50 139L104 170L104 157M104 170L158 139L158 126M104 78L158 109L104 140L50 109ZM50 109L50 122L104 153L104 140M104 153L158 122L158 109"/><path pathLength="1" class="gold" d="M300 163L354 194L300 225L246 194ZM246 194L246 207L300 238L300 225M300 238L354 207L354 194M300 129L354 160L300 191L246 160ZM246 160L246 173L300 204L300 191M300 204L354 173L354 160M300 95L354 126L300 157L246 126ZM246 126L246 139L300 170L300 157M300 170L354 139L354 126"/><path class="dash" d="M158 200H246 M158 166H246 M158 132H246"/></svg>
+                            <figcaption>The cluster, and its cloud-native replica</figcaption>
+                        </figure>
+                        <p class="case-result">10M+ requests a day with zero downtime, in an environment that moves billions of dollars daily.</p>
+                        <details class="more">
+                            <summary>The problem, and what I built</summary>
+                            <div class="more-in">
+                                <h4>The problem</h4><p>Thousands of accounting, settlement, regulatory and risk reports lived on in-memory clusters built for real-time trading. Fast, but costly, and some datasets ran to terabytes.</p>
+                                <h4>What I built</h4><p>A decoupled, cloud-native replica on AWS that took over every workload that didn't need microsecond latency. I designed the streaming pipelines, the consumer SDK and the migration tooling, plus anomaly detection and self-healing.</p>
+                                <h4>Stack</h4><p>Aurora Serverless, Kinesis, Firehose, Lambda, S3, SNS, Athena</p>
+                            </div>
+                        </details>
                     </article>
 
-                    <!-- Case 03 — JPMorgan Chase · Early LLM agents -->
                     <article class="case" id="case-agents" aria-labelledby="case-agents-title">
-                        <span class="case-tab" aria-hidden="true">Case 03</span>
-                        <span class="case-mark" aria-hidden="true">03</span>
-                        <p class="case-meta">
-                            <span>JPMorgan Chase</span><span class="cm-sep" aria-hidden="true">/</span><span>Agentic LLMs</span><span class="cm-sep" aria-hidden="true">/</span><span>2022 — 2024</span>
-                            <span class="case-status">Shipped</span>
-                        </p>
-                        <h3 class="case-title" id="case-agents-title">AI agents inside a bank, <em>before</em> most banks tried them.</h3>
-                        <div class="case-metrics">
-                            <div class="cmx">
-                                <span class="cmx-num"><span class="cmx-val" data-to="10">10</span><span class="cmx-unit"> min</span></span>
-                                <span class="cmx-label">to answer data questions that used to take analysts 10 days</span>
-                            </div>
-                            <div class="cmx">
-                                <span class="cmx-num"><span class="cmx-val" data-to="100">100</span><span class="cmx-unit">M+</span></span>
-                                <span class="cmx-label">trade requests a day on the platforms the agents watched</span>
-                            </div>
+                        <div class="case-text">
+                            <p class="case-meta">JPMorgan Chase, agentic LLMs. 2022&nbsp;—&nbsp;2024</p>
+                            <h3 id="case-agents-title">AI agents inside a bank, <em>before</em> most banks tried them.</h3>
+                            <dl class="nums">
+                                <div><dt>to answer data questions that used to take analysts 10 days</dt><dd><span data-count="10">10</span> min</dd></div>
+                                <div><dt>trade requests a day on the platforms the agents watched</dt><dd><span data-count="100">100</span>M+</dd></div>
+                            </dl>
                         </div>
-                        <dl class="case-story">
-                            <div class="cs-row"><dt>The problem</dt><dd>Data anomalies in financial reporting were caught late, often by the teams downstream who relied on the numbers. And every new data question cost days of analyst time.</dd></div>
-                            <div class="cs-row"><dt>What I built</dt><dd>LLM monitoring agents that detect, diagnose and resolve anomalies on their own. Plus on-demand natural-language-to-SQL agents, grounded with RAG and few-shot prompting.</dd></div>
-                            <div class="cs-row"><dt>The result</dt><dd>Anomalies resolved before they reached anyone downstream. Ten-day analyst requests answered in ten minutes.</dd></div>
-                        </dl>
-                        <div class="case-foot">
-                            <ul class="case-stack" aria-label="Stack">
-                                <li>LLM agents</li><li>RAG</li><li>Few-shot prompting</li><li>Text-to-SQL</li><li>Self-healing</li>
-                            </ul>
-                        </div>
+                        <figure class="case-fig">
+                            <svg class="draw" viewBox="0 0 400 300" role="img" aria-label="Ten days and ten minutes drawn to the same scale"><path pathLength="1" d="M20 150H380 M20 118V150 M56 128V150 M92 128V150 M128 128V150 M164 128V150 M200 128V150 M236 128V150 M272 128V150 M308 128V150 M344 128V150 M380 118V150"/><path class="gold heavy" pathLength="1" d="M20 206V226"/><text x="20" y="104">10 days</text><text class="gold-t" x="20" y="250">10 min</text></svg>
+                            <figcaption>Ten days and ten minutes, to scale</figcaption>
+                        </figure>
+                        <p class="case-result">Anomalies resolved before they reached anyone downstream. Ten-day analyst requests answered in ten minutes.</p>
+                        <details class="more">
+                            <summary>The problem, and what I built</summary>
+                            <div class="more-in">
+                                <h4>The problem</h4><p>Data anomalies in financial reporting were caught late, often by the teams downstream who relied on the numbers. And every new data question cost days of analyst time.</p>
+                                <h4>What I built</h4><p>LLM monitoring agents that detect, diagnose and resolve anomalies on their own. Plus on-demand natural-language-to-SQL agents, grounded with RAG and few-shot prompting.</p>
+                                <h4>Stack</h4><p>LLM agents, RAG, few-shot prompting, text-to-SQL, self-healing</p>
+                            </div>
+                        </details>
                     </article>
 
-                    <!-- Case 04 — JPMorgan Chase · Batch automation -->
                     <article class="case" id="case-automation" aria-labelledby="case-automation-title">
-                        <span class="case-tab" aria-hidden="true">Case 04</span>
-                        <span class="case-mark" aria-hidden="true">04</span>
-                        <p class="case-meta">
-                            <span>JPMorgan Chase</span><span class="cm-sep" aria-hidden="true">/</span><span>Automation</span>
-                            <span class="case-status">Shipped</span>
-                        </p>
-                        <h3 class="case-title" id="case-automation-title">400 batch feeds, tuned until they <em>fixed themselves</em>.</h3>
-                        <div class="case-metrics">
-                            <div class="cmx">
-                                <span class="cmx-num"><span class="cmx-val" data-to="1.5">1.5</span><span class="cmx-unit">M+</span></span>
-                                <span class="cmx-label">compute hours saved</span>
-                            </div>
-                            <div class="cmx">
-                                <span class="cmx-num"><span class="cmx-val" data-to="80">80</span><span class="cmx-unit">%</span></span>
-                                <span class="cmx-label">fewer daily production tickets</span>
-                            </div>
+                        <div class="case-text">
+                            <p class="case-meta">JPMorgan Chase, automation</p>
+                            <h3 id="case-automation-title">400 batch feeds, tuned until they <em>fixed themselves</em>.</h3>
+                            <dl class="nums">
+                                <div><dt>compute hours saved</dt><dd><span data-count="1.5">1.5</span>M+</dd></div>
+                                <div><dt>fewer daily production tickets</dt><dd><span data-count="80">80</span>%</dd></div>
+                            </dl>
                         </div>
-                        <dl class="case-story">
-                            <div class="cs-row"><dt>The problem</dt><dd>More than 400 batch feeds carried millions of transactions a day across fixed income, commodities, derivatives and regulatory reporting. Every failure became someone's morning ticket.</dd></div>
-                            <div class="cs-row"><dt>What I built</dt><dd>End-to-end optimization of the feeds, then automated self-correction so the common failures repair themselves.</dd></div>
-                            <div class="cs-row"><dt>The result</dt><dd>1.5M+ compute hours saved, and 80% of daily production tickets gone.</dd></div>
-                        </dl>
-                        <div class="case-foot">
-                            <ul class="case-stack" aria-label="Approach">
-                                <li>Batch processing</li><li>Self-correction</li><li>Cost optimization</li>
-                            </ul>
-                        </div>
+                        <figure class="case-fig">
+                            <svg class="draw" viewBox="0 0 400 300" role="img" aria-label="Four hundred marks, one for each batch feed"><path class="mark" d="M20 28h7M35 28h7M50 28h7M65 28h7M80 28h7M95 28h7M110 28h7M125 28h7M140 28h7M155 28h7M170 28h7M185 28h7M200 28h7M215 28h7M230 28h7M245 28h7M260 28h7M275 28h7M290 28h7M305 28h7M320 28h7M335 28h7M350 28h7M365 28h7M380 28h7M20 44h7M35 44h7M50 44h7M65 44h7M80 44h7M95 44h7M110 44h7M125 44h7M140 44h7M155 44h7M170 44h7M185 44h7M200 44h7M215 44h7M230 44h7M245 44h7M260 44h7M275 44h7M290 44h7M305 44h7M320 44h7M335 44h7M350 44h7M365 44h7M380 44h7M20 60h7M35 60h7M50 60h7M65 60h7M80 60h7M95 60h7M110 60h7M125 60h7M140 60h7M155 60h7M170 60h7M185 60h7M200 60h7M215 60h7M230 60h7M245 60h7M260 60h7M275 60h7M290 60h7M305 60h7M320 60h7M335 60h7M350 60h7M365 60h7M380 60h7M20 76h7M35 76h7M50 76h7M65 76h7M80 76h7M95 76h7M110 76h7M125 76h7M140 76h7M155 76h7M170 76h7M185 76h7M200 76h7M215 76h7M230 76h7M245 76h7M260 76h7M275 76h7M290 76h7M305 76h7M320 76h7M335 76h7M350 76h7M365 76h7M380 76h7M20 92h7M35 92h7M50 92h7M65 92h7M80 92h7M95 92h7M110 92h7M125 92h7M140 92h7M155 92h7M170 92h7M185 92h7M200 92h7M215 92h7M230 92h7M245 92h7M260 92h7M275 92h7M290 92h7M305 92h7M320 92h7M335 92h7M350 92h7M365 92h7M380 92h7M20 108h7M35 108h7M50 108h7M65 108h7M80 108h7M95 108h7M110 108h7M125 108h7M140 108h7M155 108h7M170 108h7M185 108h7M200 108h7M215 108h7M230 108h7M245 108h7M260 108h7M275 108h7M290 108h7M305 108h7M320 108h7M335 108h7M350 108h7M365 108h7M380 108h7M20 124h7M35 124h7M50 124h7M65 124h7M80 124h7M95 124h7M110 124h7M125 124h7M140 124h7M155 124h7M170 124h7M185 124h7M200 124h7M215 124h7M230 124h7M245 124h7M260 124h7M275 124h7M290 124h7M305 124h7M320 124h7M335 124h7M350 124h7M365 124h7M380 124h7M20 140h7M35 140h7M50 140h7M65 140h7M80 140h7M95 140h7M110 140h7M125 140h7M140 140h7M155 140h7M170 140h7M185 140h7M200 140h7M215 140h7M230 140h7M245 140h7M260 140h7M275 140h7M290 140h7M305 140h7M320 140h7M335 140h7M350 140h7M365 140h7M380 140h7M20 156h7M35 156h7M50 156h7M65 156h7M80 156h7M95 156h7M110 156h7M125 156h7M140 156h7M155 156h7M170 156h7M185 156h7M200 156h7M215 156h7M230 156h7M245 156h7M260 156h7M275 156h7M290 156h7M305 156h7M320 156h7M335 156h7M350 156h7M365 156h7M380 156h7M20 172h7M35 172h7M50 172h7M65 172h7M80 172h7M95 172h7M110 172h7M125 172h7M140 172h7M155 172h7M170 172h7M185 172h7M200 172h7M215 172h7M230 172h7M245 172h7M260 172h7M275 172h7M290 172h7M305 172h7M320 172h7M335 172h7M350 172h7M365 172h7M380 172h7M20 188h7M35 188h7M50 188h7M65 188h7M80 188h7M95 188h7M110 188h7M125 188h7M140 188h7M155 188h7M170 188h7M185 188h7M200 188h7M215 188h7M230 188h7M245 188h7M260 188h7M275 188h7M290 188h7M305 188h7M320 188h7M335 188h7M350 188h7M365 188h7M380 188h7M20 204h7M35 204h7M50 204h7M65 204h7M80 204h7M95 204h7M110 204h7M125 204h7M140 204h7M155 204h7M170 204h7M185 204h7M200 204h7M215 204h7M230 204h7M245 204h7M260 204h7M275 204h7M290 204h7M305 204h7M320 204h7M335 204h7M350 204h7M365 204h7M380 204h7M20 220h7M35 220h7M50 220h7M65 220h7M80 220h7M95 220h7M110 220h7M125 220h7M140 220h7M155 220h7M170 220h7M185 220h7M200 220h7M215 220h7M230 220h7M245 220h7M260 220h7M275 220h7M290 220h7M305 220h7M320 220h7M335 220h7M350 220h7M365 220h7M380 220h7M20 236h7M35 236h7M50 236h7M65 236h7M80 236h7M95 236h7M110 236h7M125 236h7M140 236h7M155 236h7M170 236h7M185 236h7M200 236h7M215 236h7M230 236h7M245 236h7M260 236h7M275 236h7M290 236h7M305 236h7M320 236h7M335 236h7M350 236h7M365 236h7M380 236h7M20 252h7M35 252h7M50 252h7M65 252h7M80 252h7M95 252h7M110 252h7M125 252h7M140 252h7M155 252h7M170 252h7M185 252h7M200 252h7M215 252h7M230 252h7M245 252h7M260 252h7M275 252h7M290 252h7M305 252h7M320 252h7M335 252h7M350 252h7M365 252h7M380 252h7M20 268h7M35 268h7M50 268h7M65 268h7M80 268h7M95 268h7M110 268h7M125 268h7M140 268h7M155 268h7M170 268h7M185 268h7M200 268h7M215 268h7M230 268h7M245 268h7M260 268h7M275 268h7M290 268h7M305 268h7M320 268h7M335 268h7M350 268h7M365 268h7M380 268h7"/><path class="mark gold sweep" d="M20 28h7M35 28h7M50 28h7M65 28h7M80 28h7M95 28h7M110 28h7M125 28h7M140 28h7M155 28h7M170 28h7M185 28h7M200 28h7M215 28h7M230 28h7M245 28h7M260 28h7M275 28h7M290 28h7M305 28h7M320 28h7M335 28h7M350 28h7M365 28h7M380 28h7M20 44h7M35 44h7M50 44h7M65 44h7M80 44h7M95 44h7M110 44h7M125 44h7M140 44h7M155 44h7M170 44h7M185 44h7M200 44h7M215 44h7M230 44h7M245 44h7M260 44h7M275 44h7M290 44h7M305 44h7M320 44h7M335 44h7M350 44h7M365 44h7M380 44h7M20 60h7M35 60h7M50 60h7M65 60h7M80 60h7M95 60h7M110 60h7M125 60h7M140 60h7M155 60h7M170 60h7M185 60h7M200 60h7M215 60h7M230 60h7M245 60h7M260 60h7M275 60h7M290 60h7M305 60h7M320 60h7M335 60h7M350 60h7M365 60h7M380 60h7M20 76h7M35 76h7M50 76h7M65 76h7M80 76h7M95 76h7M110 76h7M125 76h7M140 76h7M155 76h7M170 76h7M185 76h7M200 76h7M215 76h7M230 76h7M245 76h7M260 76h7M275 76h7M290 76h7M305 76h7M320 76h7M335 76h7M350 76h7M365 76h7M380 76h7M20 92h7M35 92h7M50 92h7M65 92h7M80 92h7M95 92h7M110 92h7M125 92h7M140 92h7M155 92h7M170 92h7M185 92h7M200 92h7M215 92h7M230 92h7M245 92h7M260 92h7M275 92h7M290 92h7M305 92h7M320 92h7M335 92h7M350 92h7M365 92h7M380 92h7M20 108h7M35 108h7M50 108h7M65 108h7M80 108h7M95 108h7M110 108h7M125 108h7M140 108h7M155 108h7M170 108h7M185 108h7M200 108h7M215 108h7M230 108h7M245 108h7M260 108h7M275 108h7M290 108h7M305 108h7M320 108h7M335 108h7M350 108h7M365 108h7M380 108h7M20 124h7M35 124h7M50 124h7M65 124h7M80 124h7M95 124h7M110 124h7M125 124h7M140 124h7M155 124h7M170 124h7M185 124h7M200 124h7M215 124h7M230 124h7M245 124h7M260 124h7M275 124h7M290 124h7M305 124h7M320 124h7M335 124h7M350 124h7M365 124h7M380 124h7M20 140h7M35 140h7M50 140h7M65 140h7M80 140h7M95 140h7M110 140h7M125 140h7M140 140h7M155 140h7M170 140h7M185 140h7M200 140h7M215 140h7M230 140h7M245 140h7M260 140h7M275 140h7M290 140h7M305 140h7M320 140h7M335 140h7M350 140h7M365 140h7M380 140h7M20 156h7M35 156h7M50 156h7M65 156h7M80 156h7M95 156h7M110 156h7M125 156h7M140 156h7M155 156h7M170 156h7M185 156h7M200 156h7M215 156h7M230 156h7M245 156h7M260 156h7M275 156h7M290 156h7M305 156h7M320 156h7M335 156h7M350 156h7M365 156h7M380 156h7M20 172h7M35 172h7M50 172h7M65 172h7M80 172h7M95 172h7M110 172h7M125 172h7M140 172h7M155 172h7M170 172h7M185 172h7M200 172h7M215 172h7M230 172h7M245 172h7M260 172h7M275 172h7M290 172h7M305 172h7M320 172h7M335 172h7M350 172h7M365 172h7M380 172h7M20 188h7M35 188h7M50 188h7M65 188h7M80 188h7M95 188h7M110 188h7M125 188h7M140 188h7M155 188h7M170 188h7M185 188h7M200 188h7M215 188h7M230 188h7M245 188h7M260 188h7M275 188h7M290 188h7M305 188h7M320 188h7M335 188h7M350 188h7M365 188h7M380 188h7M20 204h7M35 204h7M50 204h7M65 204h7M80 204h7M95 204h7M110 204h7M125 204h7M140 204h7M155 204h7M170 204h7M185 204h7M200 204h7M215 204h7M230 204h7M245 204h7M260 204h7M275 204h7M290 204h7M305 204h7M320 204h7M335 204h7M350 204h7M365 204h7M380 204h7M20 220h7M35 220h7M50 220h7M65 220h7M80 220h7M95 220h7M110 220h7M125 220h7M140 220h7M155 220h7M170 220h7M185 220h7M200 220h7M215 220h7M230 220h7M245 220h7M260 220h7M275 220h7M290 220h7M305 220h7M320 220h7M335 220h7M350 220h7M365 220h7M380 220h7M20 236h7M35 236h7M50 236h7M65 236h7M80 236h7M95 236h7M110 236h7M125 236h7M140 236h7M155 236h7M170 236h7M185 236h7M200 236h7M215 236h7M230 236h7M245 236h7M260 236h7M275 236h7M290 236h7M305 236h7M320 236h7M335 236h7M350 236h7M365 236h7M380 236h7M20 252h7M35 252h7M50 252h7M65 252h7M80 252h7M95 252h7M110 252h7M125 252h7M140 252h7M155 252h7M170 252h7M185 252h7M200 252h7M215 252h7M230 252h7M245 252h7M260 252h7M275 252h7M290 252h7M305 252h7M320 252h7M335 252h7M350 252h7M365 252h7M380 252h7M20 268h7M35 268h7M50 268h7M65 268h7M80 268h7M95 268h7M110 268h7M125 268h7M140 268h7M155 268h7M170 268h7M185 268h7M200 268h7M215 268h7M230 268h7M245 268h7M260 268h7M275 268h7M290 268h7M305 268h7M320 268h7M335 268h7M350 268h7M365 268h7M380 268h7"/></svg>
+                            <figcaption>One mark for every feed</figcaption>
+                        </figure>
+                        <p class="case-result">1.5M+ compute hours saved, and 80% of daily production tickets gone.</p>
+                        <details class="more">
+                            <summary>The problem, and what I built</summary>
+                            <div class="more-in">
+                                <h4>The problem</h4><p>More than 400 batch feeds carried millions of transactions a day across fixed income, commodities, derivatives and regulatory reporting. Every failure became someone's morning ticket.</p>
+                                <h4>What I built</h4><p>End-to-end optimization of the feeds, then automated self-correction so the common failures repair themselves.</p>
+                                <h4>Approach</h4><p>Batch processing, self-correction, cost optimization</p>
+                            </div>
+                        </details>
                     </article>
 
-                    <!-- Case 05 — AWS certifications -->
-                    <article class="case case-credentials" id="case-credentials" aria-labelledby="case-credentials-title">
-                        <span class="case-tab" aria-hidden="true">Case 05</span>
-                        <span class="case-mark" aria-hidden="true">05</span>
-                        <p class="case-meta">
-                            <span>Amazon Web Services</span><span class="cm-sep" aria-hidden="true">/</span><span>Certifications</span>
-                            <span class="case-status">Verified</span>
-                        </p>
-                        <h3 class="case-title" id="case-credentials-title">Six AWS certifications, from <em>networking</em> to machine learning.</h3>
-                        <p class="case-note">Issued by AWS across architecture, networking, machine learning and development. Open any certificate to view it.</p>
-                        <div class="case-certs">
-                            <a href="aws_certs/aws_sa_professional.pdf" target="_blank" rel="noopener noreferrer" class="aws-item hover-target"><img loading="lazy" decoding="async" src="images/aws_sap.webp" alt=""><p>Solutions Architect <em>Professional</em></p></a>
-                            <a href="aws_certs/aws_ans_specialty.pdf" target="_blank" rel="noopener noreferrer" class="aws-item hover-target"><img loading="lazy" decoding="async" src="images/aws_ans.webp" alt=""><p>Advanced Networking <em>Specialty</em></p></a>
-                            <a href="aws_certs/aws_mle_associate.pdf" target="_blank" rel="noopener noreferrer" class="aws-item hover-target"><img loading="lazy" decoding="async" src="images/aws_mla.webp" alt=""><p>Machine Learning Engineer <em>Associate</em></p></a>
-                            <a href="aws_certs/aws_sa_associate.pdf" target="_blank" rel="noopener noreferrer" class="aws-item hover-target"><img loading="lazy" decoding="async" src="images/aws_saa.webp" alt=""><p>Solutions Architect <em>Associate</em></p></a>
-                            <a href="aws_certs/aws_dev_associate.pdf" target="_blank" rel="noopener noreferrer" class="aws-item hover-target"><img loading="lazy" decoding="async" src="images/aws_da.webp" alt=""><p>Developer <em>Associate</em></p></a>
-                            <a href="aws_certs/aws_cp.pdf" target="_blank" rel="noopener noreferrer" class="aws-item hover-target"><img loading="lazy" decoding="async" src="images/aws_cp.webp" alt=""><p>Cloud <em>Practitioner</em></p></a>
+                    <article class="case case-certs" id="case-credentials" aria-labelledby="case-credentials-title">
+                        <div class="case-text">
+                            <p class="case-meta">Amazon Web Services, verified</p>
+                            <h3 id="case-credentials-title">Six AWS certifications, from <em>networking</em> to machine learning.</h3>
+                            <p class="case-note">Issued by AWS across architecture, networking, machine learning and development. Open any certificate to view it.</p>
                         </div>
+                        <ul class="certs">
+                            <li><a href="aws_certs/aws_sa_professional.pdf" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="images/aws_sap.webp" alt="" width="84" height="84"><span>Solutions Architect <em>Professional</em></span></a></li>
+                            <li><a href="aws_certs/aws_ans_specialty.pdf" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="images/aws_ans.webp" alt="" width="84" height="84"><span>Advanced Networking <em>Specialty</em></span></a></li>
+                            <li><a href="aws_certs/aws_mle_associate.pdf" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="images/aws_mla.webp" alt="" width="84" height="84"><span>Machine Learning Engineer <em>Associate</em></span></a></li>
+                            <li><a href="aws_certs/aws_sa_associate.pdf" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="images/aws_saa.webp" alt="" width="84" height="84"><span>Solutions Architect <em>Associate</em></span></a></li>
+                            <li><a href="aws_certs/aws_dev_associate.pdf" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="images/aws_da.webp" alt="" width="84" height="84"><span>Developer <em>Associate</em></span></a></li>
+                            <li><a href="aws_certs/aws_cp.pdf" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="images/aws_cp.webp" alt="" width="84" height="84"><span>Cloud <em>Practitioner</em></span></a></li>
+                        </ul>
                     </article>
-
                 </div>
             </div>
         </section>
 
-        <!-- ——— Signal Band · Kinetic Stack Marquee ——— -->
-        <div class="signal-band" id="signal-band" aria-hidden="true">
-            <div class="sb-ticks sb-ticks-top"></div>
-            <div class="sb-tilt" id="sb-tilt">
-                <div class="sb-row sb-row-main">
-                    <div class="sb-track" data-sb-dir="1" data-sb-speed="0.7">
-                        <span class="sb-word">React</span>
-                        <svg class="sb-star" viewBox="0 0 24 24"><path d="M12 0C13.1 7.9 16.1 10.9 24 12C16.1 13.1 13.1 16.1 12 24C10.9 16.1 7.9 13.1 0 12C7.9 10.9 10.9 7.9 12 0Z"/></svg>
-                        <span class="sb-word sb-serif">Python</span>
-                        <svg class="sb-star" viewBox="0 0 24 24"><path d="M12 0C13.1 7.9 16.1 10.9 24 12C16.1 13.1 13.1 16.1 12 24C10.9 16.1 7.9 13.1 0 12C7.9 10.9 10.9 7.9 12 0Z"/></svg>
-                        <span class="sb-word">Terraform</span>
-                        <svg class="sb-star" viewBox="0 0 24 24"><path d="M12 0C13.1 7.9 16.1 10.9 24 12C16.1 13.1 13.1 16.1 12 24C10.9 16.1 7.9 13.1 0 12C7.9 10.9 10.9 7.9 12 0Z"/></svg>
-                        <span class="sb-word sb-serif">Aurora Serverless</span>
-                        <svg class="sb-star" viewBox="0 0 24 24"><path d="M12 0C13.1 7.9 16.1 10.9 24 12C16.1 13.1 13.1 16.1 12 24C10.9 16.1 7.9 13.1 0 12C7.9 10.9 10.9 7.9 12 0Z"/></svg>
-                        <span class="sb-word">Kinesis</span>
-                        <svg class="sb-star" viewBox="0 0 24 24"><path d="M12 0C13.1 7.9 16.1 10.9 24 12C16.1 13.1 13.1 16.1 12 24C10.9 16.1 7.9 13.1 0 12C7.9 10.9 10.9 7.9 12 0Z"/></svg>
-                        <span class="sb-word sb-serif">Lambda</span>
-                        <svg class="sb-star" viewBox="0 0 24 24"><path d="M12 0C13.1 7.9 16.1 10.9 24 12C16.1 13.1 13.1 16.1 12 24C10.9 16.1 7.9 13.1 0 12C7.9 10.9 10.9 7.9 12 0Z"/></svg>
-                        <span class="sb-word">AWS Cloud</span>
-                        <svg class="sb-star" viewBox="0 0 24 24"><path d="M12 0C13.1 7.9 16.1 10.9 24 12C16.1 13.1 13.1 16.1 12 24C10.9 16.1 7.9 13.1 0 12C7.9 10.9 10.9 7.9 12 0Z"/></svg>
-                        <span class="sb-word sb-serif">Agentic AI</span>
-                        <svg class="sb-star" viewBox="0 0 24 24"><path d="M12 0C13.1 7.9 16.1 10.9 24 12C16.1 13.1 13.1 16.1 12 24C10.9 16.1 7.9 13.1 0 12C7.9 10.9 10.9 7.9 12 0Z"/></svg>
-                        <span class="sb-word">LangGraph</span>
-                        <svg class="sb-star" viewBox="0 0 24 24"><path d="M12 0C13.1 7.9 16.1 10.9 24 12C16.1 13.1 13.1 16.1 12 24C10.9 16.1 7.9 13.1 0 12C7.9 10.9 10.9 7.9 12 0Z"/></svg>
-                        <span class="sb-word sb-serif">Distributed Systems</span>
-                        <svg class="sb-star" viewBox="0 0 24 24"><path d="M12 0C13.1 7.9 16.1 10.9 24 12C16.1 13.1 13.1 16.1 12 24C10.9 16.1 7.9 13.1 0 12C7.9 10.9 10.9 7.9 12 0Z"/></svg>
-                    </div>
-                </div>
-                <div class="sb-row sb-row-ghost">
-                    <div class="sb-track" data-sb-dir="-1" data-sb-speed="0.45">
-                        <span class="sb-ghost-word">Scale</span><span class="sb-slash">/</span>
-                        <span class="sb-ghost-word">Resilience</span><span class="sb-slash">/</span>
-                        <span class="sb-ghost-word">Throughput</span><span class="sb-slash">/</span>
-                        <span class="sb-ghost-word">Intelligence</span><span class="sb-slash">/</span>
-                        <span class="sb-ghost-word">Orchestration</span><span class="sb-slash">/</span>
-                        <span class="sb-ghost-word">Latency</span><span class="sb-slash">/</span>
-                        <span class="sb-ghost-word">Zero Downtime</span><span class="sb-slash">/</span>
-                    </div>
+        <!-- Interlude: the working set, set in one long line -->
+        <section class="stack night" aria-label="Tools I work with" data-tone="night">
+            <p class="stack-run"><span>React</span> <em>Python</em> <span>Terraform</span> <em>Aurora Serverless</em> <span>Kinesis</span> <em>Lambda</em> <span>AWS Cloud</span> <em>Agentic AI</em> <span>LangGraph</span> <em>Distributed Systems</em></p>
+            <ul class="stack-tools wrap">
+                <li><img loading="lazy" src="images/chatgpt.png" alt="ChatGPT" width="26" height="26"></li>
+                <li><img loading="lazy" src="images/claude-color.svg" alt="Claude" width="26" height="26"></li>
+                <li><img loading="lazy" src="images/gemini-color.svg" alt="Gemini" width="26" height="26"></li>
+                <li><img loading="lazy" src="images/cursor.webp" alt="Cursor" width="26" height="26"></li>
+                <li><img loading="lazy" src="aws_icons/Architecture-Service-Icons_01302026/Arch_Compute/48/Arch_Amazon-EC2_48.svg" alt="Amazon EC2" width="26" height="26"></li>
+                <li><img loading="lazy" src="aws_icons/Architecture-Service-Icons_01302026/Arch_Storage/48/Arch_Amazon-Simple-Storage-Service_48.svg" alt="Amazon S3" width="26" height="26"></li>
+                <li><img loading="lazy" src="aws_icons/Architecture-Service-Icons_01302026/Arch_Databases/48/Arch_Amazon-DynamoDB_48.svg" alt="DynamoDB" width="26" height="26"></li>
+                <li><img loading="lazy" src="aws_icons/Architecture-Service-Icons_01302026/Arch_Artificial-Intelligence/48/Arch_Amazon-Bedrock_48.svg" alt="Bedrock" width="26" height="26"></li>
+            </ul>
+        </section>
+
+        <!-- Track record: a roll of paper is drawn across the board -->
+        <section class="record" id="record" aria-labelledby="rec-title" data-tone="paper">
+            <div class="roll paper grid">
+                <div class="wrap record-in">
+                    <header class="record-head">
+                        <h2 class="title" id="rec-title">Built things. <em>People showed up.</em></h2>
+                        <p class="body">Long before the enterprise work, I was shipping products that found real users. Each building in the model is one of them, sized to the audience it reached.</p>
+                    </header>
+                    <figure class="city">
+                        <canvas aria-hidden="true"></canvas>
+                        <span class="city-tag" aria-hidden="true"><b></b><small></small></span>
+                        <figcaption>Building height shows audience size, on a log scale.</figcaption>
+                    </figure>
+                    <ol class="launches">
+                        <li><h3>Mobile game guide app</h3><p class="when">2014</p><p class="reach"><strong>30K</strong> gamers</p><p class="what">Walkthroughs, tools and community Q&amp;A for players.</p></li>
+                        <li><h3>Gaming social network</h3><p class="when">2014 — 2015</p><p class="reach"><strong>15K</strong> members</p><p class="what">A clan-based network for the RPG games I played, built in a ten-day PHP marathon in high school. It grew to 15,000 members, then collapsed on shared hosting. The lesson stuck: scale has to be designed in.</p></li>
+                        <li><h3>White-label hosting service</h3><p class="when">2015</p><p class="reach"><strong>~100</strong> sites</p><p class="what">Free hosting and provisioning for about a hundred sites, run before I knew the word multi-tenant.</p></li>
+                        <li><h3>University counseling system</h3><p class="when">2019</p><p class="reach"><strong>30K</strong> students</p><p class="what">An on-site management system that cut processing time by 70%.</p></li>
+                        <li><h3>Campus ticketing &amp; apps</h3><p class="when">2019 — 2021</p><p class="reach"><strong>10K+</strong> users</p><p class="what">The go-to builder for campus societies: ticketing and apps used by more than ten thousand students.</p></li>
+                        <li><h3>Movie recommendation site</h3><p class="when">2019 — 2020</p><p class="reach"><strong>15M</strong> organic hits</p><p class="what">A community-driven recommendation site that spread across 20+ colleges in India and reached 15 million organic hits through search and word of mouth.</p></li>
+                        <li><h3>COVID-19 tracker</h3><p class="when">2020</p><p class="reach"><strong>800K+</strong> users</p><p class="what">Live case counts, regional breakdowns and trusted public-health guidance, shipped during the pandemic.</p></li>
+                        <li><h3>CMS for Virginia Tech &amp; TIET</h3><p class="when">2020</p><p class="reach"><strong>2</strong> universities</p><p class="what">Content platforms for two universities, alongside leading web and mobile at the Google Developer Club.</p></li>
+                        <li><h3>College blogging community</h3><p class="when">2020</p><p class="reach"><strong>50K</strong> reads</p><p class="what">A co-built publishing community with 50K reads and 20K social reach.</p></li>
+                    </ol>
                 </div>
             </div>
-            <div class="sb-ticks sb-ticks-bottom"></div>
-            <div class="sb-seal">
-                <svg viewBox="0 0 120 120">
-                    <defs>
-                        <path id="sb-seal-orbit" d="M 60,60 m -45,0 a 45,45 0 1,1 90,0 a 45,45 0 1,1 -90,0"/>
-                    </defs>
-                    <circle class="sb-seal-ring" cx="60" cy="60" r="57"/>
-                    <circle class="sb-seal-ring sb-seal-ring-inner" cx="60" cy="60" r="34"/>
-                    <g class="sb-seal-spin">
-                        <text class="sb-seal-text"><textPath href="#sb-seal-orbit">BUILD · SHIP · SCALE · REPEAT · BUILD · SHIP · SCALE ·&#160;</textPath></text>
-                    </g>
-                    <path class="sb-seal-star" d="M60 44C61.5 54.5 65.5 58.5 76 60C65.5 61.5 61.5 65.5 60 76C58.5 65.5 54.5 61.5 44 60C54.5 58.5 58.5 54.5 60 44Z"/>
-                </svg>
+            <span class="roll-edge" aria-hidden="true"></span>
+        </section>
+
+        <!-- Interlude: the same nine buildings in elevation; the paper turns to night -->
+        <section class="dusk" aria-label="Nine launches" data-tone="paper" data-tone-end="night">
+            <div class="dusk-stage">
+                <div class="dusk-day paper">
+                    <p class="dusk-line wrap">Nine launches since 2014. <em>Most of them shipped before graduation.</em></p>
+                    <svg class="skyline" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g class="sky-day"><path id="sky-fill" d="M60 501V376H164V501ZM72 377V314H152V377ZM196 500V396l20 -9l16 11l22 -17l13 8l19 -5L308 400V500ZM338 501V454H430V501ZM452 501V376H574V501ZM467 377V314H559V377ZM604 501V392H704V501ZM616 392V345H692V392ZM736 501V314H886V501ZM754 315V190H868V315ZM768 191V128H854V191ZM918 501V360H1040V501ZM933 362V268H1025V362ZM944 268V221H1014V268ZM1066 501V407H1136V501ZM1150 501V407H1220V501ZM1262 501V360H1378V501ZM1276 362V298H1364V362Z"/></g><g id="sky-lines"><path d="M60 500V376H164V500M60 484h104M60 469h104M60 454h104M60 438h104M60 422h104M60 407h104M60 392h104M72 376V314H152V376M72 360h79M72 345h79M72 330h79M196 500V396l20 -9l16 11l22 -17l13 8l19 -5L308 400V500M196 484h112M196 469h112M196 454h112M196 438h112M196 422h112M196 407h112M338 500V454H430V500M338 484h92M338 469h92M452 500V376H574V500M452 484h122M452 469h122M452 454h122M452 438h122M452 422h122M452 407h122M452 392h122M467 376V314H559V376M467 360h93M467 345h93M467 330h93M604 500V392H704V500M604 484h100M604 469h100M604 454h100M604 438h100M604 422h100M604 407h100M616 392V345H692V392M616 376h76M616 360h76M736 500V314H886V500M736 484h150M736 469h150M736 454h150M736 438h150M736 422h150M736 407h150M736 392h150M736 376h150M736 360h150M736 345h150M736 330h150M754 314V190H868V314M754 298h114M754 283h114M754 268h114M754 252h114M754 236h114M754 221h114M754 206h114M768 190V128H854V190M768 174h87M768 159h87M768 144h87M918 500V360H1040V500M918 484h122M918 469h122M918 454h122M918 438h122M918 422h122M918 407h122M918 392h122M918 376h122M933 360V268H1025V360M933 345h93M933 330h93M933 314h93M933 298h93M933 283h93M944 268V221H1014V268M944 252h70M944 236h70M1066 500V407H1136V500M1066 484h70M1066 469h70M1066 454h70M1066 438h70M1066 422h70M1150 500V407H1220V500M1150 484h70M1150 469h70M1150 454h70M1150 438h70M1150 422h70M1262 500V360H1378V500M1262 484h116M1262 469h116M1262 454h116M1262 438h116M1262 422h116M1262 407h116M1262 392h116M1262 376h116M1276 360V298H1364V360M1276 345h88M1276 330h88M1276 314h88M314 500v-9h12v9M300 500v-13h13v13M326 500v-6h9v6M811 128V84"/><path class="heavy" d="M0 500H1440"/></g></svg>
+                </div>
+                <div class="dusk-night night" aria-hidden="true">
+                    <p class="dusk-line wrap">Nine launches since 2014. <em>Most of them shipped before graduation.</em></p>
+                    <svg class="skyline" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice"><use href="#sky-fill" class="sky-dark"/><use href="#sky-lines"/><path class="lit" d="M115 458h9v7h-9zM147 458h9v7h-9zM68 396h9v7h-9zM68 380h9v7h-9zM115 380h9v7h-9zM131 380h9v7h-9zM99 318h10v7h-10zM205 474h10v7h-10zM290 442h10v7h-10zM412 489h9v7h-9zM412 458h9v7h-9zM541 489h9v7h-9zM461 474h9v7h-9zM493 474h9v7h-9zM493 458h9v7h-9zM525 458h9v7h-9zM493 442h9v7h-9zM557 427h9v7h-9zM509 412h9v7h-9zM509 380h9v7h-9zM525 350h9v7h-9zM541 318h9v7h-9zM674 380h9v7h-9zM674 365h9v7h-9zM625 350h9v7h-9zM641 350h9v7h-9zM745 442h10v7h-10zM780 442h10v7h-10zM832 442h10v7h-10zM745 412h10v7h-10zM850 365h10v7h-10zM867 365h10v7h-10zM832 334h10v7h-10zM850 318h10v7h-10zM763 303h10v7h-10zM849 288h10v7h-10zM763 272h10v7h-10zM815 256h10v7h-10zM797 226h10v7h-10zM927 442h9v7h-9zM1023 442h9v7h-9zM927 427h9v7h-9zM1007 412h9v7h-9zM1007 380h9v7h-9zM975 365h9v7h-9zM991 350h9v7h-9zM958 303h9v7h-9zM991 303h9v7h-9zM958 288h9v7h-9zM952 256h8v7h-8zM1104 458h8v7h-8zM1119 458h8v7h-8zM1119 427h8v7h-8zM1074 412h8v7h-8zM1158 442h8v7h-8zM1342 489h10v7h-10zM1271 458h10v7h-10zM1316 303h9v7h-9z"/><path class="lit" d="M68 442h9v7h-9zM84 412h9v7h-9zM100 396h9v7h-9zM99 365h10v7h-10zM239 489h10v7h-10zM239 458h10v7h-10zM256 458h10v7h-10zM290 458h10v7h-10zM205 412h10v7h-10zM363 489h9v7h-9zM396 474h9v7h-9zM525 412h9v7h-9zM557 412h9v7h-9zM493 396h9v7h-9zM541 396h9v7h-9zM493 380h9v7h-9zM557 380h9v7h-9zM492 365h9v7h-9zM525 334h9v7h-9zM541 334h9v7h-9zM492 318h9v7h-9zM685 474h10v7h-10zM613 396h10v7h-10zM797 458h10v7h-10zM762 412h10v7h-10zM780 380h10v7h-10zM745 365h10v7h-10zM797 365h10v7h-10zM832 365h10v7h-10zM832 350h10v7h-10zM762 318h10v7h-10zM780 318h10v7h-10zM797 318h10v7h-10zM815 288h10v7h-10zM832 210h10v7h-10zM776 179h9v7h-9zM807 132h9v7h-9zM822 132h9v7h-9zM975 474h9v7h-9zM991 458h9v7h-9zM1023 458h9v7h-9zM975 442h9v7h-9zM943 427h9v7h-9zM943 380h9v7h-9zM943 365h9v7h-9zM1007 365h9v7h-9zM1007 334h9v7h-9zM974 288h9v7h-9zM974 272h9v7h-9zM997 241h8v7h-8zM1188 474h8v7h-8zM1203 412h8v7h-8zM1289 489h10v7h-10zM1289 474h10v7h-10zM1306 458h10v7h-10zM1359 458h10v7h-10zM1342 427h10v7h-10zM1359 427h10v7h-10zM1271 396h10v7h-10zM1342 396h10v7h-10zM1289 380h10v7h-10zM1324 365h10v7h-10zM1316 334h9v7h-9z"/><path class="lit" d="M84 474h9v7h-9zM147 412h9v7h-9zM256 489h10v7h-10zM290 489h10v7h-10zM256 474h10v7h-10zM347 474h9v7h-9zM477 489h9v7h-9zM525 442h9v7h-9zM541 365h9v7h-9zM492 334h9v7h-9zM475 318h9v7h-9zM613 458h10v7h-10zM625 365h9v7h-9zM658 350h9v7h-9zM780 427h10v7h-10zM762 365h10v7h-10zM867 350h10v7h-10zM797 303h10v7h-10zM797 288h10v7h-10zM780 241h10v7h-10zM780 226h10v7h-10zM815 226h10v7h-10zM763 210h10v7h-10zM776 164h9v7h-9zM791 164h9v7h-9zM991 489h9v7h-9zM1007 489h9v7h-9zM1023 489h9v7h-9zM927 458h9v7h-9zM991 427h9v7h-9zM959 396h9v7h-9zM1023 396h9v7h-9zM1023 380h9v7h-9zM958 350h9v7h-9zM974 303h9v7h-9zM982 241h8v7h-8zM982 226h8v7h-8zM1158 474h8v7h-8zM1324 489h10v7h-10zM1289 458h10v7h-10zM1289 442h10v7h-10zM1359 365h10v7h-10zM1316 318h9v7h-9zM1347 318h9v7h-9z"/><path class="lit" d="M147 474h9v7h-9zM131 396h9v7h-9zM133 365h10v7h-10zM99 334h10v7h-10zM116 334h10v7h-10zM116 318h10v7h-10zM273 474h10v7h-10zM222 458h10v7h-10zM239 442h10v7h-10zM256 427h10v7h-10zM256 412h10v7h-10zM396 489h9v7h-9zM493 427h9v7h-9zM477 396h9v7h-9zM475 365h9v7h-9zM613 474h10v7h-10zM649 474h10v7h-10zM667 442h10v7h-10zM832 489h10v7h-10zM867 474h10v7h-10zM745 427h10v7h-10zM762 427h10v7h-10zM797 427h10v7h-10zM832 427h10v7h-10zM832 412h10v7h-10zM745 350h10v7h-10zM780 303h10v7h-10zM780 288h10v7h-10zM763 194h10v7h-10zM791 179h9v7h-9zM959 489h9v7h-9zM1007 458h9v7h-9zM959 427h9v7h-9zM975 427h9v7h-9zM941 350h9v7h-9zM967 256h8v7h-8zM1089 489h8v7h-8zM1074 474h8v7h-8zM1074 458h8v7h-8zM1203 489h8v7h-8zM1173 412h8v7h-8zM1306 489h10v7h-10zM1342 474h10v7h-10zM1271 427h10v7h-10zM1347 334h9v7h-9zM1300 318h9v7h-9zM1331 318h9v7h-9zM1347 303h9v7h-9z"/><path class="lit" d="M68 489h9v7h-9zM115 489h9v7h-9zM131 489h9v7h-9zM147 489h9v7h-9zM100 474h9v7h-9zM115 442h9v7h-9zM115 427h9v7h-9zM115 412h9v7h-9zM99 350h10v7h-10zM116 350h10v7h-10zM81 318h10v7h-10zM273 489h10v7h-10zM222 474h10v7h-10zM290 474h10v7h-10zM205 458h10v7h-10zM205 427h10v7h-10zM363 474h9v7h-9zM477 474h9v7h-9zM477 442h9v7h-9zM525 427h9v7h-9zM541 427h9v7h-9zM477 412h9v7h-9zM461 380h9v7h-9zM525 365h9v7h-9zM541 350h9v7h-9zM508 334h9v7h-9zM631 427h10v7h-10zM762 489h10v7h-10zM762 474h10v7h-10zM815 474h10v7h-10zM867 458h10v7h-10zM815 442h10v7h-10zM867 442h10v7h-10zM815 412h10v7h-10zM867 412h10v7h-10zM832 396h10v7h-10zM745 334h10v7h-10zM850 334h10v7h-10zM815 303h10v7h-10zM849 272h10v7h-10zM763 256h10v7h-10zM849 194h10v7h-10zM837 148h9v7h-9zM975 489h9v7h-9zM1007 442h9v7h-9zM927 396h9v7h-9zM927 365h9v7h-9zM941 334h9v7h-9zM1007 303h9v7h-9zM1089 427h8v7h-8zM1104 427h8v7h-8zM1188 489h8v7h-8zM1203 474h8v7h-8zM1173 458h8v7h-8zM1342 458h10v7h-10zM1306 427h10v7h-10zM1306 412h10v7h-10zM1324 380h10v7h-10zM1271 365h10v7h-10zM1289 365h10v7h-10zM1284 318h9v7h-9z"/><path class="lit" d="M84 427h9v7h-9zM100 427h9v7h-9zM100 380h9v7h-9zM133 350h10v7h-10zM205 442h10v7h-10zM239 427h10v7h-10zM525 489h9v7h-9zM477 458h9v7h-9zM509 442h9v7h-9zM461 427h9v7h-9zM461 412h9v7h-9zM509 396h9v7h-9zM525 396h9v7h-9zM475 334h9v7h-9zM631 474h10v7h-10zM613 442h10v7h-10zM649 442h10v7h-10zM685 442h10v7h-10zM631 412h10v7h-10zM667 412h10v7h-10zM641 380h9v7h-9zM780 474h10v7h-10zM780 412h10v7h-10zM797 412h10v7h-10zM815 396h10v7h-10zM850 380h10v7h-10zM797 350h10v7h-10zM780 334h10v7h-10zM867 318h10v7h-10zM832 303h10v7h-10zM763 226h10v7h-10zM815 210h10v7h-10zM943 474h9v7h-9zM1023 474h9v7h-9zM959 458h9v7h-9zM927 412h9v7h-9zM991 380h9v7h-9zM974 350h9v7h-9zM991 334h9v7h-9zM941 318h9v7h-9zM991 318h9v7h-9zM941 303h9v7h-9zM941 288h9v7h-9zM958 272h9v7h-9zM991 272h9v7h-9zM952 226h8v7h-8zM1074 489h8v7h-8zM1104 412h8v7h-8zM1158 489h8v7h-8zM1173 489h8v7h-8zM1203 458h8v7h-8zM1359 489h10v7h-10zM1271 474h10v7h-10zM1342 380h10v7h-10zM1347 350h9v7h-9zM1331 334h9v7h-9z"/></svg>
+                </div>
+            </div>
+        </section>
+
+        <!-- Story -->
+        <section class="story night" id="about" aria-labelledby="story-title" data-tone="night">
+            <div class="wrap story-grid">
+                <header class="story-head">
+                    <h2 class="title title-xl" id="story-title">Origin <em>story</em>.</h2>
+                    <p class="lede">Scalability limits everything.</p>
+                    <p class="year" aria-hidden="true"><span class="year-reel"><span>2010</span><span>2014</span><span>2018</span><span>2022</span><span>Now</span></span></p>
+                </header>
+                <ol class="eras">
+                    <li><p class="when">2010</p><h3>A Small Town, a Slow Modem</h3><p>Growing up in Dhanbad — a 25 Mbps modem and an audacious dream. Fuelled by the desire to communicate across the globe, I coded my first social network from scratch.</p></li>
+                    <li><p class="when">2014 — 2015</p><h3>The RPG Gaming Era</h3><p>After a 10-day PHP coding marathon, I launched my clan based gaming social network that hit 15,000 members. The site collapsed under its own weight on shared hosting. That failure taught me a lesson I've used every day since: <strong>scalability limits everything</strong>.</p></li>
+                    <li><p class="when">2018 — 2020</p><h3>Student. Builder. Lead.</h3><p>Built a movie recommendation site to 15M organic hits. Shipped a counseling system used by 30K university students. Built CMSes for Virginia Tech and TIET. Ran web &amp; mobile for the Google Developer Club. Became the campus's go-to engineer for anything that had to scale.</p></li>
+                    <li><p class="when">2022 — 2024</p><h3>Enterprise — JPMorgan Chase</h3><p>Re-architected legacy data platform into a cloud-native platform on Aurora Serverless, Kinesis, Firehose, S3, Lambda, SNS and others. Routed <strong>10M+ daily requests</strong>. Built some of the earliest enterprise-grade LLM monitoring agents with self-healing capabilities. Contributed to <strong>$1M+ in annual savings</strong>.</p></li>
+                    <li><p class="when">2025 — Now</p><h3>Founder — Evergrow</h3><p>Building the AI Content OS — a multi-agent system with adversarial personas producing rigorously-researched, authoritative content for the age of generative search. Platforms that don't just scale — they actively drive revenue.</p></li>
+                    <li class="eras-rail" aria-hidden="true"><i></i></li>
+                </ol>
+            </div>
+        </section>
+
+        <!-- Human: the rail runs out into hills -->
+        <section class="human" id="human" aria-labelledby="human-title" data-tone="paper">
+            <div class="hills" aria-hidden="true"><svg class="hill hill-1" viewBox="0 0 1440 480" preserveAspectRatio="none"><path class="f" d="M0 198C103 198 103 222 206 222C309 222 309 169 411 169C514 169 514 213 617 213C720 213 720 228 823 228C926 228 926 168 1029 168C1131 168 1131 75 1234 75C1337 75 1337 96 1440 96V481H0Z"/><path class="c" d="M0 198C103 198 103 222 206 222C309 222 309 169 411 169C514 169 514 213 617 213C720 213 720 228 823 228C926 228 926 168 1029 168C1131 168 1131 75 1234 75C1337 75 1337 96 1440 96" transform="translate(0 16)"/><path class="c" d="M0 198C103 198 103 222 206 222C309 222 309 169 411 169C514 169 514 213 617 213C720 213 720 228 823 228C926 228 926 168 1029 168C1131 168 1131 75 1234 75C1337 75 1337 96 1440 96" transform="translate(0 36)"/><path class="c" d="M0 198C103 198 103 222 206 222C309 222 309 169 411 169C514 169 514 213 617 213C720 213 720 228 823 228C926 228 926 168 1029 168C1131 168 1131 75 1234 75C1337 75 1337 96 1440 96" transform="translate(0 60)"/><path class="c" d="M0 198C103 198 103 222 206 222C309 222 309 169 411 169C514 169 514 213 617 213C720 213 720 228 823 228C926 228 926 168 1029 168C1131 168 1131 75 1234 75C1337 75 1337 96 1440 96" transform="translate(0 88)"/></svg><svg class="hill hill-2" viewBox="0 0 1440 480" preserveAspectRatio="none"><path class="f" d="M0 227C103 227 103 239 206 239C309 239 309 273 411 273C514 273 514 169 617 169C720 169 720 292 823 292C926 292 926 221 1029 221C1131 221 1131 164 1234 164C1337 164 1337 281 1440 281V481H0Z"/><path class="c" d="M0 227C103 227 103 239 206 239C309 239 309 273 411 273C514 273 514 169 617 169C720 169 720 292 823 292C926 292 926 221 1029 221C1131 221 1131 164 1234 164C1337 164 1337 281 1440 281" transform="translate(0 16)"/><path class="c" d="M0 227C103 227 103 239 206 239C309 239 309 273 411 273C514 273 514 169 617 169C720 169 720 292 823 292C926 292 926 221 1029 221C1131 221 1131 164 1234 164C1337 164 1337 281 1440 281" transform="translate(0 36)"/><path class="c" d="M0 227C103 227 103 239 206 239C309 239 309 273 411 273C514 273 514 169 617 169C720 169 720 292 823 292C926 292 926 221 1029 221C1131 221 1131 164 1234 164C1337 164 1337 281 1440 281" transform="translate(0 60)"/><path class="c" d="M0 227C103 227 103 239 206 239C309 239 309 273 411 273C514 273 514 169 617 169C720 169 720 292 823 292C926 292 926 221 1029 221C1131 221 1131 164 1234 164C1337 164 1337 281 1440 281" transform="translate(0 88)"/></svg><svg class="hill hill-3" viewBox="0 0 1440 480" preserveAspectRatio="none"><path class="f" d="M0 325C103 325 103 265 206 265C309 265 309 272 411 272C514 272 514 289 617 289C720 289 720 319 823 319C926 319 926 254 1029 254C1131 254 1131 252 1234 252C1337 252 1337 286 1440 286V481H0Z"/><path class="c" d="M0 325C103 325 103 265 206 265C309 265 309 272 411 272C514 272 514 289 617 289C720 289 720 319 823 319C926 319 926 254 1029 254C1131 254 1131 252 1234 252C1337 252 1337 286 1440 286" transform="translate(0 16)"/><path class="c" d="M0 325C103 325 103 265 206 265C309 265 309 272 411 272C514 272 514 289 617 289C720 289 720 319 823 319C926 319 926 254 1029 254C1131 254 1131 252 1234 252C1337 252 1337 286 1440 286" transform="translate(0 36)"/><path class="c" d="M0 325C103 325 103 265 206 265C309 265 309 272 411 272C514 272 514 289 617 289C720 289 720 319 823 319C926 319 926 254 1029 254C1131 254 1131 252 1234 252C1337 252 1337 286 1440 286" transform="translate(0 60)"/><path class="c" d="M0 325C103 325 103 265 206 265C309 265 309 272 411 272C514 272 514 289 617 289C720 289 720 319 823 319C926 319 926 254 1029 254C1131 254 1131 252 1234 252C1337 252 1337 286 1440 286" transform="translate(0 88)"/></svg></div>
+            <div class="human-in paper">
+                <div class="wrap human-grid">
+                    <div class="human-copy">
+                        <h2 class="title title-xl" id="human-title">Beyond the <em>architecture</em>.</h2>
+                        <p class="lede">Building scalable systems requires intense focus — but the best ideas often happen away from the screen.</p>
+                        <p class="body">When I'm not architecting AI ecosystems or optimizing cloud infrastructure, I'm usually resetting my competitive drive on the <em>badminton court</em> or diving into a good <em>fiction novel</em>. I prefer "chill" travel — finding quiet hill stations or beaches over high-intensity trekking — and I am perpetually on the hunt for the perfect cup of <em>Adrak Chai</em>.</p>
+                    </div>
+                    <figure class="photo photo-a"><div><img loading="lazy" decoding="async" src="images/me_at_country_side.webp" srcset="images/me_at_country_side-560.webp 560w, images/me_at_country_side.webp 896w" sizes="(min-width: 900px) 40vw, 90vw" alt="Soumya in a carved wooden chair in the countryside" width="896" height="1200"></div><figcaption>Hills · Off-grid</figcaption></figure>
+                    <figure class="photo photo-b"><div><img loading="lazy" decoding="async" src="images/me_at_beach.webp" srcset="images/me_at_beach-560.webp 560w, images/me_at_beach.webp 891w" sizes="(min-width: 900px) 26vw, 55vw" alt="Soumya at the beach" width="891" height="1286"></div><figcaption>On shore · Goa</figcaption></figure>
+                    <figure class="photo photo-c"><div><img loading="lazy" decoding="async" src="images/me_at_resort.webp" srcset="images/me_at_resort-560.webp 560w, images/me_at_resort.webp 896w" sizes="(min-width: 900px) 22vw, 42vw" alt="Soumya at a resort" width="896" height="1200"></div><figcaption>Chill mode</figcaption></figure>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Contact: the paper closes to a lit doorway -->
+    <footer class="contact night" id="contact" data-tone="paper" data-tone-end="night">
+        <div class="shut">
+            <div class="shut-stage">
+                <div class="shut-spill" aria-hidden="true"></div>
+                <a class="shut-door" href="https://cal.com/evergrow/soumya" data-book aria-label="Let's collab: book a call"><span>Let's collab <span aria-hidden="true">↗</span></span></a>
+                <div class="shut-copy wrap">
+                    <h2 class="title title-xxl">Let's <em>innovate</em>.</h2>
+                    <p class="lede">I specialize in bridging the gap between state-of-the-art AI research and enterprise-scale production. Let's discuss your next breakthrough.</p>
+                    <a class="btn btn-solid" href="https://cal.com/evergrow/soumya" data-book>Book a call <span aria-hidden="true">↗</span></a>
+                </div>
+                <div class="shut-paper paper" aria-hidden="true"></div>
             </div>
         </div>
-
-        <!-- ——— Track record ——— -->
-        <section class="record theme-light" id="record" aria-labelledby="rec-title">
-            <div class="rec-inner">
-                <header class="rec-head">
-                    <div class="philosophy-label light">
-                        <span class="num">04</span>
-                        <span class="sep"></span>
-                        <span>Track record</span>
-                    </div>
-                    <h2 class="section-title rec-title" id="rec-title">Built things. <em>People showed up.</em></h2>
-                    <p class="rec-lede">Long before the enterprise work, I was shipping products that found real users. Each building in the model is one of them, sized to the audience it reached.</p>
-                </header>
-
-                <div class="rec-body">
-                    <div class="rec-stage-col">
-                        <div class="rec-stage">
-                            <canvas class="rec-canvas" aria-hidden="true"></canvas>
-                            <div class="rec-tag" aria-hidden="true">
-                                <span class="rt-lead"></span>
-                                <span class="rt-txt"><b class="rt-num"></b><small class="rt-unit"></small></span>
-                            </div>
-                            <p class="rec-legend"><span class="rl-bar" aria-hidden="true"></span>Building height shows audience size, on a log scale.</p>
-                        </div>
-                    </div>
-
-                    <ol class="rec-list">
-                        <li class="rec-item" data-b="0">
-                            <span class="ri-year">2014</span>
-                            <h3 class="rec-name">Mobile game guide app</h3>
-                            <p class="ri-metric"><strong>30K</strong> gamers</p>
-                            <p class="ri-desc">Walkthroughs, tools and community Q&amp;A for players.</p>
-                        </li>
-                        <li class="rec-item" data-b="1">
-                            <span class="ri-year">2014 — 2015</span>
-                            <h3 class="rec-name">Gaming social network</h3>
-                            <p class="ri-metric"><strong>15K</strong> members</p>
-                            <p class="ri-desc">A clan-based network for the RPG games I played, built in a ten-day PHP marathon in high school. It grew to 15,000 members, then collapsed on shared hosting. The lesson stuck: scale has to be designed in.</p>
-                        </li>
-                        <li class="rec-item" data-b="2">
-                            <span class="ri-year">2015</span>
-                            <h3 class="rec-name">White-label hosting service</h3>
-                            <p class="ri-metric"><strong>~100</strong> sites</p>
-                            <p class="ri-desc">Free hosting and provisioning for about a hundred sites, run before I knew the word multi-tenant.</p>
-                        </li>
-                        <li class="rec-item" data-b="3">
-                            <span class="ri-year">2019</span>
-                            <h3 class="rec-name">University counseling system</h3>
-                            <p class="ri-metric"><strong>30K</strong> students</p>
-                            <p class="ri-desc">An on-site management system that cut processing time by 70%.</p>
-                        </li>
-                        <li class="rec-item" data-b="4">
-                            <span class="ri-year">2019 — 2021</span>
-                            <h3 class="rec-name">Campus ticketing &amp; apps</h3>
-                            <p class="ri-metric"><strong>10K+</strong> users</p>
-                            <p class="ri-desc">The go-to builder for campus societies: ticketing and apps used by more than ten thousand students.</p>
-                        </li>
-                        <li class="rec-item" data-b="5">
-                            <span class="ri-year">2019 — 2020</span>
-                            <h3 class="rec-name">Movie recommendation site</h3>
-                            <p class="ri-metric"><strong>15M</strong> organic hits</p>
-                            <p class="ri-desc">A community-driven recommendation site that spread across 20+ colleges in India and reached 15 million organic hits through search and word of mouth.</p>
-                        </li>
-                        <li class="rec-item" data-b="6">
-                            <span class="ri-year">2020</span>
-                            <h3 class="rec-name">COVID-19 tracker</h3>
-                            <p class="ri-metric"><strong>800K+</strong> users</p>
-                            <p class="ri-desc">Live case counts, regional breakdowns and trusted public-health guidance, shipped during the pandemic.</p>
-                        </li>
-                        <li class="rec-item" data-b="7">
-                            <span class="ri-year">2020</span>
-                            <h3 class="rec-name">CMS for Virginia Tech &amp; TIET</h3>
-                            <p class="ri-metric"><strong>2</strong> universities</p>
-                            <p class="ri-desc">Content platforms for two universities, alongside leading web and mobile at the Google Developer Club.</p>
-                        </li>
-                        <li class="rec-item" data-b="8">
-                            <span class="ri-year">2020</span>
-                            <h3 class="rec-name">College blogging community</h3>
-                            <p class="ri-metric"><strong>50K</strong> reads</p>
-                            <p class="ri-desc">A co-built publishing community with 50K reads and 20K social reach.</p>
-                        </li>
-                    </ol>
-                </div>
-
-                <p class="rec-foot">Nine launches since 2014. Most of them shipped before graduation.</p>
+        <div class="wrap block">
+            <p class="sign" role="img" aria-label="Signed, Soumya Swaraj"><span aria-hidden="true">Soumya Swaraj</span></p>
+            <div class="block-grid">
+                <div><h3>Location</h3><p>Bengaluru, India<br>Operating Globally</p><p class="coords">12.97°N / 77.59°E</p></div>
+                <div><h3>Connect</h3><a href="https://www.linkedin.com/in/isoumyaswaraj" target="_blank" rel="noopener">LinkedIn ↗</a><a href="https://www.instagram.com/isoumyaswaraj" target="_blank" rel="noopener">Instagram ↗</a></div>
+                <div><h3>Ventures</h3><a href="https://withevergrow.com" target="_blank" rel="noopener"><img loading="lazy" src="images/evergrow-48.webp" alt="" width="18" height="18">Evergrow ↗</a></div>
             </div>
-        </section>
-
-        <!-- ——— Origin Story · The Chronicle ——— -->
-        <section class="origin-story chronicle textured-section" id="about">
-            <div class="story-head">
-                <div class="philosophy-label">
-                    <span class="num">05</span>
-                    <span class="sep"></span>
-                    <span>The Backstory</span>
-                </div>
-                <h2 class="section-title">Origin <em class="text-chroma" style="display:inline-block; padding:0; background-size:200% 100%;">story</em>.</h2>
-                <div class="story-quote">
-                    <svg viewBox="0 0 40 30" width="28" height="22" fill="none" aria-hidden="true">
-                        <path class="sq-draw" d="M8 22 Q 2 22 2 16 Q 2 8 12 6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
-                        <path class="sq-draw" d="M28 22 Q 22 22 22 16 Q 22 8 32 6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
-                    </svg>
-                    <p>Scalability limits everything.</p>
-                </div>
-            </div>
-
-            <div class="chron" id="chron">
-                <div class="chron-rail" aria-hidden="true">
-                    <div class="chron-rail-fill" id="chron-rail-fill"></div>
-                    <div class="chron-runner" id="chron-runner"><span class="chron-runner-core"></span></div>
-                </div>
-
-                <article class="chron-era" data-side="left">
-                    <div class="chron-ghost" aria-hidden="true">2010</div>
-                    <div class="chron-node" aria-hidden="true"></div>
-                    <div class="chron-card">
-                        <div class="chron-meta"><span>SEC 01</span><span class="chron-meta-tag">Origin</span></div>
-                        <div class="chron-year">2010</div>
-                        <svg class="chron-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M24 14 L24 30 M18 40 L24 30 L30 40"/>
-                            <circle cx="24" cy="11" r="3"/>
-                            <path d="M15 15 C 12 18, 12 24, 15 27"/>
-                            <path d="M33 15 C 36 18, 36 24, 33 27"/>
-                            <path d="M10 11 C 5 16, 5 26, 10 31"/>
-                            <path d="M38 11 C 43 16, 43 26, 38 31"/>
-                        </svg>
-                        <h3 class="chron-title">A Small Town, a Slow Modem</h3>
-                        <p class="chron-body">Growing up in Dhanbad — a 25 Mbps modem and an audacious dream. Fuelled by the desire to communicate across the globe, I coded my first social network from scratch.</p>
-                    </div>
-                </article>
-
-                <article class="chron-era" data-side="right">
-                    <div class="chron-ghost" aria-hidden="true">2014</div>
-                    <div class="chron-node" aria-hidden="true"></div>
-                    <div class="chron-card">
-                        <div class="chron-meta"><span>SEC 02</span><span class="chron-meta-tag">Init</span></div>
-                        <div class="chron-year">2014 — 2015</div>
-                        <svg class="chron-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M14 16 H34 C40 16 44 21 44 27 C44 32 40 36 35 36 C31 36 29 33 27 31 H21 C19 33 17 36 13 36 C8 36 4 32 4 27 C4 21 8 16 14 16 Z"/>
-                            <path d="M14 23 V29 M11 26 H17"/>
-                            <circle cx="33" cy="24" r="1" class="chron-icon-fill"/>
-                            <circle cx="37" cy="28" r="1" class="chron-icon-fill"/>
-                        </svg>
-                        <h3 class="chron-title">The RPG Gaming Era</h3>
-                        <p class="chron-body">After a 10-day PHP coding marathon, I launched my clan based gaming social network that hit 15,000 members. The site collapsed under its own weight on shared hosting. That failure taught me a lesson I've used every day since: <strong>scalability limits everything</strong>.</p>
-                    </div>
-                </article>
-
-                <article class="chron-era" data-side="left">
-                    <div class="chron-ghost" aria-hidden="true">2018</div>
-                    <div class="chron-node" aria-hidden="true"></div>
-                    <div class="chron-card">
-                        <div class="chron-meta"><span>SEC 03</span><span class="chron-meta-tag">Scale</span></div>
-                        <div class="chron-year">2018 — 2020</div>
-                        <svg class="chron-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M6 40 H42"/>
-                            <path d="M6 34 L16 26 L24 30 L40 12"/>
-                            <path d="M33 12 H40 V19"/>
-                            <path d="M6 40 V36 M15 40 V36 M24 40 V36 M33 40 V36 M42 40 V36"/>
-                        </svg>
-                        <h3 class="chron-title">Student. Builder. Lead.</h3>
-                        <p class="chron-body">Built a movie recommendation site to 15M organic hits. Shipped a counseling system used by 30K university students. Built CMSes for Virginia Tech and TIET. Ran web &amp; mobile for the Google Developer Club. Became the campus's go-to engineer for anything that had to scale.</p>
-                    </div>
-                </article>
-
-                <article class="chron-era" data-side="right">
-                    <div class="chron-ghost" aria-hidden="true">2022</div>
-                    <div class="chron-node" aria-hidden="true"></div>
-                    <div class="chron-card">
-                        <div class="chron-meta"><span>SEC 04</span><span class="chron-meta-tag">Enterprise</span></div>
-                        <div class="chron-year">2022 — 2024</div>
-                        <svg class="chron-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M6 42 H42"/>
-                            <path d="M9 42 V20 M17 42 V20 M31 42 V20 M39 42 V20"/>
-                            <path d="M5 20 H43 L24 8 Z"/>
-                            <circle cx="24" cy="15" r="1.5" class="chron-icon-fill"/>
-                        </svg>
-                        <h3 class="chron-title">Enterprise — JPMorgan Chase</h3>
-                        <p class="chron-body">Re-architected legacy data platform into a cloud-native platform on Aurora Serverless, Kinesis, Firehose, S3, Lambda, SNS and others. Routed <strong>10M+ daily requests</strong>. Built some of the earliest enterprise-grade LLM monitoring agents with self-healing capabilities. Contributed to <strong>$1M+ in annual savings</strong>.</p>
-                    </div>
-                </article>
-
-                <article class="chron-era chron-now" data-side="center">
-                    <div class="chron-ghost" aria-hidden="true">NOW</div>
-                    <div class="chron-node chron-node-live" aria-hidden="true"></div>
-                    <div class="chron-card">
-                        <div class="chron-meta"><span>SEC 05</span><span class="chron-meta-tag chron-meta-live"><span class="chron-live-dot"></span>Future</span></div>
-                        <div class="chron-year">2025 — Now</div>
-                        <svg class="chron-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <circle cx="24" cy="24" r="4"/>
-                            <ellipse cx="24" cy="24" rx="18" ry="8"/>
-                            <ellipse cx="24" cy="24" rx="18" ry="8" transform="rotate(60 24 24)"/>
-                            <ellipse cx="24" cy="24" rx="18" ry="8" transform="rotate(-60 24 24)"/>
-                            <circle cx="42" cy="24" r="1.6" class="chron-icon-fill"/>
-                            <circle cx="13" cy="9" r="1.6" class="chron-icon-fill"/>
-                            <circle cx="13" cy="39" r="1.6" class="chron-icon-fill"/>
-                        </svg>
-                        <h3 class="chron-title">Founder — Evergrow</h3>
-                        <p class="chron-body">Building the AI Content OS — a multi-agent system with adversarial personas producing rigorously-researched, authoritative content for the age of generative search. Platforms that don't just scale — they actively drive revenue.</p>
-                    </div>
-                </article>
-            </div>
-        </section>
-
-        <!-- ——— Human Element ——— -->
-        <section class="human solid-block theme-light" id="human">
-            <div class="topo-contours" aria-hidden="true">
-                <svg viewBox="0 0 600 480" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M300 240 m -40 0 a 40 34 0 1 0 80 0 a 40 34 0 1 0 -80 0"/>
-                    <path d="M300 240 m -78 6 a 78 66 8 1 0 156 -12 a 78 66 8 1 0 -156 12"/>
-                    <path d="M300 240 m -118 14 a 118 100 12 1 0 236 -28 a 118 100 12 1 0 -236 28"/>
-                    <path d="M300 240 m -160 26 a 160 138 16 1 0 320 -52 a 160 138 16 1 0 -320 52"/>
-                    <path d="M300 240 m -204 40 a 204 178 18 1 0 408 -80 a 204 178 18 1 0 -408 80"/>
-                    <path d="M300 240 m -250 56 a 250 220 20 1 0 500 -112 a 250 220 20 1 0 -500 112"/>
-                    <path d="M300 240 m -298 74 a 298 264 22 1 0 596 -148 a 298 264 22 1 0 -596 148"/>
-                </svg>
-            </div>
-            <div class="human-inner">
-                <div class="human-copy">
-                    <div class="philosophy-label warm">
-                        <span class="num">06</span>
-                        <span class="sep"></span>
-                        <span>The Human Element</span>
-                    </div>
-                    <h2 class="section-title warm">Beyond the<br><em>architecture</em>.</h2>
-                    <p class="human-lede">
-                        Building scalable systems requires intense focus — but the best ideas often happen away from the screen.
-                    </p>
-                    <p class="human-body">
-                        When I'm not architecting AI ecosystems or optimizing cloud infrastructure, I'm usually resetting my competitive drive on the <em>badminton court</em> or diving into a good <em>fiction novel</em>. I prefer "chill" travel — finding quiet hill stations or beaches over high-intensity trekking — and I am perpetually on the hunt for the perfect cup of <em>Adrak Chai</em>.
-                    </p>
-
-                    <div class="human-chips">
-                        <span class="chip"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1"/><path d="M12 3v18M3 12h18M5 6l14 12M19 6L5 18" stroke="currentColor" stroke-width="0.5" opacity="0.5"/></svg> Badminton</span>
-                        <span class="chip"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 4h10a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4V4z" stroke="currentColor" stroke-width="1"/><path d="M8 8h6M8 12h6M8 16h4" stroke="currentColor" stroke-width="0.8"/></svg> Fiction</span>
-                        <span class="chip"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 12c2-4 6-6 9-6s7 2 9 6c-2 4-6 6-9 6s-7-2-9-6z" stroke="currentColor" stroke-width="1"/><circle cx="12" cy="12" r="2" stroke="currentColor" stroke-width="1"/></svg> Chill Travel</span>
-                        <span class="chip"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V9zM16 11h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg> Adrak Chai</span>
-                    </div>
-                </div>
-
-
-                <div class="human-gallery">
-                    <figure class="hg-img hg-a">
-                        <img loading="lazy" decoding="async" src="images/me_at_beach.webp" alt="Soumya at the beach">
-                        <figcaption>On shore · Goa</figcaption>
-                    </figure>
-                    <figure class="hg-img hg-b">
-                        <img loading="lazy" decoding="async" src="images/me_at_country_side.webp" alt="Countryside">
-                        <figcaption>Hills · Off-grid</figcaption>
-                    </figure>
-                    <figure class="hg-img hg-c">
-                        <img loading="lazy" decoding="async" src="images/me_at_resort.webp" alt="Resort">
-                        <figcaption>Chill mode</figcaption>
-                    </figure>
-                </div>
-            </div>
-        </section>
-
-    </div> <!-- /smooth-content -->
-    </div> <!-- /smooth-wrapper -->
-
-    <!-- ——— Contact ——— -->
-    <footer class="footer solid-block theme-dark" id="contact">
-        <canvas id="footer-webgl-canvas" class="footer-webgl-canvas"></canvas>
-        <div class="footer-overlay"></div>
-
-        <div class="footer-premium-inner">
-            
-            <div class="footer-top-grid">
-                <div class="ft-left">
-                    <h2 class="massive-footer-text">
-                        <span class="mft-line">LET'S</span>
-                        <span class="mft-line outline">INNOVATE</span>
-                    </h2>
-                </div>
-                <div class="ft-right">
-                    <p class="footer-pitch">
-                        I specialize in bridging the gap between state-of-the-art AI research and enterprise-scale production. Let's discuss your next breakthrough.
-                    </p>
-                    <button type="button" class="btn-premium-solid magnetic-cta" data-book-trigger>
-                        Let's Collab <span>↗</span>
-                    </button>
-                </div>
-            </div>
-
-            <div class="footer-glass-grid">
-                <div class="glass-col">
-                    <h4>Location</h4>
-                    <p>Bengaluru, India<br>Operating Globally</p>
-                </div>
-                <div class="glass-col">
-                    <h4>Connect</h4>
-                    <a href="https://www.linkedin.com/in/isoumyaswaraj" target="_blank" rel="noopener" class="hover-target">LinkedIn ↗</a>
-                    <a href="https://www.instagram.com/isoumyaswaraj" target="_blank" rel="noopener" class="hover-target">Instagram ↗</a>
-                </div>
-                <div class="glass-col">
-                    <h4>Ventures</h4>
-                    <a href="https://withevergrow.com" target="_blank" rel="noopener" class="hover-target">
-                        <img src="images/evergrow_square.webp" alt="Evergrow Logo" class="fbb-company-img" style="width:16px; margin-right:8px; vertical-align:middle;">Evergrow ↗
-                    </a>
-                </div>
-            </div>
-
-            <!-- ——— Giant Signature · Dot-Matrix Constellation ——— -->
-            <div class="giant-sig" role="img" aria-label="Soumya Swaraj">
-                <canvas class="gs-canvas" aria-hidden="true"></canvas>
-                <div class="gs-baseline" aria-hidden="true">
-                    <span class="gs-cap">EST. 2014 — STILL SHIPPING</span>
-                    <svg class="gs-rule" viewBox="0 0 600 6" preserveAspectRatio="none">
-                        <path class="gs-rule-path" d="M2 3 C 150 1.5, 300 4.5, 450 2.5 C 520 1.8, 560 3.4, 598 2.6"/>
-                    </svg>
-                    <span class="gs-cap">BLR · 12.97°N / 77.59°E</span>
-                </div>
-            </div>
-
-            <div class="footer-bottom-bar">
-                <span>&copy; 2026 SOUMYA SWARAJ. ALL RIGHTS RESERVED.</span>
-                <span>ENGINEERED FOR SCALE.</span>
-            </div>
+            <p class="fine"><span>&copy; 2026 Soumya Swaraj. All rights reserved.</span> <span>Est. 2014 — still shipping.</span> <span>Engineered for scale.</span></p>
         </div>
 
         <!-- Frequently asked questions -->
@@ -1332,64 +696,24 @@
         </section>
     </footer>
 
-    <!-- ——— Booking Modal (Cal.com inline embed) ——— -->
-    <div class="modal" id="booking-modal" aria-hidden="true" role="dialog" aria-label="Book a call with Soumya">
-        <div class="modal-backdrop" data-book-close></div>
-        <div class="modal-card">
-            <div class="modal-header">
-                <div class="modal-title">
-                    <div class="philosophy-label light-mini">
-                        <span class="num">/</span>
-                        <span class="sep"></span>
-                        <span>Schedule a Call</span>
-                    </div>
-                    <h3>Let's talk <em>architecture</em>.</h3>
-                    <p>Pick a slot — I'll send a confirmation instantly.</p>
-                </div>
-                <button type="button" class="modal-close hover-target" data-book-close aria-label="Close">
-                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
-                        <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-                    </svg>
-                </button>
+    <!-- Booking -->
+    <dialog class="book" id="booking-modal" aria-labelledby="book-title">
+        <div class="book-head">
+            <div>
+                <h2 id="book-title">Let's talk <em>architecture</em>.</h2>
+                <p>Pick a slot — I'll send a confirmation instantly.</p>
             </div>
-            <div class="modal-body">
-                <div id="my-cal-inline-soumya" class="cal-embed-slot"></div>
-            </div>
+            <button type="button" class="book-close" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
-    </div>
+        <div class="book-body">
+            <div id="my-cal-inline-soumya"></div>
+            <p class="book-alt">Calendar not loading? <a class="link" href="https://cal.com/evergrow/soumya" target="_blank" rel="noopener">Open it in a new tab ↗</a></p>
+        </div>
+    </dialog>
 
-    <!-- Scripts -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-    <script src="https://unpkg.com/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-    
-    <!-- Three.js Post-Processing -->
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
-    
-    <script src="js/core.js"></script>
-    <script src="js/cursor.js"></script>
-    <script src="js/webgl-journey.js"></script>
-    <script src="js/loader.js"></script>
-    <script src="js/navbar.js"></script>
-    <script src="js/marquee.js"></script>
-    <script src="js/animations.js"></script>
-    <script src="js/redesign.js"></script>
-    <script src="js/booking.js"></script>
-    <script src="js/footer.js"></script>
-    <script src="js/mastery.js"></script>
-    <script src="js/hero-blueprint.js"></script>
-    <script src="js/intro.js"></script>
-    <script src="js/proof.js"></script>
-    <script src="js/philosophy.js"></script>
-    <script src="js/work.js"></script>
-    <script src="js/record.js"></script>
+    <script defer src="js/vendor/gsap.min.js"></script>
+    <script defer src="js/vendor/ScrollTrigger.min.js"></script>
+    <script defer src="js/vendor/lenis.min.js"></script>
+    <script type="module" src="js/main.js"></script>
 </body>
 </html>
