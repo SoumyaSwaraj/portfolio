@@ -23,8 +23,8 @@
     <meta property="og:url" content="https://soumyaswaraj.com/">
     <meta property="og:image" content="https://soumyaswaraj.com/images/og-cover.jpg">
     <meta property="og:image:alt" content="Soumya Swaraj — AI &amp; Cloud Architect">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
+    <meta property="og:image:width" content="1376">
+    <meta property="og:image:height" content="768">
     <meta property="og:locale" content="en_US">
 
     <!-- ————— Twitter / X ————— -->
@@ -45,6 +45,7 @@
     <link rel="preload" href="fonts/fraunces-italic.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="css/site.css">
     <script>
+        document.documentElement.classList.add("js");
         /* First visit draws the sheet in; later pages of the same visit open composed. */
         try { if (sessionStorage.getItem("seen")) document.documentElement.classList.add("seen"); sessionStorage.setItem("seen", "1"); } catch (e) {}
     </script>
@@ -243,7 +244,7 @@
             <a href="#about">Story</a>
             <span class="bar-mark" aria-hidden="true"></span>
         </nav>
-        <button class="bar-menu" type="button" popovertarget="menu"><span class="sr-only">Open sections menu, now at </span><span class="bar-here">Menu</span><svg viewBox="0 0 18 10" width="18" height="10" aria-hidden="true"><path d="M1 1.5h16M1 8.5h10"/></svg></button>
+        <button class="bar-menu needs-js" type="button" popovertarget="menu"><span class="sr-only">Open sections menu, now at </span><span class="bar-here">Menu</span><svg viewBox="0 0 18 10" width="18" height="10" aria-hidden="true"><path d="M1 1.5h16M1 8.5h10"/></svg></button>
         <a class="bar-book" href="https://cal.com/evergrow/soumya" data-book>Book a call</a>
     </header>
 
@@ -269,7 +270,7 @@
                     <span class="ht-line ht-serif"><span class="ht-in">that works</span></span>
                     <span class="ht-line"><span class="ht-in">at scale.</span></span>
                 </h1>
-                <div class="tower" aria-hidden="true">
+                <div class="tower needs-js" aria-hidden="true">
                     <canvas class="tower-canvas"></canvas>
                     <span class="tower-tag" data-level="2"><b>Agents</b><small>LLM agents · RAG</small></span>
                     <span class="tower-tag" data-level="1"><b>Platform</b><small>AWS · serverless</small></span>
@@ -321,8 +322,8 @@
             <div class="wrap flow-grid">
                 <div class="flow-copy">
                     <h2 class="title title-xl" id="proof-title">Zero <em>downtime</em>, by design.</h2>
-                    <p class="body">Decoupled, event-driven AWS platforms built to absorb traffic spikes and survive the loss of a zone without dropping a request. Run either scenario.</p>
-                    <div class="sim" role="group" aria-label="Simulations">
+                    <p class="body">Decoupled, event-driven AWS platforms built to absorb traffic spikes and survive the loss of a zone without dropping a request. <span class="needs-js">Run either scenario.</span></p>
+                    <div class="sim needs-js" role="group" aria-label="Simulations">
                         <button type="button" class="btn" data-sim="spike">Simulate a traffic spike</button>
                         <button type="button" class="btn" data-sim="outage">Take a zone offline</button>
                         <p class="sim-status" aria-live="polite"><span class="sim-bar" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="sim-text">Pick a scenario to watch the platform respond.</span></p>
@@ -341,7 +342,7 @@
                         </div>
                     </details>
                 </div>
-                <div class="flow-stage" aria-hidden="true"><canvas></canvas></div>
+                <div class="flow-stage needs-js" aria-hidden="true"><canvas></canvas></div>
             </div>
         </section>
 
@@ -572,7 +573,7 @@
                         <h2 class="title" id="rec-title">Built things. <em>People showed up.</em></h2>
                         <p class="body">Long before the enterprise work, I was shipping products that found real users. Each building in the model is one of them, sized to the audience it reached.</p>
                     </header>
-                    <figure class="city">
+                    <figure class="city needs-js">
                         <canvas aria-hidden="true"></canvas>
                         <span class="city-tag" aria-hidden="true"><b></b><small></small></span>
                         <figcaption>Building height shows audience size, on a log scale.</figcaption>
@@ -655,7 +656,7 @@
                     <p class="lede">I specialize in bridging the gap between state-of-the-art AI research and enterprise-scale production. Let's discuss your next breakthrough.</p>
                     <a class="btn btn-solid" href="https://cal.com/evergrow/soumya" data-book>Book a call <span aria-hidden="true">↗</span></a>
                 </div>
-                <div class="shut-paper paper" aria-hidden="true"></div>
+                <div class="shut-paper paper" aria-hidden="true"><svg class="door-draw"><path/></svg></div>
             </div>
         </div>
         <div class="wrap block">
@@ -706,8 +707,8 @@
             <button type="button" class="book-close" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
         <div class="book-body">
+            <div class="book-alt"><p role="status">Loading the calendar…</p><a class="btn" href="https://cal.com/evergrow/soumya" target="_blank" rel="noopener">Open it in a new tab <span aria-hidden="true">↗</span></a></div>
             <div id="my-cal-inline-soumya"></div>
-            <p class="book-alt">Calendar not loading? <a class="link" href="https://cal.com/evergrow/soumya" target="_blank" rel="noopener">Open it in a new tab ↗</a></p>
         </div>
     </dialog>
 

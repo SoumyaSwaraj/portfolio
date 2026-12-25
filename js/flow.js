@@ -104,7 +104,7 @@ export const flow = (section) => {
   const label = (t, x, y, tone = CREAM, a = 0.75) => { ctx.fillStyle = rgba(tone, a); ctx.fillText(t, x, y); };
 
   const render = () => {
-    const s = Math.min(W / 610, H / 930), oy = (H - 960 * s) / 2;
+    const s = Math.min(W / 610, H / 850), oy = H / 2 - 478 * s;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, W, H);
     /* The line itself runs edge to edge, whatever the drawing's scale */
