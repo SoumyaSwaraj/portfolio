@@ -50,7 +50,8 @@ export function createDirector(ctx) {
   lazy("bot-invasion", "Last Light", "Town streets", "Walkers on three roads and every neighbour on your side.", createBotInvasion);
   lazy("counterstrike", "Counterstrike", "Across the water", "The last carrier, over an island that needs you.", createCounterstrike);
   // Built by another part of the game; it joins the board once its file is there.
-  import("./dive.js").then(m => { if (modes.has("dive")) return; lazy("dive", m.TITLE || "Under the bay", m.PLACE || "Reef, wrecks and caverns", m.TEXT || "Swim down, follow the light and see what the sea has been keeping.", m.createDive); }).catch(() => {});
+  // The dive mode is unfinished: add ?dive=1 to try it once js/modes/dive.js exists.
+  if (new URLSearchParams(globalThis.location?.search).has("dive")) import("./dive.js").then(m => { if (modes.has("dive")) return; lazy("dive", m.TITLE || "Under the bay", m.PLACE || "Reef, wrecks and caverns", m.TEXT || "Swim down, follow the light and see what the sea has been keeping.", m.createDive); }).catch(() => {});
   const reading = () => ctx.reading?.() || document.hidden || !!document.querySelector("#dialog:not(.hidden), #plain:not(.hidden), #desk:not(.hidden), #play:not(.hidden), #title:not(.hidden), .wg-root:not(.hidden), [aria-modal=true]:not(.hidden)");
   const free = () => !active && !offer && !reading() && (!ctx.getMode || /^(foot|walk|car|plane)?$/.test(ctx.getMode() || "")) && !ctx.busy?.();
 

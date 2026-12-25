@@ -91,7 +91,7 @@ class Outfit:
         for p, src, t, cid, uv in parts:
             u = np.concatenate([a + place[k + i] for i, a in enumerate(uv)]); k += len(uv); v = p.v[src]; n = smooth_normals(p.v, p.t, p.smooth)[src]
             u = u / S; u[:, 1] = 1 - u[:, 1]; attrs = np.concatenate([n, u * 4], 1); lod = []; cur = t
-            for i, f in enumerate((1, .30, .075)):
+            for i, f in enumerate((.76, .26, .07)):
                 goal = max(int(p.tris * f), 12 if i < 2 else 6)
                 if goal < len(cur): cur = simplify(v, cur, goal, attrs, [.35, .35, .35, .15, .15], err=.05 if i == 0 else .25 if i == 1 else 1.0)
                 lod.append(cur)

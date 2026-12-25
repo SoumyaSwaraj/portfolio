@@ -56,10 +56,11 @@ function light(elevation = 38, azimuth = 40) {
 }
 light();
 // ?engine=1 swaps the bench light for the game's own sky, shadows and post chain.
-let real = null;
+let createUnder, real = null;
 if (q.has("engine")) {
-  const [{ createSky }, { createShadows }, { createPipeline }] = await Promise.all(["sky", "shadows", "post"].map(n => import(`../js/engine/${n}.js`)));
+  const [{ createSky }, { createShadows }, { createPipeline }, { createUnderwater }] = await Promise.all(["sky", "shadows", "post", "underwater"].map(n => import(`../js/engine/${n}.js`)));
   scene.remove(sun, sun.target, sky); scene.environment = null; renderer.toneMapping = THREE.NoToneMapping;
+  createUnder = createUnderwater;
   const s = createSky({ scene, renderer, quality });
   if (q.get("hour")) s.setHour(+q.get("hour"));
   if (q.get("weather")) s.setWeather(q.get("weather"), true);
@@ -69,6 +70,7 @@ const terrain = createTerrain({ scene, quality, renderer });
 const optional = async (path, make) => { if (q.has("only")) return null; const res = await fetch(path); return res.ok ? make(await import(path)) : null; };
 const roads = await optional("../js/engine/roads.js", m => m.createRoads({ scene, quality, renderer }));
 const ocean = await optional("../js/engine/ocean.js", m => m.createOcean({ scene, renderer, quality }));
+if (real) real.under = createUnder({ scene, camera, quality, ocean, sky: real.sky, pipeline: real.post });
 const velocity = new THREE.Vector3(), focus = new THREE.Vector3();
 let script = 0, scriptMax = 0, frames = 0;
 function frame(dt) {
@@ -85,6 +87,7 @@ function frame(dt) {
   ocean?.update(dt, camera);
   const ms = performance.now() - t;
   script += ms; scriptMax = Math.max(scriptMax, ms); frames++;
+  real?.under.update(dt);
   if (ocean && !real) {   // stand-in for underwater.js
     if (ocean.submerged) { U.uHaze.value.set(0.045, 0.0001, W.SEA_Y, 1); U.uHorizonColor.value.setRGB(0.02, 0.20, 0.26); U.uSunGlow.value.setRGB(0.02, 0.1, 0.1); }
     else if (U.uHaze.value.x > 0.01) { U.uHaze.value.set(0.00042, 0.011, -3, 1); light(); }

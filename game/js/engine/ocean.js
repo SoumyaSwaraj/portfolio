@@ -4,8 +4,9 @@
 // maps baked in a worker around the camera: shallows, breakers and foam need no
 // depth pass.
 import * as THREE from "three";
-import { U, HAZE_GLSL, bindEnv, envUniforms } from "./env.js";
+import { U, bindEnv, envUniforms } from "./env.js";
 import { SEA_Y, clamp, lerp } from "./world-map.js";
+import { mouthDistance } from "./caves-map.js";
 import { ground, jobs } from "./terrain.js";
 import { SHORE, shoreBuffers } from "./terrain.worker.js";
 import { createRipples } from "./sea-ripples.js";
@@ -53,6 +54,12 @@ vec3 airAbove(vec3 dir) {
 #else
   return mix(uHorizonColor, uSkyColor, pow(dir.y, 0.45));
 #endif
+}
+vec3 belowWater(vec3 dir) {
+#ifdef DEEP
+  if (uDeep.x > 0.5) return deepScatter(dir, 0.0);
+#endif
+  return mix(uHorizonColor, vec3(0.016, 0.115, 0.13) * (uSunColor + uSkyColor), 0.8) * (1.0 + 0.4 * dir.y);
 }
 void shadeSea() {
   vec2 p = vRest.xy; vec3 toEye = cameraPosition - vSpot; float dist = length(toEye); vec3 V = toEye / dist;
@@ -123,15 +130,14 @@ void shadeSea() {
 
   float sigma = sqrt(lost), L = max(uSunDir.y, 0.0);
   vec3 light = uSunColor * (0.15 + 0.85 * L) + uSkyColor * 1.3; float foamA = texture(tSea, p * 0.105 + slope * 0.10 - uDrift * 0.012).b, foamB = texture(tSea, r2 * p * 0.31 + slope * 0.35 + uDrift * 0.02).b, lace = foamA * 0.6 + foamB * 0.5;
-  float cap = smoothstep(0.17 - 0.10 * uWind.z, 0.36 - 0.14 * uWind.z, pinch * ${f(CHOP)} + (gust - 0.5) * 0.18) * smoothstep(0.3, 0.75, uWind.z + (gust - 0.5) * 0.5);
+  float cap = smoothstep(0.165 - 0.07 * uWind.z, 0.255 - 0.09 * uWind.z, pinch * ${f(CHOP)} + (gust - 0.5) * 0.18) * smoothstep(0.3, 0.75, uWind.z + (gust - 0.5) * 0.5);
 
   if (!gl_FrontFacing) {
     // ---- From below: Snell's window ----
     float blur = smoothstep(0.02, 0.35, px); vec3 up = normalize(vec3(-slope.x, 1.6 + 2.2 * blur, -slope.y)), I = -V; sOver = 0.0;
     float c = clamp(dot(I, up), 0.0, 1.0), k = 1.0 - 1.7689 * (1.0 - c * c), open_ = smoothstep(-0.02 - 0.10 * blur, 0.16 + 0.10 * blur, k);
-    vec3 deep = vec3(0.012, 0.085, 0.098) * light * 1.35; vec3 colour = deep;
     // Outside the window the surface is a mirror of the water beneath it.
-    vec3 back = reflect(I, -up); colour = mix(deep * 1.25, deep * 0.45, clamp(-back.y * 1.4, 0.0, 1.0)) + vec3(0.36, 0.30, 0.215) * light * 0.2 * exp(shore.x * 0.24) * vec3(0.3, 0.85, 0.9);
+    vec3 back = reflect(I, -up); vec3 colour = belowWater(back) + vec3(0.36, 0.30, 0.215) * light * 0.2 * exp(shore.x * 0.24) * vec3(0.3, 0.85, 0.9);
     if (open_ > 0.0) {
       float s = sqrt(max(k, 0.0)); vec3 T = normalize(I * 1.33 + up * (s - 1.33 * c));
       float rs = (1.33 * c - s) / (1.33 * c + s), rp = (c - 1.33 * s) / (c + 1.33 * s), F = clamp(0.5 * (rs * rs + rp * rp), 0.0, 1.0);
@@ -169,13 +175,13 @@ void shadeSea() {
   // ---- Foam ----
   float edge = smoothstep(0.30, 0.015, column) * smoothstep(-9.0, -0.5, off + 6.0);
   float trail = smoothstep(24.0, 3.0, off) * 0.40 * (0.55 + 0.45 * sin(off * 0.55 + wobble(p) * 5.0 + uTime * 0.25));
-  float cover = clamp(brk.y * 1.15 + edge * 0.75 + max(trail, 0.0) * (1.0 - smoothstep(2.0, 6.0, px)) + cap * 0.75 + churn, 0.0, 1.3);
+  float cover = clamp(brk.y * 1.15 + edge * 0.75 + max(trail, 0.0) * (1.0 - smoothstep(2.0, 6.0, px)) + cap * (0.52 + 0.4 * bent.b) + churn, 0.0, 1.3);
   float grain = mix(lace, 0.42, smoothstep(0.10, 0.9, px));
   sFoam = clamp(smoothstep(1.02 - cover, 1.32 - cover * 0.85, grain) * smoothstep(0.02, 0.12, cover), 0.0, 1.0) * smoothstep(0.0, 0.03, column);
   // Far breakers read as a thin pale line rather than a texture.
   if (px >= 1.5 && off < 30.0) sFoam = max(sFoam, 0.38 * smoothstep(14.0, 2.0, off) * smoothstep(1.5, 4.0, px) * smoothstep(-6.0, 0.0, off));
   // Aerated water under fresh foam glows pale green.
-  lit += light * vec3(0.05, 0.13, 0.125) * clamp(brk.y + churn * 0.6 + fresh + cap * 0.3, 0.0, 1.0) * (1.0 - sFoam) * 0.8;
+  lit += light * vec3(0.05, 0.13, 0.125) * clamp(brk.y + churn * 0.6 + fresh + cap * 0.7, 0.0, 1.0) * (1.0 - sFoam) * 0.8;
 
   float F = 0.02 + 0.98 * pow(1.0 - clamp(dot(sN, V), 0.0, 1.0), 5.0) / (1.0 + 9.0 * sigma);
   sBody = lit * (1.0 - F) * (1.0 - sFoam);
@@ -191,6 +197,8 @@ function seaMaterial(uniforms) {
   material.name = "sea";
   material.onBeforeCompile = shader => {
     bindEnv(shader);
+    // Present once underwater.js has taken over the shared fog.
+    if (THREE.ShaderChunk.fog_pars_fragment.includes("deepScatter")) shader.fragmentShader = `#define DEEP\n${shader.fragmentShader}`;
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>\n${VERTEX_PARS}`)
@@ -209,10 +217,16 @@ function seaMaterial(uniforms) {
         float gloss = smoothstep(0.0, 0.05, sAlpha + sFoam);
         gl_FragColor = vec4(outgoingLight * gloss * sOver + sBody, max(sAlpha, sFoam));`)
       .replace("#include <fog_fragment>", `
+        #ifdef DEEP
+          if (uDeep.x > 0.5) gl_FragColor.rgb = throughWater(gl_FragColor.rgb, vHazePos) * gl_FragColor.a; else {
+        #endif
         #ifdef USE_FOG
           vec3 away = vHazePos - cameraPosition; float reach = length(away);
           float mist = max(hazeAmount(cameraPosition, vHazePos, uHaze), smoothstep(uFar * 0.35, uFar * 0.92, reach));
           gl_FragColor = mix(gl_FragColor, vec4(hazeColor(away / reach, uSunDir, uHorizonColor, uSunGlow), 1.0) * smoothstep(0.0, 0.05, gl_FragColor.a), mist);
+        #endif
+        #ifdef DEEP
+          }
         #endif`)
       .replace("#include <premultiplied_alpha_fragment>", "");
   };
@@ -265,14 +279,7 @@ export function createOcean({ scene, renderer, quality }) {
   const material = seaMaterial(uniforms), mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
   mesh.name = "sea"; mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.renderOrder = -10; mesh.visible = false;
   const lens = waterline();
-  // Open water behind everything a diver can see, in whatever haze is current.
-  const murk = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-    depthWrite: false, uniforms: envUniforms(),
-    vertexShader: "varying vec3 vRay; void main() { vec4 v = inverse(projectionMatrix) * vec4(position.xy, 1.0, 1.0); vRay = (inverse(viewMatrix) * vec4(v.xyz / v.w, 0.0)).xyz; gl_Position = vec4(position.xy, 0.99999, 1.0); }",
-    fragmentShader: `varying vec3 vRay; uniform vec3 uSunDir, uHorizonColor, uSunGlow; ${HAZE_GLSL} void main() { gl_FragColor = vec4(hazeColor(normalize(vRay), uSunDir, uHorizonColor, uSunGlow), 1.0); }`,
-  }));
-  murk.name = "murk"; murk.frustumCulled = false; murk.visible = false; murk.renderOrder = 50;
-  scene.add(mesh, lens, murk);
+  scene.add(mesh, lens);
 
   function configure() {
     const n = quality.settings.water.segments, cells = n < 100 ? 128 : n < 160 ? 192 : 256;
@@ -387,6 +394,7 @@ export function createOcean({ scene, renderer, quality }) {
   }
 
   const looking = new THREE.Vector3();
+  const here = { x: 0, z: 0 };
   let settled = false;
   return {
     mesh, materials: [material],
@@ -405,18 +413,18 @@ export function createOcean({ scene, renderer, quality }) {
       camera.getWorldDirection(looking);
       uniforms.uFar.value = Math.min(camera.far * 0.97, 14000);
       uniforms.uGrid.value.set(x, z, Math.atan2(looking.z, looking.x), clamp(Math.abs(y - SEA_Y) * 0.9, 4, 260));
+      here.x = x; here.z = z;
       for (let i = 0; i < 3; i++) recentre(i, x, z);
       if (!jobs.threaded) jobs.slice(2);
       placeHulls(t, x, z);
       const p = U.uPlayer.value, close = Math.hypot(p.x - x, p.z - z) < 40;
       ripples.update(dt, close ? p.x : x, close ? p.z : z);
       const near = camera.near * 1.02, tan = Math.tan(camera.fov * Math.PI / 360);
-      lens.visible = murk.visible = false; sea.uBelow.value = 0;
+      lens.visible = false; sea.uBelow.value = 0;
       if (maps[0].valid && y < SEA_Y + 4 && y > SEA_Y - 40) {
         const level = heightAt(x, z);
-        if (shoreHit.off > -3 && shoreHit.seabed + SEA_Y < y) {
+        if ((shoreHit.off > -3 && shoreHit.seabed + SEA_Y < y) || mouthDistance(x, z) < 1) {
           sea.uBelow.value = y < level ? 1 : 0;
-          murk.visible = y < level;
           if (Math.abs(y - level) < near * (tan + 0.4) + 0.03) {
             const v = lens.material.uniforms;
             v.uLens.value.set(tan * camera.aspect, tan, near);
@@ -433,10 +441,10 @@ export function createOcean({ scene, renderer, quality }) {
     splash(x, z, s = 1) { uniforms.uRing.value[ring++ % 6].set(x, z, U.uTime.value, s); ripples.drop(x, z, Math.min(0.35, s * 0.18), s * 0.6); },
     /** {seabed: metres relative to still water, off: metres offshore}. Reused object. */
     shoreAt,
-    /** Resolves once the shore maps around the camera are in. */
-    async ready() { while (!maps.every(m => m.valid && !m.busy)) { if (!jobs.threaded) jobs.slice(12); await new Promise(r => setTimeout(r, 20)); } },
+    /** Resolves once the shore maps around (x, z), or around the last camera position, are in. Needs no frame loop. */
+    async ready(x = here.x, z = here.z) { for (let i = 0; i < 3; i++) recentre(i, x, z); while (!maps.every(m => m.valid && !m.busy)) { if (!jobs.threaded) jobs.slice(12); await new Promise(r => setTimeout(r, 20)); } },
     get submerged() { return sea.uBelow.value > 0; },
     state: () => ({ triangles: mesh.geometry.index.count / 3, maps: maps.filter(m => m.valid).length, sea: sea.uSea.value.toArray(), below: sea.uBelow.value, ...ripples.state(), shoreMB: shoreData.byteLength / 1048576 }),
-    dispose() { unlisten(); scene.remove(mesh, lens, murk); murk.geometry.dispose(); murk.material.dispose(); mesh.geometry.dispose(); material.dispose(); lens.geometry.dispose(); lens.material.dispose(); ripples.dispose(); tShore.dispose(); sea.uBelow.value = 0; },
+    dispose() { unlisten(); scene.remove(mesh, lens); mesh.geometry.dispose(); material.dispose(); lens.geometry.dispose(); lens.material.dispose(); ripples.dispose(); tShore.dispose(); sea.uBelow.value = 0; },
   };
 }

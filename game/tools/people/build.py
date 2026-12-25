@@ -50,8 +50,8 @@ def skin_part(base, S):
     """Skin levels of detail: the face keeps its density, everything else is thinned."""
     v = S.v[S.src]; t = preview.tris(S.faces); lab = np.tile(np.arange(len(S.faces)), 2); q = np.concatenate([S.faces[:, [0, 1, 2]], S.faces[:, [0, 2, 3]]]); ok = (q[:, 0] != q[:, 1]) & (q[:, 1] != q[:, 2]) & (q[:, 0] != q[:, 2]); lab = lab[ok]; t = q[ok]
     fs = S.face_src[lab]; n = g.normals(S.v, preview.tris(S.q))[S.src]; P = S.part; c = S.v[S.q].mean(1); arms = P["torso"] & (np.abs(c[:, 0]) > 1.75) & (c[:, 1] > 8)
-    face = S.head & (c[:, 2] > .55) & (c[:, 1] > 14.95); groups = [("face", face, 4300, 700, 130), ("head", S.head & ~face, 1500, 330, 70), ("inner", S.inner, 260, 0, 0)] + [(f"sock{s}", P[f"sock{s}"], 170, 0, 0) for s in "LR"]
-    groups += [(f"hand{s}", P[f"hand{s}"], 1250, 240, 44) for s in "LR"] + [(f"foot{s}", P[f"foot{s}"], 620, 130, 30) for s in "LR"] + [("arms", arms & ~S.head, 760, 260, 70), ("trunk", P["torso"] & ~S.head & ~arms, 1500, 420, 110)]
+    face = S.head & (c[:, 2] > .55) & (c[:, 1] > 14.95); groups = [("face", face, 3300, 620, 120), ("head", S.head & ~face, 850, 230, 60), ("inner", S.inner, 200, 0, 0)] + [(f"sock{s}", P[f"sock{s}"], 170, 0, 0) for s in "LR"]
+    groups += [(f"hand{s}", P[f"hand{s}"], 900, 200, 40) for s in "LR"] + [(f"foot{s}", P[f"foot{s}"], 480, 110, 26) for s in "LR"] + [("arms", arms & ~S.head, 600, 210, 60), ("trunk", P["torso"] & ~S.head & ~arms, 1200, 360, 100)]
     lods = [[], [], []]; region = S.region()
     for _, m, *goal in groups:
         cur = t[m[fs]]; at = np.concatenate([n, S.uv[S.src * 0 + np.arange(len(v))] * 6], 1)
@@ -110,8 +110,9 @@ def main():
         if not ids: continue
         pk = Pack(); wi, wq = top4(W[:13380][sk["src"]]); eye = parts.eyes(fit_of(base, dict(race=(.5, .35, .15))))
         head = dict(bones=rig.NAMES, parent=[-1 if rig.BONES[n][0] is None else rig.INDEX[rig.BONES[n][0]] for n in rig.NAMES], q=Q, outfits={}, hair={}, people={})
-        head["skin"] = dict(n=len(sk["src"]), uv=pk.add(sk["uv"] * 65535, np.uint16, True), bi=pk.add(wi, np.uint8, True), bw=pk.add(wq, np.uint8, True), aux=pk.add(np.stack([sk["region"] * 255, sk["ao"] * 255], 1), np.uint8, True), idx=[pk.add(l.ravel(), np.uint16, True) for l in sk["lods"]])
-        ev, et, eu, ew = (np.concatenate(x) for x in zip(eye[0], (eye[1][0], eye[1][1] + len(eye[0][0]), eye[1][2], eye[1][3]))); ei, eq = top4(ew); head["eyes"] = dict(n=len(ev), uv=pk.add(eu * 65535, np.uint16, True), bi=pk.add(ei, np.uint8, True), bw=pk.add(eq, np.uint8, True), idx=pk.add(et.ravel(), np.uint16, True))
+        if group == "core": head["skin"] = dict(n=len(sk["src"]), uv=pk.add(sk["uv"] * 65535, np.uint16, True), bi=pk.add(wi, np.uint8, True), bw=pk.add(wq, np.uint8, True), aux=pk.add(np.stack([sk["region"] * 255, sk["ao"] * 255], 1), np.uint8, True), idx=[pk.add(l.ravel(), np.uint16, True) for l in sk["lods"]])
+        ev, et, eu, ew = (np.concatenate(x) for x in zip(eye[0], (eye[1][0], eye[1][1] + len(eye[0][0]), eye[1][2], eye[1][3]))); ei, eq = top4(ew)
+        if group == "core": head["eyes"] = dict(n=len(ev), uv=pk.add(eu * 65535, np.uint16, True), bi=pk.add(ei, np.uint8, True), bw=pk.add(eq, np.uint8, True), idx=pk.add(et.ravel(), np.uint16, True))
         fits = {}
         for i in ids:
             L = looks.LOOKS[i]; kind = L["outfit"]; ref = fits.setdefault(("ref", looks.OUTFITS[kind]), fit_of(base, looks.REF[looks.OUTFITS[kind]])); fit = fit_of(base, L["body"])
@@ -127,7 +128,9 @@ def main():
                 else: v = transfer(ref, fit, p.v)
                 if p.mode == "cloth" and ref is not fit: v = separate(fit, v, None)
                 P.append(v[src]); N.append(bake.smooth_normals(v, p.t, p.smooth)[src]); meshes.append((v, p.t))
-            P, N = np.concatenate(P)[o.keep], np.concatenate(N)[o.keep]; show = hidden(fit, S, sk, meshes); used = np.zeros(len(sk["src"]), bool); used[np.concatenate([l[m].ravel() for l, m in zip(sk["lods"], show)])] = True
+            P, N = np.concatenate(P)[o.keep], np.concatenate(N)[o.keep]
+            if L.get("gear"): head["people"][i] = dict(outfit=kind, lift=round(lift / 10, 4), cloth=dict(pos=pk.add((P - [0, 9.5, 0]) * Q, np.int16, True), nor=pk.add(octahedral(N), np.int8, True))); continue
+            show = hidden(fit, S, sk, meshes); used = np.zeros(len(sk["src"]), bool); used[np.concatenate([l[m].ravel() for l, m in zip(sk["lods"], show)])] = True
             pos = lambda v: pk.add((v - [0, 9.5, 0]) * Q, np.int16, True); nor = lambda n: pk.add(octahedral(n), np.int8, True); bits = lambda m: pk.add(np.packbits(m, bitorder="little"), np.uint8)
             r = dict(outfit=kind, lift=round(lift / 10, 4), joints=np.round(joints / 10, 5).ravel().tolist(), height=round(float(fit.body[:, 1].max()) / 10, 3), skin=dict(pos=pos(fit.pressed[sk["src"]][used]), nor=nor(fit.body_n[sk["src"]][used]), used=bits(used), show=[bits(m) for m in show]), cloth=dict(pos=pos(P), nor=nor(N)))
             e2 = parts.eyes(fit); r["eyes"] = dict(pos=pos(np.concatenate([e2[0][0], e2[1][0]])), nor=nor(np.concatenate([(e[0] - fit.J[f"eye.{s}"]) / .14 for e, s in zip(e2, "LR")])))

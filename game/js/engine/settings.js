@@ -56,8 +56,8 @@ export function createSettings({ quality, sky, audio, meter, save, onBench }) {
       message.textContent = how === "downloaded" ? "Saved to your downloads." : how === "shared" ? "Exported." : "";
     },
     import: () => picker.click(),
-    restore() {
-      const old = save.backup();
+    async restore() {
+      const old = await save.backup();
       if (old) ask(`Go back to ${describe(old)}?`, "Go back", () => save.apply(old));
     },
     reset: () => ask("This clears stamps, medals, records and your place in the world. Export first if you want a copy.", "Start over", () => save.reset()),
@@ -87,7 +87,7 @@ export function createSettings({ quality, sky, audio, meter, save, onBench }) {
     isOpen: () => !root.classList.contains("hidden"),
     open() {
       sync(); root.classList.remove("hidden"); meter.reset();
-      root.querySelector("[data-save=restore]").hidden = !save.backup();
+      root.querySelector("[data-save=restore]").hidden = !save.hasBackup();
       message.textContent = save.full ? "This browser is out of storage, so recent progress may not be kept. Export a copy." : "";
       root.querySelector(".settings-close").focus();
       timer = setInterval(() => {

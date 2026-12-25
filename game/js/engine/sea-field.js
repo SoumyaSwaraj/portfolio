@@ -67,15 +67,14 @@ vec3 surf(float off, vec2 p) {
   return vec3(h, white, shape * lift);
 }`;
 /**
- * vec3 caustics(vec3 worldPos, float depth): light gathered by the waves above, about 1 on average and
- * already faded with depth. vec3 waterLight(float depth): what is left of daylight. Needs the uniforms
- * from causticUniforms() plus uTime and uSunDir (env).
+ * vec3 caustics(vec3 worldPos, float depth): light gathered by the waves above, about 1 on average, as seen
+ * from the air. While the camera is under water it returns 1, because underwater.js then lights every fogged
+ * material itself. Needs the uniforms from causticUniforms() plus uTime and uSunDir (env).
  */
 export const CAUSTICS_GLSL = `
 uniform sampler2D tSea; uniform float uBelow, uGleam;
-vec3 waterLight(float depth) { return exp(-vec3(0.260, 0.066, 0.040) * max(depth, 0.0) * 1.15); }
 vec3 caustics(vec3 p, float depth) {
-  if (depth <= 0.0) return vec3(1.0);
+  if (depth <= 0.0 || uBelow > 0.5) return vec3(1.0);
   vec2 q = (p.xz + uSunDir.xz / max(uSunDir.y, 0.35) * depth * 0.72) * 0.155; float drift = uTime * 0.032, soft = clamp(depth * 0.16 - 0.3, 0.0, 3.5);
   vec2 a = q + vec2(drift, drift * 0.6), b = mat2(0.80, 0.60, -0.60, 0.80) * q * 1.27 + vec2(-drift * 0.8, drift);
   float g = min(textureLod(tSea, a, soft).a, textureLod(tSea, b, soft).a), r = min(textureLod(tSea, a + 0.0035, soft).a, textureLod(tSea, b + 0.0035, soft).a);

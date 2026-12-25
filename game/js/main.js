@@ -559,10 +559,10 @@ function posePerson(person, body, action, grounded, dt) {
   poseState.x = body.x; poseState.y = body.y; poseState.z = body.z; poseState.yaw = body.yaw;
   poseState.vx = body.vx || 0; poseState.vz = body.vz || 0; poseState.vy = body.vy || 0;
   poseState.grounded = grounded; poseState.action = action; poseState.swim = body.swim || null;
+  poseState.distance = Math.hypot(camera.position.x - body.x, camera.position.y - body.y, camera.position.z - body.z);
   person.pose(poseState, dt);
 }
 
-const RESIDENT_LOOKS = ["resident", "resident", "resident", "resident"];
 async function loadCharacter() {
   people = await loadPeople({ quality });
   hero = people.createPerson({ look: "hero", height: 1.76, seed: 1, heightAt: (x, z) => floorAt(x, z, player.y) });
@@ -570,11 +570,10 @@ async function loadCharacter() {
   rotor = makeRotor();
   playerMesh.add(rotor);
   scene.add(playerMesh);
-  const cast = (look, opts) => { try { return people.createPerson({ look, ...opts }); } catch { return people.createPerson({ look: "hero", ...opts }); } };
   const count = Math.min(WALKERS.length, quality.settings.crowd);
   for (let i = 0; i < count; i++) {
     const info = WALKERS[i];
-    const person = cast(RESIDENT_LOOKS[i % RESIDENT_LOOKS.length], { height: info.height, seed: 11 + i * 7, name: info.name, role: info.role });
+    const person = people.createPerson({ look: "resident", height: info.height, seed: 11 + i * 7 });
     const mesh = person.root;
     scene.add(mesh);
     const speech = makeSpeech(info.name);
@@ -2499,17 +2498,17 @@ function saveSummary() {
 function resumeSession() {
   const past = save.session();
   if (!past || ![past.x, past.z].every(Number.isFinite)) return false;
-  playSeconds = past.playSeconds || 0;
-  (past.visited || []).forEach((name) => visited.add(name));
+  playSeconds = Number(past.playSeconds) || 0;
+  if (Array.isArray(past.visited)) past.visited.forEach((name) => visited.add(name));
   if (Number.isFinite(past.hour)) sky.setHour(past.hour);
-  if (past.weather) sky.setWeather(past.weather, true);
+  if (typeof past.weather === "string") try { sky.setWeather(past.weather, true); } catch { /* a weather this version does not know */ }
   const ok = (o) => o && [o.x, o.z, o.yaw].every(Number.isFinite) && heightAt(o.x, o.z) > SEA_Y;
   if (ok(past.car)) Object.assign(car, { x: past.car.x, z: past.car.z, yaw: past.car.yaw, speed: 0 });
   if (ok(past.plane)) Object.assign(plane, { x: past.plane.x, z: past.plane.z, yaw: past.plane.yaw, y: heightAt(past.plane.x, past.plane.z) });
   if (heightAt(past.x, past.z) < SEA_Y - 0.4) return true;
   LANDING.x = past.x;
   LANDING.z = past.z;
-  yaw = past.yaw || 0;
+  yaw = Number(past.yaw) || 0;
   viewFirst = !!past.viewFirst;
   return true;
 }
@@ -2534,6 +2533,16 @@ async function benchmark() {
   document.getElementById("toast").classList.add("hidden");
   showBench(report);
   window.__bench = report;
+}
+
+// The worker starts after the first load, so hand it what that load already fetched.
+async function cacheForOffline() {
+  try {
+    await navigator.serviceWorker.register("sw.js");
+    const { active } = await navigator.serviceWorker.ready;
+    const urls = performance.getEntriesByType("resource").map((e) => e.name).filter((u) => u.startsWith(location.origin));
+    active.postMessage({ keep: [...new Set([location.origin + location.pathname, ...urls])] });
+  } catch { /* the game works without it */ }
 }
 
 async function boot() {
@@ -2598,7 +2607,7 @@ async function boot() {
     performance.mark("town-scene-ready");
     resize();
     engine.update(0.016, player, { x: 0, z: 0 });
-    await renderer.compileAsync(scene, camera);
+    await engine.pipeline.prepare(() => renderer.compileAsync(scene, camera));
     performance.mark("town-shaders-ready");
     engine.render(0.016);
     if (!renderer.info.render.triangles || renderer.getContext().isContextLost()) throw new Error("Initial render unavailable");
@@ -2608,6 +2617,8 @@ async function boot() {
     if (!plainOnly) await clouds.reveal();
     clouds.destroy();
     performance.mark("town-clouds-open");
+    // Effects shaders are built while the player looks around, not at the first explosion.
+    (window.requestIdleCallback || (f => setTimeout(f, 3000)))(() => engine.pipeline.prepare(() => engine.fx.prewarm(renderer, camera)).catch(() => {}));
   } catch (err) {
     console.error(err);
     clouds.error("Could not open the town. Reload to try again, or return to the portfolio.");
@@ -2890,7 +2901,7 @@ async function boot() {
 
   clock.start();
   requestAnimationFrame(tick);
-  if ("serviceWorker" in navigator && (location.protocol === "https:" || query.has("sw"))) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || query.has("sw"))) cacheForOffline();
   if (!document.getElementById("plain").classList.contains("hidden")) return;
   if (plainOnly || intro.skip) {
     if (plainOnly) showPlain();

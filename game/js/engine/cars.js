@@ -387,7 +387,7 @@ export function createCar(kind, { quality = null, color = null, flake = null } =
   }
   const blob = new THREE.Mesh(new THREE.PlaneGeometry(s.size.width * 1.42, s.size.length * 1.2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x000000, map: blobTexture(), transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   blob.position.y = 0.025; blob.renderOrder = 1; blob.name = "car-contact"; root.add(blob);
-  const beam = new THREE.Mesh(new THREE.PlaneGeometry(13, 24).rotateX(-Math.PI / 2).rotateY(Math.PI).translate(0, 0.06, s.z[1] + 12.2), new THREE.MeshBasicMaterial({ map: poolTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+  const beam = new THREE.Mesh(new THREE.PlaneGeometry(13, 24).rotateX(-Math.PI / 2).rotateY(Math.PI).translate(0, 0.1, s.z[1] + 12.2), new THREE.MeshBasicMaterial({ map: poolTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -14, polygonOffsetUnits: -40 }));
   beam.visible = false; beam.renderOrder = 1; root.add(beam);
   const node = (x, y, z) => { const o = new THREE.Object3D(); o.position.set(x, y, z); chassis.add(o); return o; };
   const st = { spin: [0, 0, 0, 0], steer: 0, lights: 0 }, L = skin.lamps;
@@ -414,7 +414,7 @@ export function createCar(kind, { quality = null, color = null, flake = null } =
       L[LAMP.head] = 0.12 + on * 7; L[LAMP.tail] = 0.12 + on * 1.4 + (t.braking ? 5 : 0); L[LAMP.brake] = t.braking ? 9 : 0.15 + on * 0.4; L[LAMP.dash] = 0.25 + on * 0.8;
       L[LAMP.left] = L[LAMP.right] = 0.25 + (ind ? 5 * blinkOn : 0); L[LAMP.reverse] = t.reverse ? 5 : 0.1;
       const f = now * 2.2 % 1; L[LAMP.beaconA] = t.siren ? (f < 0.12 || (f > 0.2 && f < 0.32) ? 16 : 0.3) : 0.25; L[LAMP.beaconB] = kind === "taxi" ? 0.35 + night * 2.2 : t.siren ? (f > 0.5 && (f < 0.62 || (f > 0.7 && f < 0.82)) ? 16 : 0.3) : 0.25;
-      beam.visible = on > 0.05 && night > 0.12; if (beam.visible) beam.material.color.setScalar(on * night * 1.6);
+      beam.visible = on > 0.05 && night > 0.12; if (beam.visible) { beam.material.color.setScalar(on * night * 2.6); beam.rotation.set(t.pitch || 0, 0, t.roll || 0); }
     },
     setLod(l) { lod.autoUpdate = l < 0; if (l >= 0) lod.levels.forEach((v, i) => { v.object.visible = i === Math.max(0, l - first); }); },
     dispose() { root.removeFromParent(); skin.dispose(); wheels.forEach(m => m.dispose()); for (const m of [blob, beam]) { m.geometry.dispose(); m.material.dispose(); } },

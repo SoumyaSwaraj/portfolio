@@ -221,6 +221,8 @@ export function createPipeline({ renderer, scene, camera, quality }) {
       api.probe?.("final");
       frame++; fresh = false;
     },
+    /** Compile for the buffer the scene is really drawn to; for the screen, every shader would be built twice. */
+    prepare(start) { renderer.setRenderTarget(rt); try { return start(); } finally { renderer.setRenderTarget(null); } },
     dispose() { unlisten(); canvas.removeEventListener("webglcontextrestored", restored); scene.remove(grab); free(); },
     state() {
       const list = [rt, copy, ao, aoSoft, rays, raysWide, ...history, ...mips].filter(Boolean);

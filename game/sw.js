@@ -50,6 +50,18 @@ async function code(event) {
   }
 }
 
+// The first visit loads before this worker exists; the page sends the list so one visit is enough.
+self.addEventListener("message", event => {
+  if (!Array.isArray(event.data?.keep)) return;
+  event.waitUntil((async () => {
+    for (const address of event.data.keep.slice(0, 600)) {
+      const url = new URL(address, location.href), name = HEAVY.test(url.pathname) ? MEDIA : CODE;
+      if (url.origin !== location.origin || await (await caches.open(name)).match(url.href)) continue;
+      await fetch(url.href).then(r => store(name, url.href, r)).catch(() => {});
+    }
+  })());
+});
+
 self.addEventListener("fetch", event => {
   const { request } = event;
   const url = new URL(request.url);

@@ -110,8 +110,8 @@ def collar(fit, cloth, kind="shirt", stand=.26, fall=.42, gap=.10, name="collar"
 
 def belt(fit, cloth, y, h=.36, thick=.06, name="belt", slot=None, buckle=True, margin=.07, n=64):
     """A band around the clothed waist, following its cross-section."""
-    p = cloth["v"]; m = (np.abs(p[:, 1] - y) < h * .6) & (np.abs(p[:, 0]) < 1.75); q = p[m]; c = np.array([0, y, (q[:, 2].max() + q[:, 2].min()) / 2]); th = np.linspace(-np.pi, np.pi, n, endpoint=False)
-    a = np.arctan2(q[:, 0], q[:, 2] - c[2]); r = np.hypot(q[:, 0], q[:, 2] - c[2]); rr = np.array([r[np.abs(np.angle(np.exp(1j * (a - x)))) < .16].max() for x in th])
+    p = cloth["v"]; m = (np.abs(p[:, 1] - y) < max(h * .6, .24)) & (np.abs(p[:, 0]) < (1.75 if "label" in cloth else 9)); q = p[m]; c = np.array([0, y, (q[:, 2].max() + q[:, 2].min()) / 2]); th = np.linspace(-np.pi, np.pi, n, endpoint=False)
+    a = np.arctan2(q[:, 0], q[:, 2] - c[2]); r = np.hypot(q[:, 0], q[:, 2] - c[2]); rr = np.array([r[np.abs(np.angle(np.exp(1j * (a - x)))) < .24].max() for x in th])
     for _ in range(3): rr = (np.roll(rr, 1) + 2 * rr + np.roll(rr, -1)) / 4
     d = np.stack([np.sin(th), 0 * th, np.cos(th)], 1); ring = c + d * (rr + margin)[:, None]
     rows = [ring + UP * h * a_ + d * b for a_, b in ((-.5, -thick), (-.48, 0), (-.4, .012), (.4, .012), (.48, 0), (.5, -thick))]
@@ -285,7 +285,7 @@ def strap(fit, name, col, pts, slot, n=16, r=.10, lift=.03, tris=130):
 
 def on_head(fit, pieces):
     """Headgear is modelled on one skull; move it to this one."""
-    a, s = np.array([0, 15.927, .385]), np.array([.787, 1.258, .990]); b, t = head_frame(fit)
+    a, s = np.array([0, 16.155, .4998]), np.array([.7009, 1.0823, .9983]); b, t = head_frame(fit)
     for p in pieces: p.v = (p.v - a) * (t / s) + b
     return pieces
 

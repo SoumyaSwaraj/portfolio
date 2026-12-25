@@ -4,17 +4,21 @@
 // the mouths out of the ground; the cave mesh fills them.
 import { SEA_Y, clamp, lerp, smooth, heightAt } from "./world-map.js";
 
-export const MOUTHS = [
+export const CAVE_MOUTHS = [
   { id: "mine", x: 0, z: -157, y: 16.4, r: 5.5, nx: 0, nz: 1 },  // dry hillside door beside the circuit
   { id: "sea", x: 0, z: -308, y: -8, r: 9, nx: 0, nz: -1 },      // drowned arch under the north cliffs
 ];
+/** Set true together with createCaves() in engine/index.js. Until then the ground stays whole. */
+export const CAVES_OPEN = false;
+/** What the terrain cuts. A sealed mouth has a negative radius, wide enough to beat the noise on
+ * the terrain's cut edge, small enough to keep the ferns placed around the door together. */
+export const MOUTHS = CAVE_MOUTHS.map(m => (CAVES_OPEN ? m : { ...m, r: -3 }));
 
-/** Distance in metres to the nearest mouth's edge; negative inside the opening. */
-export function mouthDistance(x, z) {
-  let best = Infinity;
-  for (const m of MOUTHS) best = Math.min(best, Math.hypot(x - m.x, z - m.z) - m.r);
-  return best;
-}
+const gap = (list, x, z) => { let best = Infinity; for (const m of list) best = Math.min(best, Math.hypot(x - m.x, z - m.z) - m.r); return best; };
+/** Distance in metres to the nearest open mouth's edge; negative inside the opening. */
+export const mouthDistance = (x, z) => gap(MOUTHS, x, z);
+/** The same for the caves themselves, open or sealed. */
+export const caveMouthDistance = (x, z) => gap(CAVE_MOUTHS, x, z);
 
 export const CAVE_BOX = { x0: -78, x1: 72, y0: -20, y1: 38, z0: -319, z1: -149 };
 export const CAVERN = { x: -6, y: 2, z: -224, rx: 36, ry: 22, rz: 29 };
@@ -26,7 +30,7 @@ export const REFUGE = { x: 4, y: -4, z: -274, rx: 9, ry: 5.4, rz: 8 };    // air
 export const SHAFT = { ax: -14.5, ay: 18, az: -231, bx: -10, by: 33, bz: -225, ra: 5.2, rb: 3.6 };
 
 // Tunnels: polylines of [x, y, z, radius]. `floor` is how far below the axis the ground lies.
-export const GALLERY = [[0, 15.7, -156, 2.7], [0, 15.5, -161, 2.6], [4, 14.6, -170, 2.6], [10, 12.8, -180, 2.7], [12.5, 10.5, -189, 2.8], [8, 8.6, -197, 3.6], [5, 8.6, -201, 4.4]];
+export const GALLERY = [[0, 15.7, -156, 2.7], [0, 15.5, -161, 2.6], [4, 14.6, -170, 2.6], [10, 12.8, -180, 2.7], [12.5, 10.5, -189, 2.8], [8, 8.6, -197, 3.6], [5, 8.6, -201, 4.4], [13, 7.1, -204, 3.3]];
 const TUNNELS = [
   { pts: GALLERY, floor: 1.95, rough: 0.35 },
   { pts: [[23, 2.6, -216, 3.4], [31, 2.2, -221, 3], [38, 2, -224, 3.6]], floor: 2.2, rough: 0.8 },
@@ -100,7 +104,7 @@ export function caveSdf(x, y, z) {
   let d = 50, rough = 1;
   // Great cavern
   const c = ellipsoid(x, y, z, CAVERN);
-  if (c < 6) {
+  if (c < 6 || (y > 18 && Math.hypot(x + 12, z + 228) < 12)) {
     d = c;
     const s = SHAFT, sx = s.bx - s.ax, sy = s.by - s.ay, sz = s.bz - s.az, t = clamp(((x - s.ax) * sx + (y - s.ay) * sy + (z - s.az) * sz) / (sx * sx + sy * sy + sz * sz), 0, 1);
     d = smin(d, Math.hypot(x - s.ax - sx * t, y - s.ay - sy * t, z - s.az - sz * t) - lerp(s.ra, s.rb, t), 4);
@@ -192,7 +196,7 @@ export function roomAt(x, y, z) {
   return "cavern";
 }
 
-const field = (x, y, z) => (mouthDistance(x, z) < 0 ? caveField : caveSdf)(x, y, z);
+const field = (x, y, z) => (caveMouthDistance(x, z) < 0 ? caveField : caveSdf)(x, y, z);
 /** March from open space until rock, then close in on the surface. dir is -1 for the floor, 1 for the roof. */
 function surface(x, y, z, dir, d) {
   let a = y, step = Math.max(-d * 0.7, 0.12);
@@ -215,7 +219,7 @@ function surface(x, y, z, dir, d) {
 export function caveAt(x, y, z, out = { floor: 0, ceiling: 0, room: "" }) {
   const b = CAVE_BOX;
   if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1 || z < b.z0 || z > b.z1) return null;
-  const mouth = mouthDistance(x, z) < 0;
+  const mouth = caveMouthDistance(x, z) < 0;
   // Standing on the hillside above, even right beside a mouth, is not being inside.
   if (!mouth && (z > -160 || z < -300) && y > heightAt(x, z) - 1) return null;
   let at = y + 0.45, d = field(x, at, z);

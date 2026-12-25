@@ -14,7 +14,7 @@
 import * as THREE from "three";
 import { U, envUniforms } from "./env.js";
 import { SEA_Y, clamp } from "./world-map.js";
-import { MOUTHS, ISLET, SHAFT, caveAt, cavePush, caveClear, caveSdf } from "./caves-map.js";
+import { CAVE_MOUTHS, ISLET, SHAFT, caveAt, cavePush, caveClear, caveSdf } from "./caves-map.js";
 import { ground } from "./terrain.js";
 import { CAVE_LIGHT_GLSL, GLINTS, caveUniforms, rockMaterial, propMaterial } from "./cave-material.js";
 import * as shapes from "./cave-shapes.js";
@@ -447,12 +447,12 @@ export function createCaves({ scene, quality, ocean = null, renderer = null, aud
     ripple(x, z, strength = 1) { caveUniforms.uRipple.value[ring++ % 8].set(x, z, U.uTime.value, strength); },
     update(dt, camera, player = null) {
       light = camera; const { x, y, z } = camera.position;
-      if (!loaded) { if (!promise && MOUTHS.some(m => Math.hypot(x - m.x, z - m.z) < 170)) api.load().catch(e => console.warn("Caves unavailable:", e.message)); return; }
+      if (!loaded) { if (!promise && CAVE_MOUTHS.some(m => Math.hypot(x - m.x, z - m.z) < 170)) api.load().catch(e => console.warn("Caves unavailable:", e.message)); return; }
       const c = caveAt(x, y, z, at), inside = !!c && !(z > -158.5) && !(z < -300), t = U.uTime.value;
       view.inside = inside; view.room = c ? c.room : ""; view.outdoors = !inside || z > -178 || z < -280; view.ocean = !inside || z < -270;
       seen.clear();
       if (inside) for (const r of SEEN[at.room] || []) seen.add(r);
-      else for (const m of MOUTHS) if (Math.hypot(x - m.x, z - m.z) < (m.id === "mine" ? 260 : 420) && (y < 120 || Math.hypot(x - m.x, z - m.z) < 200)) { if (m.id === "mine") { seen.add("gallery"); } else { seen.add("arch"); if (y < SEA_Y + 1 && z > -345) seen.add("tunnel"); } }
+      else for (const m of CAVE_MOUTHS) if (Math.hypot(x - m.x, z - m.z) < (m.id === "mine" ? 260 : 420) && (y < 120 || Math.hypot(x - m.x, z - m.z) < 200)) { if (m.id === "mine") { seen.add("gallery"); } else { seen.add("arch"); if (y < SEA_Y + 1 && z > -345) seen.add("tunnel"); } }
       if (inside && at.room === "cavern") { if (y > SEA_Y) seen.delete("tunnel"); if (z < -236 || x < -24) seen.delete("gallery"); }
       if (inside && at.room === "gallery" && z > -183) for (const r of [...HALVES, "grotto"]) seen.delete(r);
       if (inside && at.room === "tunnel") { if (z < -262) { seen.delete("cavern-nw"); seen.delete("cavern-ne"); } if (x < 24) seen.delete("hall"); if (x > -28) seen.delete("grotto"); }

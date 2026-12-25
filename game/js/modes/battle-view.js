@@ -257,7 +257,7 @@ export function createBattleView({ scene, camera, quality, fx, audio, people = n
         if (n < 48) arms.setMatrixAt(n++, M.compose(V.set(x, y, z), kind === SHOT.grenade ? Q.setFromAxisAngle(W.set(1, 0, 0), P.age[i] * 14) : Q.setFromUnitVectors(Z, W.set(dx, dy, dz)), S.setScalar(big)));
         if (kind === SHOT.missile || kind === SHOT.rocket || kind === SHOT.seeker) {
           if (!shotTrails[i]) { shotTrails[i] = fx.trail("missile"); shotSerial[i] = P.serial[i]; }
-          shotTrails[i].push(x - dx * big * 0.5, y - dy * big * 0.5, z - dz * big * 0.5); fx.glow(x - dx * big * 0.6, y - dy * big * 0.6, z - dz * big * 0.6, 1.7, 15, 7, 2.2);
+          shotTrails[i].push(x - dx * big * 0.5, y - dy * big * 0.5, z - dz * big * 0.5); fx.glow(x - dx * big * 0.6, y - dy * big * 0.6, z - dz * big * 0.6, Math.min(1.7, 0.15 + 0.09 * Math.hypot(x - camera.position.x, y - camera.position.y, z - camera.position.z)), 15, 7, 2.2);
         }
       }
     }

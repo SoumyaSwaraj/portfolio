@@ -22,8 +22,11 @@ class Fit:
         self.member = np.array([A[0] & (self.leg[b] < .97), A[1], A[2], L[1], L[2]])
         # Cloth rests on a slightly idealised torso, as it would over underclothes.
         c = self.body.copy(); m = np.where((c[:, 1] > self.crotch + 3.4) & (c[:, 1] < self.neck[1] - .9) & (c[:, 2] > .5) & (self.arm[b] < .3), 1., 0.); L = g.laplacian(self.skin, len(c)); m = L @ (L @ m)
-        for _ in range(60): c = c + (m * .6)[:, None] * (L @ c - c)
-        self.dressed = np.where((m > 0)[:, None], c + g.normals(c, self.skin) * (m * .04)[:, None], c)
+        for _ in range(40): c = c + (m * .6)[:, None] * (L @ c - c)
+        n = g.normals(c, self.skin); h = np.maximum(((self.body - c) * n).sum(1), 0); e = np.concatenate([self.skin[:, [0, 1]], self.skin[:, [1, 2]], self.skin[:, [2, 0]]])
+        for _ in range(7): k = h.copy(); np.maximum.at(k, e[:, 0], h[e[:, 1]]); np.maximum.at(k, e[:, 1], h[e[:, 0]]); h = k
+        for _ in range(12): h = L @ h
+        self.dressed = c + n * h[:, None]  # a smooth envelope that never dips below the skin
         self.body_n = g.normals(self.body, self.skin); self.collider = g.Collider(self.dressed, g.normals(self.dressed, self.skin), self.member)
 
     def label(self, M, x):
@@ -140,8 +143,9 @@ def top(fit, sleeve=.5, hem=.35, neck=.0, vee=0., arms=(.0, .62, 1., .56, 2., .4
     A = lambda M: np.asarray(M @ fit.arm).ravel()
     def collar(p):  # a tilted ring around the base of the neck, with an optional V at the front
         front = np.clip((p[:, 2] - nz) / .9, 0, 1.3); return ny + .16 + neck - .62 * (p[:, 2] - nz) - p[:, 1] - vee * np.clip(front - np.abs(p[:, 0]) / (wide or max(vee, .4) / .9), 0, 2)
-    def arm_cut(p, M): return np.where(A(M) > .3, (sleeve - lens(p)) * 2.8, 1)
+    def arm_cut(p, M): return (.45 - A(M)) * 2 if sleeve < .1 else np.where(A(M) > .3, (sleeve - lens(p)) * 2.8, 1)
     region = lambda p, M: np.minimum.reduce([p[:, 1] - low + .5, arm_cut(p, M) + .4, ny + 1.2 - p[:, 1]])
-    cut = lambda p, M: np.minimum.reduce([p[:, 1] - low, arm_cut(p, M), collar(p)])
+    sh = fit.J["upperarm01.L"]; hole = lambda p: sh[0] * .97 - np.abs(p[:, 0]) + np.clip(sh[1] - 1.3 - p[:, 1], 0, 1) * 1.5 if sleeve < .1 else np.ones(len(p))
+    cut = lambda p, M: np.minimum.reduce([p[:, 1] - low, arm_cut(p, M), hole(p), collar(p)])
     pin = lambda x: (collar(x) < .2) | (pin_hem & (x[:, 1] < low + .12))
     return cloth(fit, region, cut, dict(torso=body, arm=ramp(*arms)), col or fit.collider, margin, bend=bend, along=along, across=across, pin=pin, **kw)

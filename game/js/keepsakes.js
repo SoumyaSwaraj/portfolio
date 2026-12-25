@@ -1,5 +1,7 @@
 const PASSPORT = "swaraj-passport-v1";
 const POSTER_DB = "swaraj-poster-v1";
+// Slots: "current" is the poster on the wall, "backup" the one before the last import.
+const fallbackKey = slot => (slot === "current" ? POSTER_DB : "swaraj-poster-backup");
 const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_EDGE = 2048;
 const STORE_EDGE = 1280;
@@ -46,49 +48,49 @@ function openPosterDb() {
   });
 }
 
-export async function loadPoster() {
+export async function loadPoster(slot = "current") {
   try {
     const db = await openPosterDb();
     return await new Promise((resolve, reject) => {
       const tx = db.transaction("poster", "readonly");
-      const req = tx.objectStore("poster").get("current");
+      const req = tx.objectStore("poster").get(slot);
       req.onsuccess = () => resolve(req.result || null);
       req.onerror = () => reject(req.error);
     });
   } catch {
     try {
-      return JSON.parse(localStorage.getItem(POSTER_DB) || "null");
+      return JSON.parse(localStorage.getItem(fallbackKey(slot)) || "null");
     } catch {
       return null;
     }
   }
 }
 
-export async function savePoster(record) {
+export async function savePoster(record, slot = "current") {
   try {
     const db = await openPosterDb();
     await new Promise((resolve, reject) => {
       const tx = db.transaction("poster", "readwrite");
-      tx.objectStore("poster").put(record, "current");
+      tx.objectStore("poster").put(record, slot);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
   } catch {
-    localStorage.setItem(POSTER_DB, JSON.stringify(record));
+    localStorage.setItem(fallbackKey(slot), JSON.stringify(record));
   }
 }
 
-export async function clearPoster() {
+export async function clearPoster(slot = "current") {
   try {
     const db = await openPosterDb();
     await new Promise((resolve, reject) => {
       const tx = db.transaction("poster", "readwrite");
-      tx.objectStore("poster").delete("current");
+      tx.objectStore("poster").delete(slot);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
   } catch {
-    localStorage.removeItem(POSTER_DB);
+    localStorage.removeItem(fallbackKey(slot));
   }
 }
 

@@ -1,7 +1,7 @@
 // Progress lives in this browser: small records in localStorage under
 // "swaraj-*", the poster image in IndexedDB. This module adds the running
 // session (where you were, what you flew) and a portable save file.
-import { loadPoster, savePoster } from "../keepsakes.js";
+import { clearPoster, loadPoster, savePoster } from "../keepsakes.js";
 
 const PREFIX = "swaraj-";
 const SESSION = "swaraj-session-v1";
@@ -9,7 +9,7 @@ const BACKUP = "swaraj-backup";
 const FORMAT = "world-of-swaraj-save";
 const VERSION = 1;
 const MAX_FILE = 6 * 1024 * 1024;
-const LOCAL_ONLY = new Set([BACKUP, "swaraj-quality-v1"]); // the preset belongs to the device, not the player
+const LOCAL_ONLY = new Set([BACKUP, "swaraj-quality-v1", "swaraj-poster-v1", "swaraj-poster-backup"]); // the preset belongs to the device; posters travel on their own
 
 let frozen = false;
 let storageFull = false;
@@ -91,8 +91,34 @@ export function createSave({ capture, summary }) {
   // Ask the browser not to evict progress when the disk runs low.
   navigator.storage?.persist?.().catch(() => {});
 
+  const setPoster = (poster, slot) => (poster ? savePoster(poster, slot) : clearPoster(slot));
+  async function replace(next, poster) {
+    flush();
+    frozen = true; // from here on nothing may write the old session over the new one
+    const before = records(), wall = await loadPoster();
+    let touched = false;
+    try {
+      localStorage.setItem(BACKUP, JSON.stringify({ format: FORMAT, version: VERSION, savedAt: Date.now(), summary: summary(), records: before }));
+      touched = true;
+      Object.keys(before).forEach(key => localStorage.removeItem(key));
+      for (const [key, value] of Object.entries(next)) localStorage.setItem(key, value);
+      await setPoster(wall, "backup");
+      await setPoster(poster, "current");
+    } catch {
+      if (touched) {
+        Object.keys(records()).forEach(key => localStorage.removeItem(key));
+        localStorage.removeItem(BACKUP); // makes room: what fitted before fits again
+        for (const [key, value] of Object.entries(before)) localStorage.setItem(key, value);
+        await setPoster(wall, "current").catch(() => {});
+      }
+      frozen = false;
+      throw new Error("This browser could not store the change, so your progress was left as it was.");
+    }
+    location.reload();
+  }
+
   return {
-    session: () => readRecord(SESSION, null),
+    session() { const s = readRecord(SESSION, null); return s && typeof s === "object" && !Array.isArray(s) ? s : null; },
     flush,
     update(dt) {
       timer += dt;
@@ -120,35 +146,16 @@ export function createSave({ capture, summary }) {
     },
     async readFile(file) {
       if (file.size > MAX_FILE) throw new Error("That file is too large to be a save from this game.");
-      return parseSave(await file.text());
+      const save = parseSave(await file.text());
+      if (!Object.keys(save.records).length && !save.poster) throw new Error("That save is empty, so there is nothing to load.");
+      return save;
     },
     /** Replace current progress. The previous state stays restorable until the next import. */
-    async apply(save) {
-      const before = records();
-      const previous = JSON.stringify({ format: FORMAT, version: VERSION, savedAt: Date.now(), summary: summary(), records: before });
-      try {
-        localStorage.setItem(BACKUP, previous);
-        Object.keys(before).forEach(key => localStorage.removeItem(key));
-        for (const [key, value] of Object.entries(save.records)) localStorage.setItem(key, value);
-      } catch {
-        Object.keys(records()).forEach(key => localStorage.removeItem(key));
-        for (const [key, value] of Object.entries(before)) localStorage.setItem(key, value);
-        throw new Error("This browser is out of storage, so nothing was changed.");
-      }
-      if (save.poster) await savePoster(save.poster);
-      frozen = true; // the reload must not write the old session over the new one
-      location.reload();
+    apply: next => replace(next.records, next.poster),
+    async backup() {
+      try { const raw = localStorage.getItem(BACKUP); return raw ? { ...parseSave(raw), poster: await loadPoster("backup") } : null; } catch { return null; }
     },
-    backup() {
-      try { const raw = localStorage.getItem(BACKUP); return raw ? parseSave(raw) : null; } catch { return null; }
-    },
-    reset() {
-      frozen = true;
-      try {
-        localStorage.setItem(BACKUP, JSON.stringify({ format: FORMAT, version: VERSION, savedAt: Date.now(), summary: summary(), records: records() }));
-        Object.keys(records()).forEach(key => localStorage.removeItem(key));
-      } catch { /* private mode */ }
-      location.reload();
-    },
+    hasBackup() { try { return !!localStorage.getItem(BACKUP); } catch { return false; } },
+    reset: () => replace({}, null),
   };
 }

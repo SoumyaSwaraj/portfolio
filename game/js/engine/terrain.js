@@ -428,7 +428,6 @@ vec3 shadeGround() {
 #ifdef CAUSTICS
   if (depth > 0.0 && dist < 120.0) colour *= mix(caustics(p, depth), vec3(1.0), smoothstep(50.0, 120.0, dist));
 #endif
-  if (uBelow > 0.5) colour *= waterLight(depth);   // from above, the sea surface already accounts for this
   // Relief also shades itself when the sun is low.
   float rake = dot(bump.xz, uSunDir.xz) / max(uSunDir.y + 0.25, 0.3);
   cavity = mix(cavity, 1.0, tops.x * 0.75 + tops.z * 0.6);

@@ -167,7 +167,8 @@ void main() {
   vP = vec2(position.y, mix(iTa.w, iTb.w, e)); vTint = iTint; vK = clamp(k, 0.0, 1.0); vAge = age; vHot = iShape.w; vWide = size;
   vL = vec3(dot(uSunDir, side), dot(uSunDir, toCam), uSunDir.y);
   vHaze = vec4(hazeColor(-toCam, uSunDir, uHorizonColor, uSunGlow), hazeAmount(cameraPosition, c, uHaze));
-  vTint.a *= smoothstep(0.5, 4.0, distance(cameraPosition, c));
+  // A ribbon seen along its length has no shape to show, so it thins out there.
+  vTint.a *= smoothstep(0.5, 4.0 + size * 2.0, distance(cameraPosition, c)) * smoothstep(0.03, 0.4, sl);
   gl_Position = projectionMatrix * viewMatrix * vec4(c + side * position.y * size, 1.0);
 }`;
 const TRAIL_FRAG = `

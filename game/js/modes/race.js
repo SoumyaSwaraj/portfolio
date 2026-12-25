@@ -21,7 +21,7 @@ export const RACE_CARS = {
 };
 const RIVALS = [["gt", 0x8a1410, "Inês"], ["hyper", 0xd8d4c8, "Marek"], ["rally", 0x1c4c8c, "Aiko"], ["gt", 0x1d5a34, "Tomás"], ["hyper", 0xd98a12, "Leila"], ["gt", 0x23252a, "Oskar"], ["rally", 0xe4e0d4, "Nadia"]];
 const TEXT = {
-  grandprix: { title: "Coastal Grand Prix", text: "Seven rivals, three laps of the island." }, trial: { title: "Time Trial", text: "Empty road. Beat your ghost." }, drones: { title: "Outrun the Drones", text: "Two laps under fire. Slide to charge nitro, burn it to knock them down." },
+  grandprix: { title: "Coastal Grand Prix", text: "A full grid, three laps of the island." }, trial: { title: "Time Trial", text: "Empty road. Beat your ghost." }, drones: { title: "Outrun the Drones", text: "Two laps under fire. Slide to charge nitro, burn it to knock them down." },
 };
 const KEY = "swaraj-race-v1", UP = new THREE.Vector3(0, 1, 0);
 
@@ -74,11 +74,12 @@ export function createRace(ctx) {
     profile = speedProfile(track, CAR_TUNING[opts.car], { grip: 0.95 });
     nitro = createNitro(opts.type === "drones" ? 0.5 : 0.3); steer = throttle = brake = 0; combo = passT = 0; slow = 1; place = cars.length;
     const best = store[recordKey()]; bestAtStart = best?.lap ?? Infinity;
-    if (opts.type === "trial" && best?.ghost?.length > 60) { ghost = { view: ghostCar(best.kind || opts.car), data: best.ghost }; scene.add(ghost.view.root); }
+    if (opts.type === "trial" && best?.ghost?.length > 60) showGhost(opts.car, best.ghost);
     if (opts.type === "drones") swarm = createHunters();
     gatherCrowd(); camYaw.v = me.car.yaw;
   }
   let profile = null;
+  function showGhost(kind, data) { if (ghost) ghost.data = data; else { ghost = { view: ghostCar(kind), data }; scene.add(ghost.view.root); } }
   function ghostCar(kind) {
     const c = createCar(kind, { quality }), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: {}, vertexShader: "varying float vF; void main() { vec4 p = vec4(position, 1.0); vec3 n = normal;\n#ifdef USE_INSTANCING\np = instanceMatrix * p; n = mat3(instanceMatrix) * n;\n#endif\nvec4 q = modelViewMatrix * p; n = normalize(normalMatrix * n); vF = pow(1.0 - abs(dot(n, normalize(q.xyz))), 2.0); gl_Position = projectionMatrix * q; }", fragmentShader: "varying float vF; void main() { gl_FragColor = vec4(vec3(0.35, 0.75, 1.1) * (0.06 + vF * 0.9), 1.0); }" });
     c.root.traverse(o => { if (o.isMesh) { if (o === c.blob || o === c.beam || o.material === c.skin.glass) o.visible = false; else { o.material = m; o.castShadow = false; } } }); c.beam.material.visible = false;
@@ -160,7 +161,7 @@ export function createRace(ctx) {
     go("menu"); opts.type ??= "grandprix"; preview();
     hud.menu({ events: TEXT, cars: RACE_CARS, levels: DIFFICULTY, tuning: CAR_TUNING, choice, records: store, onChange(c) { const again = c.car !== choice.car; choice = c; if (again) preview(); }, onStart() { Object.assign(opts, choice, { laps: choice.type === "drones" ? 2 : 3 }); store.choice = choice; save(); begin(); }, onClose: exit });
   }
-  function preview() { opts.car = choice.car; opts.laps = 3; const keep = opts.type; opts.type = "trial"; clearCars(); dressing.reset(); skids.clear(); me = addCar(choice.car, RACE_CARS[choice.car].color, "You", 0, null); opts.type = keep; profile = null; }
+  function preview() { opts.car = choice.car; opts.laps = 3; const keep = opts.type; opts.type = "trial"; clearCars(); dressing.reset(); skids.clear(); me = addCar(choice.car, RACE_CARS[choice.car].color, "You", 4, null); opts.type = keep; profile = null; }
 
   function finish(e) {
     if (e !== me) return;
@@ -168,7 +169,7 @@ export function createRace(ctx) {
     go("photo"); slow = 0.16; shot.t = 0; shot.close = close; hud.flash(); audio?.play?.("shutter"); audio?.play?.(rank === 1 || opts.type !== "grandprix" ? "fanfare" : "confirm"); audio?.music?.(rank === 1 ? "triumph" : "calm");
     hud.film(true, opts.type === "grandprix" ? (close ? "Photo finish" : rank === 1 ? "Winner" : `${ordinal(rank)} place`) : opts.type === "drones" ? "You made it" : "Session complete");
     const best = Math.min(...me.progress.laps), rec = store[recordKey()] ||= {}, record = !(rec.lap <= best);
-    if (record) { rec.lap = best; rec.kind = opts.car; if (opts.type === "trial" && bestGhost.length) rec.ghost = bestGhost; }
+    if (record) { rec.lap = best; if (opts.type === "trial" && bestGhost.length) rec.ghost = bestGhost; }
     const total = me.progress.finishTime, fastest = !(rec.total <= total); if (fastest) rec.total = total; if (opts.type === "grandprix") rec.place = Math.min(rec.place || 99, rank);
     save(); result = { rank, best, total, record, order, drones: swarm?.downed || 0 };
     const points = opts.type === "grandprix" ? [1000, 700, 500, 300, 200, 100, 50, 50][rank - 1] : opts.type === "drones" ? 600 + Math.round(me.armour * 400) : record ? 500 : 100; ctx.addScore?.(points); result.points = points;
@@ -253,7 +254,7 @@ export function createRace(ctx) {
     if (time > D) return true; return time > 0.7 && !!(input?.pressed?.("Enter") || input?.pressed?.("Space") || input?.hit?.("race-nitro"));
   }
   function finishShot() { const p = track.at(0), s = track.half + 1.0, c = me.car, k = clamp(time / 1.6, 0, 1), x = p.x + p.lx * s + p.tx * 5.5, z = p.z + p.lz * s + p.tz * 5.5; aim(x, heightAt(x, z) + 0.8, z, c.pose.x, c.pose.y + 0.6, c.pose.z, lerp(46, 34, k)); }
-  function orbit(dt) { const c = me.car.pose, a = c.yaw + 0.62 + Math.sin(U.uTime.value * 0.13) * 0.45, r = camera.aspect < 0.9 ? 8.4 : 6.1, shift = camera.aspect < 0.9 ? 0 : -1.35, sx = Math.cos(a) * shift, sz = -Math.sin(a) * shift; aim(c.x + Math.sin(a) * r, c.y + 1.25, c.z + Math.cos(a) * r, c.x + sx, c.y + (camera.aspect < 0.9 ? -0.9 : 0.55), c.z + sz, 38); }
+  function orbit(dt) { const c = me.car.pose, a = c.yaw + 0.62 + Math.sin(U.uTime.value * 0.13) * 0.45, r = camera.aspect < 0.9 ? 7 : 6.1, shift = camera.aspect < 0.9 ? 0 : -1.35, sx = Math.cos(a) * shift, sz = -Math.sin(a) * shift; aim(c.x + Math.sin(a) * r, c.y + 1.25, c.z + Math.cos(a) * r, c.x + sx, c.y + (camera.aspect < 0.9 ? -0.9 : 0.55), c.z + sz, camera.aspect < 0.9 ? 46 : 38); }
 
   // ---- frame -------------------------------------------------------------
   function simulate(dt) {
@@ -283,7 +284,7 @@ export function createRace(ctx) {
   function lapEvent(e, event) {
     if (e !== me) return;
     const p = me.progress;
-    if (opts.type === "trial") { if (p.newBest && !(p.best > bestAtStart)) { bestGhost = recorder.take(); if (ghost) ghost.data = bestGhost; bestAtStart = p.best; } else if (p.newBest && !isFinite(bestAtStart)) { bestGhost = recorder.take(); bestAtStart = p.best; } recorder.begin(); }
+    if (opts.type === "trial") { if (p.newBest && p.best < bestAtStart) { bestGhost = recorder.take(); bestAtStart = p.best; showGhost(opts.car, bestGhost); } recorder.begin(); }
     if (event === "finish") { finish(e); return; }
     audio?.play?.("confirm"); hud.call(p.lap === opts.laps - 1 ? "Final lap" : `Lap ${p.lap + 1}`, `${formatTime(p.lastLap)}${p.newBest && p.lap > 1 ? ", your best yet" : ""}`, 2200);
   }

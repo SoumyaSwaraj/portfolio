@@ -30,12 +30,14 @@ vec3 deepScatter(vec3 dir, float camDepth) {
 }
 vec3 throughWater(vec3 c, vec3 p) {
   vec3 d = p - cameraPosition; float dist = length(d), deep = clamp(uDeep.y - p.y, 0.0, 40.0), camDepth = max(uDeep.y - cameraPosition.y, 0.0);
+#ifndef LAYERS_USED   /* the ground already lights its own seabed */
   if (uDeep.w > 0.0 && deep > 0.02) {
     vec3 n = cross(dFdx(p), dFdy(p)); float facing = clamp(abs(n.y) / max(length(n), 1e-9) * 1.4 - 0.15, 0.0, 1.0);
     float k = uDeep.w * facing * smoothstep(0.0, 0.7, deep) * exp(-deep * 0.10) * (1.0 - smoothstep(14.0, 34.0, dist));
     if (k > 0.01) { vec2 q = (p.xz - uDeepSun.xz / max(uDeepSun.y, 0.3) * p.y) * 0.62; c *= 1.0 + k * (min(causticNet(mod(q, 6.2831853) - 250.0, uDeep.z * 0.55), 2.6) * 1.5 - 0.42); }
   }
-  c *= exp(-vec3(0.155, 0.030, 0.021) * deep);
+  c *= exp(-vec3(0.260, 0.066, 0.040) * deep);
+#endif
   vec3 away = exp(-vec3(0.215, 0.066, 0.054) * dist);
   return c * away + deepScatter(d / max(dist, 1e-4), camDepth) * (1.0 - exp(-vec3(0.085, 0.075, 0.072) * dist));
 }`;
@@ -138,7 +140,7 @@ export function createUnderwater({ scene, camera, quality, ocean = null, sky = n
     if (top) { aAt.clearUpdateRanges(); aAt.addUpdateRange(0, top * 3); aAt.needsUpdate = true; aData.clearUpdateRanges(); aData.addUpdateRange(0, top * 4); aData.needsUpdate = true; }
   }
 
-  const tint = new THREE.Color(), lit = new THREE.Color(), was = new THREE.Vector3(NaN), sun = new THREE.Vector3(); let inCave = 0, spark = 0, heard = "", amount = 0, coloured = -1;
+  const murk = scene.getObjectByName("murk"), tint = new THREE.Color(), lit = new THREE.Color(), was = new THREE.Vector3(NaN), sun = new THREE.Vector3(); let inCave = 0, spark = 0, heard = "", amount = 0, coloured = -1;
   const api = {
     medium: "air", depth: 0, fill,
     surfaceAt: (x, z) => (caves?.visibility().inside && z > -290 ? SEA_Y : ocean?.heightAt?.(x, z) ?? SEA_Y),
@@ -158,7 +160,7 @@ export function createUnderwater({ scene, camera, quality, ocean = null, sky = n
         const e = 0.2 + 0.8 * high, g = U.uDeepGlow.value.setRGB(0.016 * (sunC.r * e + skyC.r) + 0.0004, 0.135 * (sunC.g * e * 0.5 + skyC.g) + 0.0022, 0.185 * (sunC.b * e * 0.55 + skyC.b) + 0.0048);
         if (inCave) g.lerp(tint.setRGB(lit.r * 0.02 + 0.0008, lit.g * 0.085 + 0.004, lit.b * 0.105 + 0.006), inCave);
         // Plain haze for shaders that only know the shared uniforms.
-        U.uHaze.value.set(0.085, 0.0001, SEA_Y, 1); U.uHorizonColor.value.copy(g); U.uSunGlow.value.setRGB(0, 0, 0); U.uWet.value = Math.max(U.uWet.value, 0);
+        U.uHaze.value.set(0.085, 0.0001, SEA_Y, 1); U.uHorizonColor.value.setRGB(g.r * 0.5 * Math.exp(-api.depth * 0.15), g.g * 0.5 * Math.exp(-api.depth * 0.04), g.b * 0.5 * Math.exp(-api.depth * 0.024)); U.uSunGlow.value.setRGB(0, 0, 0);
       } else if (inside) {
         const h = U.uHaze.value; h.set(lerp(h.x, 0.0065, inCave), 0.0002, SEA_Y, 1); U.uHorizonColor.value.lerp(tint.setRGB(lit.r * 0.075 + 0.002, lit.g * 0.08 + 0.003, lit.b * 0.09 + 0.005), inCave); U.uSunGlow.value.multiplyScalar(1 - inCave);
       }
@@ -168,7 +170,7 @@ export function createUnderwater({ scene, camera, quality, ocean = null, sky = n
       else if (sky && coloured > 0 && "ambient" in sky) sky.ambient = 1;
       coloured = inCave;
 
-      backdrop.visible = under;
+      backdrop.visible = under; if (murk && under) murk.visible = false;
       shafts.visible = under && high > 0.05 && api.depth < 22 && !inside; quad.instanceCount = n.shafts;
       if (shafts.visible) shaftUniforms.uShaft.value.setRGB(0.10 * sunC.r, 0.30 * sunC.g, 0.30 * sunC.b).multiplyScalar(high * (1 - env.cloud * 0.6) * Math.exp(-api.depth * 0.07) * 0.75);
       snow.visible = under || (inside && !hall?.outdoors); snowGeo.setDrawRange(0, under ? n.snow : Math.round(n.snow * 0.4));

@@ -131,11 +131,22 @@ def lashes(base, S):
     return merge(out)
 
 
+COVER = dict(cap=16.50, hat=16.62)
+
+
+def under_hat(S, c, rim):
+    """Press hair flat beneath a brim and drop the strands nobody can see."""
+    v = c["v"]; tree = cKDTree(S.v); n = g.normals(S.v, preview.tris(S.q)); i = tree.query(v)[1]; k = ss(rim - .45, rim - .02, v[:, 1])[:, None]; c["v"] = v * (1 - k) + (S.v[i] + n[i] * .035) * k; t = c["t"]; t = t[(v[t][:, :, 1] < rim + .12).any(1)]; c["t"], keep = g.compact(t)
+    for a in c:
+        if a != "t": c[a] = c[a][keep]
+    return c
+
+
 def build(style, base, S):
-    levels = [merge(STYLES[style](S, k)) for k in (1., .34, .13)]; lash = lashes(base, S); n0 = len(levels[0]["v"]); levels[0] = merge([levels[0], lash]); W = rig.weight_matrix(base); out = merge(levels); lids = np.zeros(len(out["v"]), bool); lids[n0:n0 + len(lash["v"])] = True
+    name, _, cover = style.partition("."); levels = [under_hat(S, merge(STYLES[name](S, k)), COVER[cover]) if cover else merge(STYLES[name](S, k)) for k in (.72, .28, .11)]; lash = lashes(base, S); n0 = len(levels[0]["v"]); levels[0] = merge([levels[0], lash]); W = rig.weight_matrix(base); out = merge(levels); lids = np.zeros(len(out["v"]), bool); lids[n0:n0 + len(lash["v"])] = True
     idx, o = [], 0
     for l in levels: idx.append(l["t"] + o); o += len(l["v"])
-    w = np.zeros((len(out["v"]), len(rig.NAMES))); y = out["v"][:, 1]; loose = ss(15.75, 14.6, y) * .8 + ss(-.75, -1.1, out["v"][:, 2]) * .45 * (style == "tail"); loose = np.clip(loose, 0, .9); w[:, rig.INDEX["head"]] = 1 - loose; w[:, rig.INDEX["hair"]] = loose
+    w = np.zeros((len(out["v"]), len(rig.NAMES))); y = out["v"][:, 1]; loose = ss(15.75, 14.6, y) * .8 + ss(-.75, -1.1, out["v"][:, 2]) * .45 * (name == "tail"); loose = np.clip(loose, 0, .9); w[:, rig.INDEX["head"]] = 1 - loose; w[:, rig.INDEX["hair"]] = loose
     if lids.any(): tree = cKDTree(S.v); d, i = tree.query(out["v"][lids], k=6); q = 1 / (d + .003) ** 2; w[lids] = (W[i] * (q / q.sum(1, keepdims=True))[..., None]).sum(1)
     return dict(out, idx=idx, W=w, lids=lids)
 
