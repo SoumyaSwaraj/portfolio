@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Vehicle bench</title>
+<style>html,body{margin:0;height:100%;background:#222;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","three/addons/":"../vendor/three/addons/"}}</script>
+</head><body><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { U } from "../js/engine/env.js";
+import { createQuality } from "../js/engine/quality.js";
+import { studio } from "./studio.js";
+
+const q = new URLSearchParams(location.search);
+const canvas = document.getElementById("c");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+const quality = createQuality(renderer.getContext());
+const S = studio(renderer, quality);
+const { scene, camera } = S;
+const H = window.H = { THREE, renderer, scene, camera, quality, U, S, items: {} };
+let subject = null;
+
+H.load = async name => {
+  if (H.items[name]) return H.items[name];
+  if (name.endsWith(".glb")) {
+    const g = (await new GLTFLoader().loadAsync("../assets/models/vehicles/" + name)).scene;
+    g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+    return H.items[name] = { root: g, size: { length: 3.6, height: 1.4 } };
+  }
+  const cars = q.has("nocars") ? null : await import("../js/engine/cars.js");
+  if (cars?.CARS?.[name]) return H.items[name] = cars.createCar(name, { quality });
+  const boats = q.has("nocars") ? null : await import("../js/engine/boats.js");
+  if (boats?.BOATS?.[name]) return H.items[name] = boats.createBoat(name, { quality });
+  const air = await import("../js/engine/aircraft.js");
+  return H.items[name] = air.createAircraft(name, { quality });
+};
+// view: yaw, pitch in degrees, distance in vehicle lengths, look height share
+H.show = async (name, { yaw = 35, pitch = 10, dist = 1.5, fov = 32, at = [0, 0.45, 0], state = {}, lod, y } = {}) => {
+  subject?.root.removeFromParent();
+  subject = await H.load(name);
+  scene.add(subject.root);
+  y ??= subject.ground || 0;
+  subject.root.position.y = y;
+  subject.set?.({ dt: 0.016, ...state });
+  if (lod !== undefined) subject.setLod?.(lod);
+  const L = subject.size.length, a = yaw * Math.PI / 180, p = pitch * Math.PI / 180, d = L * dist;
+  const c = new THREE.Vector3(at[0], y + (subject.ground ? at[1] * 0.3 : at[1]) * subject.size.height, at[2]);
+  camera.fov = fov; camera.updateProjectionMatrix();
+  camera.position.set(c.x + Math.sin(a) * Math.cos(p) * d, c.y + Math.sin(p) * d, c.z + Math.cos(a) * Math.cos(p) * d);
+  camera.position.y = Math.max(camera.position.y, 0.12);
+  camera.lookAt(c);
+  S.fit(L);
+  renderer.render(scene, camera);
+  return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures };
+};
+const resize = () => { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+addEventListener("resize", resize); resize();
+H.ready = true;
+const kind = q.get("kind") || "alpine";
+if (!q.has("manual")) {
+  let yaw = +(q.get("yaw") ?? 35), pitch = 10, dist = 1.6, t = 0, last = performance.now();
+  addEventListener("pointermove", e => { if (e.buttons) { yaw -= e.movementX * 0.4; pitch = Math.max(1, Math.min(80, pitch + e.movementY * 0.3)); } });
+  addEventListener("wheel", e => { dist *= 1 + e.deltaY * 0.001; });
+  const loop = async now => { const dt = (now - last) / 1000; last = now; t += dt; await H.show(kind, { yaw, pitch, dist, state: { dt, speed: 8, throttle: 0.8, steer: Math.sin(t) * 0.4, roll: Math.sin(t), pitch: Math.cos(t), yaw: Math.sin(t) } }); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+}
+</script></body></html>

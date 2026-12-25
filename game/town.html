@@ -22,6 +22,9 @@
   <link rel="stylesheet" href="css/modules/cloud-intro.css" />
   <link rel="stylesheet" href="css/modules/wormhole.css" />
   <link rel="stylesheet" href="css/modules/keep-books.css" />
+  <link rel="stylesheet" href="css/modules/ops.css" />
+  <link rel="stylesheet" href="css/modules/race.css" />
+  <link rel="stylesheet" href="css/modules/settings.css" />
   <script type="importmap">
     {
       "imports": {
@@ -67,15 +70,19 @@
         <button class="pill" type="button" data-plain="about">About</button>
         <button class="pill" type="button" data-plain="work">Work</button>
         <button class="pill" type="button" data-plain="contact">Contact</button>
+        <button class="pill" type="button" id="btn-ops">Missions</button>
         <button class="pill" type="button" id="btn-map">Map</button>
+        <button class="pill" type="button" id="btn-settings">Settings</button>
         <button class="pill" type="button" id="btn-leave">Plain view</button>
         <a class="pill" href="portfolio/">Portfolio</a>
       </nav>
     </div>
-    <p class="hint" id="hint">WASD walk · drag to look · E enter or read · Space jump · F personal flight · V first or third person · Shift sprint · M map</p>
+    <p class="hint" id="hint">WASD walk · drag to look · E enter or read · Space jump · F personal flight · V first or third person · Shift sprint · O missions · M map</p>
     <div class="journal" id="journal">Town chronicle</div>
     <div class="prompt hidden" id="prompt">E · Read</div>
   </div>
+
+  <p id="toast" class="hidden" role="status"></p>
 
   <div id="touch" class="hidden">
     <div class="stick" id="stick" aria-label="Move">

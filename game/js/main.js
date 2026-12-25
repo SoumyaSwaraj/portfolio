@@ -1,18 +1,28 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { createEngine } from "./engine/index.js";
+import { env } from "./engine/env.js";
+import { heightAt, CIRCUIT, RUNWAY, SEA_Y } from "./engine/world-map.js";
+import { loadPeople } from "./engine/people.js";
+import { createCar } from "./engine/cars.js";
+import { createSave } from "./engine/save.js";
+import { createSettings } from "./engine/settings.js";
+import { runBench, showBench } from "./engine/bench.js";
+import { createInput } from "./modes/input.js";
+import { createHud } from "./modes/hud.js";
+import { createDirector } from "./modes/director.js";
+import { createRace } from "./modes/race.js";
+import { createBoatRace } from "./modes/boat-race.js";
+import { createPlayerCraft, bindFlight } from "./modes/player-craft.js";
 import { PERSON, WORK, MISSIONS, ACHIEVEMENTS, TENETS } from "./content.js";
 import { buildTown, resolveCircle, cameraClear, routeBetween, onRoad, pullToRoad } from "./town.js";
 import { loadPlane } from "./objplane.js";
-import { buildSky } from "./sky.js";
-import { toon, toonGradient } from "./toon.js";
 import { mountGames } from "./games.js";
 import {
-  buildAlpineTourer, loadAlpineCar, dressAlpineCabin, dressPlane,
-  setAlpineCabinView, setPlaneCabinView, updateAlpineCar, updateAlpineCabin, updatePlaneInstruments,
+  loadAlpineCar, dressAlpineCabin, setAlpineCabinView, updateAlpineCar, updateAlpineCabin, dressPlane,
 } from "./vehicles.js";
 import { sweepPedestrians, recoverPedestrian } from "./traffic.js";
-import { drive, resolveCar, trafficSpeed, HALF_WIDTH, HALF_LENGTH } from "./driving.js";
-import { terrainGrade, sampleTerrain } from "./terrain.js";
+import { drive, resolveCar, trafficSpeed, createCarPhysics, HALF_WIDTH, HALF_LENGTH } from "./driving.js";
 import {
   WALKERS, DRIVERS, phaseAt, loadMemory, rememberMeet, rememberMatch,
   dialogueFor, chooseGoal, reactionFor, driverThink,
@@ -27,9 +37,9 @@ import { createCloudIntro } from "./modules/cloud-intro.js";
 import { createMinimap } from "./modules/minimap.js";
 import { createWormholeReturn } from "./modules/wormhole.js";
 import {
-  createProceduralIslands, MAIN_ISLAND_EXTENT, MAIN_ISLAND_RADIUS, OCEAN_Y,
+  createProceduralIslands, MAIN_ISLAND_EXTENT, MAIN_ISLAND_RADIUS,
 } from "./modules/procedural-islands.js";
-import { furnishGeneratedHouse, toWorldBoxes } from "./modules/house-interiors.js";
+import { furnishGeneratedHouse, houseWalls, toWorldBoxes } from "./modules/house-interiors.js";
 import { createKeepBooks } from "./modules/keep-books.js";
 
 const canvas = document.getElementById("view");
@@ -66,17 +76,15 @@ const intro = {
 const LANDING = { x: 0, z: 9 };
 const clouds = createCloudIntro(document.querySelector("#boot"));
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobilePerf, powerPreference: "high-performance" });
-renderer.setPixelRatio(Math.min(devicePixelRatio, mobilePerf ? 1.15 : 1.5));
-renderer.setSize(innerWidth, innerHeight);
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.NoToneMapping;
-renderer.shadowMap.enabled = !mobilePerf;
-renderer.shadowMap.type = THREE.PCFShadowMap;
-
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(innerWidth < 720 ? 58 : 50, innerWidth / innerHeight, 0.12, 1800);
-renderer.setClearColor(0x8eb7f0, 1);
+const camera = new THREE.PerspectiveCamera(innerWidth < 720 ? 58 : 50, innerWidth / innerHeight, 0.2, 6000);
+const engine = createEngine({ canvas, scene, camera });
+const { renderer, quality, sky, audio, fx, meter, world } = engine;
+const sampleTerrain = heightAt;
+const terrainGrade = (x, z, heading) => {
+  const sx = Math.sin(heading) * 1.1, cz = Math.cos(heading) * 1.1;
+  return (heightAt(x + sx, z + cz) - heightAt(x - sx, z - cz)) / 2.2;
+};
 const clock = new THREE.Clock();
 const loader = new GLTFLoader();
 const textureLoader = new THREE.TextureLoader();
@@ -90,11 +98,9 @@ let controlLock = false;
 let wormhole = null;
 let keepBooks = null;
 let islands = null;
-let ocean = null;
 const generatedCamBoxes = [];
 const generatedHouseIds = new Set();
 const GUILD_AWARDS = "swaraj-guild-awards-v1";
-const sky = buildSky(scene, mobilePerf);
 const residentMemory = loadMemory();
 let townPhase = "morning";
 let thinkMs = 0;
@@ -136,9 +142,8 @@ const plane = {
 };
 
 let playerMesh = null;
-let mixer = null;
-let idleAction = null;
-let walkAction = null;
+let people = null;
+let hero = null;
 const npcs = [];
 const npcCars = [];
 let gatherUntil = 0;
@@ -160,21 +165,8 @@ function inputAxes() {
   return { ix, iz, mag: Math.min(1, mag) };
 }
 
-function flightUnbound() {
-  return flying || (mode === "plane" && plane.airborne);
-}
-
 function onMainTerrain(x, z) {
   return Math.abs(x) <= MAIN_ISLAND_EXTENT && Math.abs(z) <= MAIN_ISLAND_EXTENT;
-}
-
-function clampTown(body, pad) {
-  if (flightUnbound()) return;
-  if (islands?.groundHeight(body.x, body.z) != null) return;
-  if (!onMainTerrain(body.x, body.z)) return;
-  const lim = town.bounds - pad;
-  body.x = THREE.MathUtils.clamp(body.x, -lim, lim);
-  body.z = THREE.MathUtils.clamp(body.z, -lim, lim);
 }
 
 function toRoomLocal(room, x, z) {
@@ -264,33 +256,6 @@ function placeOutsideHouse() {
   return room;
 }
 
-function clearRidgeCamera(point) {
-  const dist = Math.hypot(point.x, point.z);
-  if (dist < 98.4 || dist > 128) return point;
-  const scale = 97.6 / dist;
-  point.x *= scale;
-  point.z *= scale;
-  point.y = Math.max(point.y, floorAt(point.x, point.z, point.y) + 2.4);
-  return point;
-}
-
-function localHouseWalls(spec) {
-  const walls = [];
-  const wallBox = (x, z, w, d, y0, y1) => {
-    walls.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: y0, maxY: y1 });
-  };
-  const halfD = spec.d / 2;
-  const doorGap = 1.34;
-  const wall = 0.42;
-  wallBox(0, -halfD, spec.w, wall, 0, spec.h);
-  wallBox(-spec.w / 2, 0, wall, spec.d, 0, spec.h);
-  wallBox(spec.w / 2, 0, wall, spec.d, 0, spec.h);
-  const side = (spec.w - doorGap) / 2;
-  wallBox(-spec.w / 2 + side / 2, halfD, side, wall, 0, spec.h);
-  wallBox(spec.w / 2 - side / 2, halfD, side, wall, 0, spec.h);
-  return walls;
-}
-
 function resolveIslandHouses(x, z, r, y) {
   if (!islands) return { x, z };
   let px = x;
@@ -301,7 +266,7 @@ function resolveIslandHouses(x, z, r, y) {
     const room = { x: house.origin.x, z: house.origin.z, yaw: house.yaw || 0 };
     const local = toRoomLocal(room, px, pz);
     if (Math.abs(local.x) > spec.w / 2 + 2.2 || Math.abs(local.z) > spec.d / 2 + 2.2) continue;
-    const hit = resolveCircle(local.x, local.z, r, localHouseWalls(spec), Math.max(0.2, y - house.origin.y + 0.9));
+    const hit = resolveCircle(local.x, local.z, r, houseWalls(spec), Math.max(0.2, y - house.origin.y + 0.9));
     const world = toRoomWorld(room, hit.x, hit.z);
     px = world.x;
     pz = world.z;
@@ -313,32 +278,6 @@ function playerIsOffMainIsland() {
   if (!playing || intro.phase !== "done") return false;
   if (islands?.groundHeight(player.x, player.z) != null) return true;
   return Math.hypot(player.x, player.z) > MAIN_ISLAND_RADIUS || !onMainTerrain(player.x, player.z);
-}
-
-function makeOcean() {
-  const mesh = new THREE.Mesh(
-    new THREE.CircleGeometry(2400, 72),
-    toon({ color: 0x3b7eae }),
-  );
-  mesh.rotation.x = -Math.PI / 2;
-  mesh.position.y = OCEAN_Y;
-  mesh.name = "ocean";
-  mesh.frustumCulled = false;
-  mesh.receiveShadow = false;
-  return mesh;
-}
-
-function followWorld(focus) {
-  if (ocean && focus) {
-    ocean.position.x = focus.x;
-    ocean.position.z = focus.z;
-    ocean.position.y = OCEAN_Y;
-  }
-  if (scene.fog && focus) {
-    const farFlight = flightUnbound() || Math.hypot(focus.x, focus.z) > MAIN_ISLAND_RADIUS;
-    scene.fog.near = farFlight ? (mobilePerf ? 120 : 170) : (mobilePerf ? 86 : 120);
-    scene.fog.far = farFlight ? (mobilePerf ? 380 : 560) : (mobilePerf ? 210 : 280);
-  }
 }
 
 function stripGeneratedHouse(houseId) {
@@ -461,31 +400,8 @@ function returnPlayerToMainIsland() {
   updateCamera(0);
 
   town.stream?.ensureAround(player.x, player.z);
+  engine.cut();
   document.getElementById("hud-place").textContent = "Swaraj Town";
-}
-
-async function loadFigure(file, height) {
-  const gltf = await loader.loadAsync(file);
-  const model = gltf.scene;
-  model.traverse((o) => {
-    if (!o.isMesh) return;
-    const map = o.material?.map || null;
-    if (map) map.colorSpace = THREE.SRGBColorSpace;
-    o.material = new THREE.MeshToonMaterial({
-      map,
-      color: 0xffffff,
-      gradientMap: toonGradient(),
-    });
-    o.castShadow = !mobilePerf;
-  });
-  const box = new THREE.Box3().setFromObject(model);
-  const size = new THREE.Vector3();
-  box.getSize(size);
-  const scale = height / Math.max(size.y, 0.001);
-  model.scale.setScalar(scale);
-  model.position.y = -box.min.y * scale;
-  const pick = (name) => gltf.animations.find((clip) => clip.name === name) || gltf.animations[0];
-  return { model, idle: pick("idle"), walk: pick("walk") };
 }
 
 function paintSpeech(sprite, text) {
@@ -638,62 +554,40 @@ function toggleView() {
   if (btn) btn.textContent = viewFirst ? "3rd" : "1st";
 }
 
+const poseState = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, grounded: true, action: "idle", lookAt: null, swim: null };
+function posePerson(person, body, action, grounded, dt) {
+  poseState.x = body.x; poseState.y = body.y; poseState.z = body.z; poseState.yaw = body.yaw;
+  poseState.vx = body.vx || 0; poseState.vz = body.vz || 0; poseState.vy = body.vy || 0;
+  poseState.grounded = grounded; poseState.action = action; poseState.swim = body.swim || null;
+  person.pose(poseState, dt);
+}
+
+const RESIDENT_LOOKS = ["resident", "resident", "resident", "resident"];
 async function loadCharacter() {
-  const count = mobilePerf ? 5 : WALKERS.length;
-  const [hero, ...figures] = await Promise.all([
-    loadFigure("assets/models/people/character-male-c.glb", 1.68),
-    ...WALKERS.slice(0, count).map(person => loadFigure(`assets/models/people/${person.model}`, person.height)),
-  ]);
-  playerMesh = new THREE.Group();
-  playerMesh.add(hero.model);
+  people = await loadPeople({ quality });
+  hero = people.createPerson({ look: "hero", height: 1.76, seed: 1, heightAt: (x, z) => floorAt(x, z, player.y) });
+  playerMesh = hero.root;
   rotor = makeRotor();
   playerMesh.add(rotor);
   scene.add(playerMesh);
-  mixer = new THREE.AnimationMixer(hero.model);
-  idleAction = mixer.clipAction(hero.idle);
-  walkAction = mixer.clipAction(hero.walk);
-  idleAction.play();
-
+  const cast = (look, opts) => { try { return people.createPerson({ look, ...opts }); } catch { return people.createPerson({ look: "hero", ...opts }); } };
+  const count = Math.min(WALKERS.length, quality.settings.crowd);
   for (let i = 0; i < count; i++) {
-    const person = WALKERS[i];
-    const fig = figures[i];
-    const mesh = new THREE.Group();
-    mesh.add(fig.model);
-    const npcMixer = new THREE.AnimationMixer(fig.model);
-    const npcIdle = npcMixer.clipAction(fig.idle);
-    const npcWalk = npcMixer.clipAction(fig.walk);
-    npcIdle.play();
+    const info = WALKERS[i];
+    const person = cast(RESIDENT_LOOKS[i % RESIDENT_LOOKS.length], { height: info.height, seed: 11 + i * 7, name: info.name, role: info.role });
+    const mesh = person.root;
     scene.add(mesh);
-    const speech = makeSpeech(person.name);
+    const speech = makeSpeech(info.name);
     speech.visible = false;
     speech.position.set(i % 2 ? 0.7 : -0.7, 2.2, 0);
     mesh.add(speech);
-    const start = town.nodes.find((n) => n.id === person.work) || town.nodes[i % town.nodes.length];
+    const start = town.nodes.find((n) => n.id === info.work) || town.nodes[i % town.nodes.length];
     npcs.push({
-      person, mesh, speech,
-      x: start.x + (i % 2) * 0.6,
-      z: start.z,
-      yaw: 0,
-      mixer: npcMixer,
-      idle: npcIdle,
-      walk: npcWalk,
-      moving: false,
-      node: start.id,
-      path: [],
-      pi: 0,
-      wait: 0.3 + i * 0.15,
-      speed: person.pace,
-      dest: start.id,
-      goal: person.work,
-      thinkAt: i * 0.11,
-      stuck: 0,
-      lastX: start.x,
-      lastZ: start.z,
-      greetAt: 0,
-      reroutes: 0,
-      line: person.name,
-      spokeUntil: 0,
-      act: "settle",
+      person: info, body: person, mesh, speech,
+      x: start.x + (i % 2) * 0.6, y: 0, z: start.z, yaw: 0, vx: 0, vz: 0,
+      node: start.id, path: [], pi: 0, wait: 0.3 + i * 0.15, speed: info.pace,
+      dest: start.id, goal: info.work, thinkAt: i * 0.11, stuck: 0, lastX: start.x, lastZ: start.z,
+      greetAt: 0, reroutes: 0, line: info.name, spokeUntil: 0, act: "settle", poseDebt: 0,
     });
     planRoute(npcs[npcs.length - 1], start.id);
   }
@@ -770,64 +664,26 @@ function thinkWalker(npc) {
   thinkCount += 1;
 }
 
-async function loadCar(file, map, scale = 1.55) {
-  const gltf = await loader.loadAsync(file);
-  const model = gltf.scene;
-  model.traverse((o) => {
-    if (!o.isMesh) return;
-    o.material = new THREE.MeshToonMaterial({
-      map: o.material?.map || map,
-      color: 0xffffff,
-      gradientMap: toonGradient(),
-    });
-    o.castShadow = !mobilePerf;
-  });
-  model.scale.setScalar(scale);
-  const box = new THREE.Box3().setFromObject(model);
-  model.position.y -= box.min.y;
-  const group = new THREE.Group();
-  group.add(model);
-  return group;
-}
-
 async function loadVehicles() {
-  try {
-    car.mesh = await loadAlpineCar(loader, mobilePerf);
-  } catch (err) {
-    console.warn(err);
-    car.mesh = buildAlpineTourer(0xf3e6c4);
-  }
+  car.mesh = await loadAlpineCar(loader, mobilePerf, quality);
   dressAlpineCabin(car.mesh);
   poseCar();
   scene.add(car.mesh);
-
-  const files = [
-    "assets/models/vehicles/hatchback-sports.glb",
-    "assets/models/vehicles/sedan.glb",
-    "assets/models/vehicles/suv.glb",
-  ];
   const routes = town.npcRoutes;
-  const count = mobilePerf ? 2 : 3;
-  const map = await textureLoader.loadAsync("assets/models/vehicles/Textures/colormap.png");
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.flipY = false;
-  const [aircraft, ...cars] = await Promise.all([
-    loadPlane(textureLoader),
-    ...files.slice(0, count).map(file => loadCar(file, map, 1.5)),
-  ]);
+  const count = quality.tier === "low" ? 2 : 3;
+  const kinds = [["sedan", 0x5b6f63], ["suv", 0x8c3b2a], ["van", 0xd9d2c0]];
   for (let i = 0; i < count; i++) {
-    const mesh = cars[i];
-    scene.add(mesh);
+    const model = createCar(kinds[i][0], { quality, color: kinds[i][1] });
     const driver = DRIVERS[i];
+    const path = routes[driver.route] || routes[i];
+    scene.add(model.root);
     npcCars.push({
-      mesh, driver, path: routes[driver.route] || routes[i], i: 0, t: 0,
-      speed: driver.pace, cruise: driver.pace,
-      x: (routes[driver.route] || routes[i])[0][0],
-      z: (routes[driver.route] || routes[i])[0][1],
-      yaw: 0, blocked: 0, thinkAt: 0.2 + i * 0.17, line: "", yields: 0, reroutes: 0,
+      mesh: model.root, model, driver, path, i: 0, t: 0, speed: driver.pace, cruise: driver.pace,
+      x: path[0][0], z: path[0][1], yaw: 0, blocked: 0, thinkAt: 0.2 + i * 0.17, line: "", yields: 0, reroutes: 0,
+      look: { dt: 0, speed: 0, steer: 0, braking: false },
     });
   }
-
+  const aircraft = await loadPlane(textureLoader, quality);
   plane.mesh = aircraft;
   dressPlane(plane.mesh);
   plane.mesh.position.set(plane.x, plane.y, plane.z);
@@ -989,18 +845,14 @@ function updateNpcs(dt) {
     npc.mesh.position.set(npc.x, npc.y, npc.z);
     npc.mesh.rotation.y = npc.yaw;
     if (npc.speech.visible && elapsed > npc.spokeUntil) npc.speech.visible = false;
-    const moving = moved > 0.002;
+    // Distant neighbours move at a lower animation rate; far ones are not drawn.
     const npcDist = Math.hypot(player.x - npc.x, player.z - npc.z);
-    npc.mesh.visible = npcDist < (mobilePerf ? 64 : 86);
-    if (npc.mixer && npcDist < (mobilePerf ? 34 : 48)) {
-      npc.mixer.update(dt);
-      if (moving && !npc.walk.isRunning()) {
-        npc.walk.reset().play();
-        npc.idle.stop();
-      } else if (!moving && !npc.idle.isRunning()) {
-        npc.idle.reset().play();
-        npc.walk.stop();
-      }
+    npc.mesh.visible = npcDist < (mobilePerf ? 70 : 110);
+    npc.poseDebt += dt;
+    if (npc.mesh.visible && npc.poseDebt > (npcDist < 18 ? 0 : npcDist < 45 ? 0.045 : 0.11)) {
+      const speed = Math.hypot(npc.vx, npc.vz);
+      posePerson(npc.body, npc, speed > 0.15 ? "walk" : npc.speech.visible ? "talk" : "idle", true, npc.poseDebt);
+      npc.poseDebt = 0;
     }
   });
   const pedestrians = crossingWalkers();
@@ -1021,6 +873,8 @@ function updateNpcs(dt) {
     sweepPedestrians(prev, agent, pedestrians, dt);
     agent.mesh.position.set(agent.x, agent.y, agent.z);
     agent.mesh.rotation.y = agent.yaw;
+    agent.look.dt = dt; agent.look.speed = agent.speed; agent.look.braking = agent.yielding;
+    agent.model.set(agent.look);
   });
 }
 
@@ -1032,6 +886,8 @@ function controlsLocked() {
     || !!combat?.isOpen()
     || !!birds?.isOpen()
     || !!keepBooks?.isOpen()
+    || !!director?.active
+    || !!settings?.isOpen()
     || ["waiting", "riding"].includes(mapTaxi?.state()?.taxiPhase);
 }
 
@@ -1171,6 +1027,32 @@ function mountModules(taxiModel) {
   });
 }
 
+const ACTIVITIES = [
+  { id: "race", x: CIRCUIT.points[2].x, z: CIRCUIT.points[2].z - 8, prompt: "Enter the Coastal Grand Prix", place: "Start line" },
+  { id: "boat-race", x: 3, z: 236, prompt: "Take a boat to Reef Run", place: "Boardwalk" },
+  { id: "sky-defense", x: 206, z: 24, prompt: "Report for Skyshield", place: "Airbase" },
+  { id: "beach-battle", x: -24, z: 226, prompt: "Join the beach watch", place: "South beach" },
+];
+ACTIVITIES.forEach((a) => { a.y = heightAt(a.x, a.z); });
+
+function startActivity(id) {
+  if (mode === "car") { carSound?.stop(0.3); carSound = null; }
+  if (mode === "plane") leavePlane();
+  stopFlight();
+  mode = "walk";
+  clearInputs();
+  if (id) director.start(id); else director.open();
+}
+
+let toastTimer = 0;
+function toast(text, ms = 4200) {
+  const el = document.getElementById("toast");
+  el.textContent = text;
+  el.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add("hidden"), ms);
+}
+
 function nearestInteract() {
   if (mode !== "walk" || flying || player.y > floorAt() + 1.2) return null;
   const dir = facingDir(yaw);
@@ -1198,6 +1080,7 @@ function nearestInteract() {
     if (!plane.airborne) consider(plane, { kind: "plane" }, 0, 5.2);
     for (const stand of TAXI_STANDS) consider(stand, { kind: "taxi", stand }, 0.15);
   }
+  if (!room) for (const a of ACTIVITIES) consider(a, { kind: "activity", activity: a }, 0.2, 5);
   for (const spot of town.spots) consider(spot, { kind: spot.kind, spot }, -0.4);
   for (const npc of npcs) if (!npc.impactTilt) consider(npc, { kind: "talk", npc }, 0.35);
   for (const door of town.doors) {
@@ -1219,8 +1102,21 @@ function indoorsNow() {
 function floorAt(x = player.x, z = player.z, y = player.y) {
   const isle = islands?.groundHeight(x, z);
   if (isle != null) return isle;
-  if (onMainTerrain(x, z)) return town?.groundHeight ? town.groundHeight(x, z, y) : sampleTerrain(x, z);
-  return OCEAN_Y;
+  if (town?.groundHeight && Math.abs(x) < 130 && Math.abs(z) < 130) return town.groundHeight(x, z, y);
+  return Math.max(heightAt(x, z), SEA_Y - 1.25);
+}
+
+// Ground steeper than about 50 degrees cannot be walked up; slide along it instead.
+function climbLimit(fromX, fromZ) {
+  if (Math.hypot(player.x, player.z) < 100) return;
+  const steep = (x, z) => {
+    const run = Math.hypot(x - fromX, z - fromZ);
+    return run > 1e-4 && floorAt(x, z) - Math.max(player.y, floorAt(fromX, fromZ)) > run * 1.25 + 0.02;
+  };
+  if (!steep(player.x, player.z)) return;
+  if (!steep(player.x, fromZ)) player.z = fromZ;
+  else if (!steep(fromX, player.z)) player.x = fromX;
+  else { player.x = fromX; player.z = fromZ; }
 }
 
 function updateWalk(dt) {
@@ -1230,7 +1126,8 @@ function updateWalk(dt) {
   }
   const { ix, iz, mag } = inputAxes();
   const rushing = sprintHeld || keys.has("ShiftLeft") || keys.has("ShiftRight");
-  const max = flying ? (rushing ? 13.5 : 9.2) : rushing ? 9.6 : 4.1;
+  const wade = flying ? 0 : THREE.MathUtils.clamp((SEA_Y + 0.15 - player.y) / 1.3, 0, 1);
+  const max = (flying ? (rushing ? 34 : 13) : rushing ? 8.4 : 3.6) * (1 - wade * 0.62);
   let wishX = 0;
   let wishZ = 0;
   if (mag > 0.08) {
@@ -1243,7 +1140,7 @@ function updateWalk(dt) {
     wishZ = (wishZ / wish) * max;
     player.yaw = Math.atan2(wishX, wishZ);
   }
-  const accel = mag > 0.08 ? 18 : 26;
+  const accel = flying ? 3.2 : mag > 0.08 ? 11 : 15;
   const response = 1 - Math.exp(-accel * dt);
   player.vx += (wishX - player.vx) * response;
   player.vz += (wishZ - player.vz) * response;
@@ -1251,8 +1148,14 @@ function updateWalk(dt) {
     player.vx = 0;
     player.vz = 0;
   }
+  const fromX = player.x, fromZ = player.z;
   player.x += player.vx * dt;
   player.z += player.vz * dt;
+  if (!flying) climbLimit(fromX, fromZ);
+  for (const c of engine.vegetation.colliders(player.x, player.z, 1.2)) {
+    const dx = player.x - c.x, dz = player.z - c.z, d = Math.hypot(dx, dz), gap = c.r + 0.32 - d;
+    if (gap > 0 && player.y < heightAt(c.x, c.z) + c.h) { player.x += dx / (d || 1) * gap; player.z += dz / (d || 1) * gap; }
+  }
   const hit = resolveCircle(player.x, player.z, 0.4, town.walls, Math.max(0.9, player.y + 0.9));
   const isleHit = resolveIslandHouses(hit.x, hit.z, 0.4, player.y);
   if (Math.hypot(isleHit.x - player.x, isleHit.z - player.z) > 0.001) {
@@ -1280,10 +1183,10 @@ function updateWalk(dt) {
       player.y += player.vy * dt;
       if (player.y <= floorAt() + 0.02) stopFlight();
     } else {
-      const targetVy = rise === 0 ? 0 : rise * (rushing ? 6.2 : 4.4);
+      const targetVy = rise === 0 ? 0 : rise * (rushing ? 15 : 7);
       player.vy = THREE.MathUtils.lerp(player.vy, targetVy, Math.min(1, 6 * dt));
       const floor = floorAt();
-      player.y = THREE.MathUtils.clamp(player.y + player.vy * dt, floor + 0.2, floor + 18);
+      player.y = THREE.MathUtils.clamp(player.y + player.vy * dt, Math.max(floor, SEA_Y) + 0.2, Math.max(floor, 0) + 160);
       if (player.y <= floor + 0.22 && rise < 0) {
         flyPhase = "landing";
       } else if (rise === 0) {
@@ -1307,27 +1210,23 @@ function updateWalk(dt) {
       player.vy = 0;
     }
   }
-  clampTown(player, 1);
   if (playerMesh) {
     playerMesh.visible = !(viewFirst && mode === "walk");
-    playerMesh.position.set(player.x, player.y, player.z);
-    playerMesh.rotation.y = player.yaw;
-    if (playerMesh.children.length) {
-      playerMesh.children.forEach((child) => { if (child !== rotor) child.visible = true; });
-    }
+    const grounded = !flying && player.y <= floorAt() + 0.05;
+    posePerson(hero, player, flying ? "fly" : player.impactTime > 0 ? "hit" : "idle", grounded, dt);
+    footsteps(grounded, dt);
     if (rotor) rotor.visible = flying && flyPhase !== "ground" && !viewFirst;
   }
   syncRotor(dt);
-  const moving = Math.hypot(player.vx, player.vz) > 0.35;
-  if (walkAction && idleAction) {
-    if (moving && !walkAction.isRunning()) {
-      walkAction.reset().play();
-      idleAction.stop();
-    } else if (!moving && !idleAction.isRunning()) {
-      idleAction.reset().play();
-      walkAction.stop();
-    }
-  }
+}
+
+let strideLeft = 0;
+function footsteps(grounded, dt) {
+  const speed = Math.hypot(player.vx, player.vz);
+  if (!grounded || speed < 0.6) { strideLeft = 0.2; return; }
+  if ((strideLeft -= speed * dt) > 0) return;
+  strideLeft = 0.72 + speed * 0.13;
+  audio.step(indoorsNow() ? "wood" : world.surfaceAt(player.x, player.z), speed, player.x, player.y, player.z);
 }
 
 function carWheelPoints(x, z, yaw) {
@@ -1368,136 +1267,106 @@ function poseCar() {
   }
 }
 
+// Town streets keep the careful model that yields to neighbours. Past the last
+// houses the full suspension-and-slip model takes over at the same speed.
+const country = { on: false, physics: null, input: { throttle: 0, brake: 0, steer: 0, handbrake: false, nitro: false } };
+let carSound = null;
 function updateCar(dt) {
-  const braking = drive(car, dt, inputAxes(), npcs, town.walls, sampleTerrain, terrainGrade);
-  clampTown(car, 2);
-  poseCar();
-  updateAlpineCar(car.mesh, { dt, speed: car.speed, steer: car.steer, driving: true, braking });
+  const { ix, iz } = inputAxes();
+  const r = Math.hypot(car.x, car.z);
+  if (!country.on && r > 116) {
+    country.physics ||= createCarPhysics(world, "alpine");
+    country.physics.place(car.x, car.z, car.yaw, car.speed);
+    country.on = true;
+  } else if (country.on && r < 106) country.on = false;
+  let braking = false, rpm = 0;
+  if (country.on) {
+    const p = country.physics, k = country.input;
+    k.throttle = Math.max(0, -iz); k.brake = Math.max(0, iz); k.steer = -ix;
+    k.handbrake = keys.has("Space");
+    k.nitro = sprintHeld || keys.has("ShiftLeft") || keys.has("ShiftRight");
+    p.step(dt, k);
+    Object.assign(car, { x: p.pose.x, y: p.pose.y, z: p.pose.z, yaw: p.pose.yaw, pitch: p.pose.pitch, roll: p.pose.roll, speed: p.speed, steer: -p.steer });
+    braking = k.brake > 0.05 && p.speed > 1;
+    rpm = p.rpm;
+    if (car.y < SEA_Y - 0.7) {
+      // The sea is no place for a tourer: put it back on the nearest road.
+      const back = CIRCUIT.points.reduce((a, b) => Math.hypot(b.x - car.x, b.z - car.z) < Math.hypot(a.x - car.x, a.z - car.z) ? b : a);
+      fx.splash(car.x, SEA_Y, car.z, 5);
+      audio.play("splash", { gain: 0.8 });
+      p.place(back.x, back.z, car.yaw, 0);
+      engine.cut();
+    }
+    if (Math.abs(p.lateral) > 4 && p.air < 0.05 && Math.random() < dt * 26) fx.dust(car.x - Math.sin(car.yaw) * 1.4, car.y + 0.2, car.z - Math.cos(car.yaw) * 1.4, { size: 1.1 });
+    car.mesh.position.set(car.x, car.y, car.z);
+    car.mesh.rotation.set(-car.pitch, car.yaw, car.roll, "YXZ");
+  } else {
+    braking = drive(car, dt, inputAxes(), npcs, town.walls, sampleTerrain, terrainGrade);
+    poseCar();
+    rpm = 0.16 + (Math.abs(car.speed) % 9) / 9 * 0.6;
+  }
+  carSound ||= audio.loop("car");
+  carSound?.set({ rpm, load: Math.abs(iz), speed: Math.abs(car.speed), skid: country.on ? Math.min(1, Math.abs(country.physics.lateral) / 9) : 0, gain: 0.5 });
+  updateAlpineCar(car.mesh, { dt, speed: car.speed, steer: car.steer, driving: true, braking, rpm });
   player.x = car.x;
   player.z = car.z;
   player.y = car.y;
   if (playerMesh) playerMesh.visible = false;
 }
 
+// Free flight shares the aircraft, physics and controls of the missions.
+let craft = null;
+let wreck = 0;
+const eyeAt = new THREE.Vector3();
+function boardPlane() {
+  craft ||= createPlayerCraft(ctx, "biplane");
+  craft.place({ x: plane.x, z: plane.z, y: plane.y, yaw: plane.yaw, grounded: !plane.airborne, speed: plane.speed }, world);
+  craft.show(true);
+  plane.mesh.visible = false;
+  bindFlight(input, { armed: false });
+  wreck = 0;
+}
+function leavePlane() {
+  if (!craft) return;
+  craft.show(false);
+  craft.model.setCockpitView(false);
+  input.end();
+  plane.mesh.visible = true;
+  plane.airborne = false;
+  plane.speed = 0;
+  camera.up.set(0, 1, 0);
+}
 function updatePlane(dt) {
-  const { ix, iz } = inputAxes();
-  const throttle = -iz;
-  if (throttle > 0.04) plane.speed += (plane.airborne ? 7.2 : 9.6) * throttle * dt;
-  else if (throttle < -0.04) plane.speed -= (plane.airborne ? 8.5 : 12) * dt;
-  else plane.speed -= (plane.airborne ? 1.4 : 2.6) * dt;
-  plane.speed = THREE.MathUtils.clamp(plane.speed, 0, 28);
-  const pitchIn = (keys.has("KeyF") || keys.has("KeyR") || keys.has("Space") || climbHeld ? 1 : 0)
-    + (keys.has("KeyG") || keys.has("ControlLeft") || diveHeld ? -1 : 0);
-  if (plane.airborne) {
-    const bank = THREE.MathUtils.clamp(ix, -1, 1);
-    plane.roll = THREE.MathUtils.damp(plane.roll, bank * 0.62, 3.6, dt);
-    plane.yaw -= plane.roll * (0.42 + plane.speed * 0.03) * dt;
-    if (pitchIn) plane.pitch = THREE.MathUtils.clamp(plane.pitch + pitchIn * 0.72 * dt, -0.42, 0.46);
-    else plane.pitch = THREE.MathUtils.damp(plane.pitch, 0, 0.75, dt);
-  } else {
-    plane.roll = THREE.MathUtils.damp(plane.roll, 0, 7, dt);
-    const taxi = plane.speed > 0.35 ? 0.55 + plane.speed * 0.045 : 0.85;
-    plane.yaw -= ix * taxi * dt;
-    plane.pitch = THREE.MathUtils.damp(plane.pitch, pitchIn > 0 && plane.speed > 10 ? 0.12 : 0, 6, dt);
+  if (!craft || !input.mode) boardPlane();
+  const s = craft.state;
+  craft.model.setCockpitView(viewFirst);
+  craft.update(dt, { world, follow: !viewFirst });
+  if (viewFirst) {
+    craft.model.pilot.getWorldPosition(camera.position);
+    camera.near = 0.05;
+    camera.fov = 68;
+    camera.up.set(s.ux, s.uy, s.uz);
+    camera.lookAt(eyeAt.copy(camera.position).add(new THREE.Vector3(s.fx, s.fy, s.fz)));
+    camera.updateProjectionMatrix();
   }
-  const rotate = plane.speed >= 12.5 && pitchIn > 0;
-  if (!plane.airborne && rotate) {
-    plane.airborne = true;
-    plane.pitch = Math.max(plane.pitch, 0.16);
-    plane.y = floorAt(plane.x, plane.z, 0) + 0.35;
-    plane.vy = 1.8;
-  }
-  let nx = plane.x + Math.sin(plane.yaw) * plane.speed * Math.cos(plane.pitch) * dt;
-  let nz = plane.z + Math.cos(plane.yaw) * plane.speed * Math.cos(plane.pitch) * dt;
-  if (plane.airborne) {
-    const lift = Math.min(4.2, Math.max(0, plane.speed - 9.5) * 0.7);
-    const stall = plane.speed < 10.5 ? (10.5 - plane.speed) * 0.7 : 0;
-    const vertical = Math.sin(plane.pitch) * plane.speed * (plane.pitch < 0 ? 0.52 : 1) + lift - 4.2 - stall;
-    plane.vy = THREE.MathUtils.damp(plane.vy, vertical, 4.4, dt);
-    plane.y += plane.vy * dt;
-    plane.y = Math.min(plane.y, 46);
-    const hit = resolveCircle(nx, nz, 2.4, town.walls, Math.max(0.4, plane.y - 0.35));
-    const struck = Math.hypot(hit.x - nx, hit.z - nz) > 0.02;
-    const impactSpeed = plane.speed;
-    const freshStrike = struck && (plane.strikeCool || 0) <= 0;
-    if (struck) {
-      if (freshStrike) {
-        plane.speed *= 0.42;
-        plane.roll *= 0.45;
-      } else {
-        plane.speed = Math.max(plane.speed, 7.2);
-      }
+  for (const e of craft.flight.events) {
+    if (e.type === "touchdown") audio.play("thud", { gain: 0.6 });
+    else if (e.type === "skip") { fx.splash(e.x, SEA_Y, e.z, 3); audio.play("splash", { gain: 0.6 }); }
+    else if ((e.type === "destroyed" || e.type === "ditch") && !wreck) {
+      if (e.type === "ditch") { fx.splash(e.x, SEA_Y, e.z, 8); audio.play("splash", { gain: 1 }); }
+      else { fx.explosion(e.x, e.y, e.z, { size: 7 }); audio.play("boom", { gain: 0.9 }); }
+      wreck = 2.4;
+      toast("Rhea is wheeling out the spare. Back at the airfield in a moment.");
     }
-    nx = hit.x;
-    nz = hit.z;
-    const ground = floorAt(nx, nz, 0);
-    const gentle = Math.abs(plane.roll) < 0.4 && plane.pitch > -0.28 && plane.pitch < 0.22;
-    const slowSettle = plane.speed <= 12 && Math.abs(plane.roll) < 0.48 && plane.vy <= 1.6;
-    plane.strikeCool = Math.max(0, (plane.strikeCool || 0) - dt);
-    const settle = plane.strikeCool <= 0 && (gentle || slowSettle || plane.speed < 1.2) && plane.speed <= 14.5 && plane.vy > -3.6;
-    if (struck) {
-      if (freshStrike && plane.y < ground + 1.6 && settle && impactSpeed <= 12) {
-        plane.y = ground;
-        plane.vy = 0;
-        plane.airborne = false;
-        plane.pitch = 0;
-        plane.roll = 0;
-        plane.speed *= 0.45;
-        plane.strikeCool = 0;
-      } else {
-        plane.strikeCool = 0.55;
-        if (plane.y < ground + 1.5) {
-          plane.y = Math.max(plane.y, ground + 0.72);
-          plane.vy = Math.max(plane.vy, 0.8);
-          plane.pitch = Math.max(plane.pitch, 0.02);
-        }
-        plane.speed = Math.max(plane.speed, 7.2);
-      }
-    } else if (plane.y <= ground + 0.42 && plane.vy <= 0) {
-      if (settle) {
-        plane.y = ground;
-        plane.vy = 0;
-        plane.airborne = false;
-        plane.pitch = 0;
-        plane.roll = 0;
-        plane.speed = Math.min(plane.speed, 10);
-      } else if (plane.vy < -3.6 || plane.speed > 16 || Math.abs(plane.roll) > 0.5) {
-        plane.y = ground + 0.42;
-        plane.vy = Math.max(0.9, -plane.vy * 0.18);
-        plane.speed *= 0.78;
-        plane.pitch = THREE.MathUtils.clamp(plane.pitch, -0.04, 0.14);
-        plane.roll *= 0.55;
-      } else {
-        plane.y = ground;
-        plane.vy = 0;
-        plane.airborne = false;
-        plane.pitch = 0;
-        plane.roll *= 0.35;
-        plane.speed = Math.max(0, plane.speed - 8 * dt);
-      }
-    }
-  } else {
-    plane.y = floorAt(plane.x, plane.z, 0);
-    plane.vy = 0;
-    const hit = resolveCircle(nx, nz, 2.3, town.walls);
-    if (Math.hypot(hit.x - nx, hit.z - nz) > 0.02) plane.speed *= 0.35;
-    nx = hit.x;
-    nz = hit.z;
   }
-  plane.x = nx;
-  plane.z = nz;
-  const beforeX = plane.x;
-  const beforeZ = plane.z;
-  clampTown(plane, 3);
-  if (plane.x !== beforeX || plane.z !== beforeZ) plane.speed *= 0.25;
-  if (plane.mesh) {
-    plane.mesh.position.set(plane.x, plane.y, plane.z);
-    plane.mesh.rotation.order = "YXZ";
-    plane.mesh.rotation.y = plane.yaw;
-    plane.mesh.rotation.x = -plane.pitch;
-    plane.mesh.rotation.z = plane.roll;
-    updatePlaneInstruments(plane.mesh, plane);
+  craft.flight.events.length = 0;
+  if (wreck && (wreck -= dt) <= 0) {
+    wreck = 0;
+    Object.assign(plane, { x: RUNWAY.x, z: RUNWAY.z - 110, y: RUNWAY.y, yaw: 0, speed: 0, airborne: false });
+    boardPlane();
+    engine.cut();
   }
+  Object.assign(plane, { x: s.x, z: s.z, y: s.y, yaw: s.yaw, pitch: s.pitch, roll: s.roll, speed: s.speed, airborne: !s.grounded });
   player.x = plane.x;
   player.z = plane.z;
   player.y = plane.y;
@@ -1555,7 +1424,7 @@ function generatedShellWalls(room) {
     z: house.origin.z,
     yaw: house.yaw || 0,
   };
-  return toWorldBoxes(localHouseWalls(house.spec), spec, house.origin.y || 0);
+  return toWorldBoxes(houseWalls(house.spec), spec, house.origin.y || 0);
 }
 
 function indoorCamWalls(room) {
@@ -1572,6 +1441,7 @@ function indoorCamWalls(room) {
 }
 
 function updateCamera(dt) {
+  if (mode === "plane") { look.dx = look.dy = 0; return; }
   const ride = mapTaxi?.state();
   const cab = ride?.taxiPhase === "riding" && ride.taxi;
   const looked = Math.abs(look.dx) > 0.0001 || Math.abs(look.dy) > 0.0001;
@@ -1620,7 +1490,8 @@ function updateCamera(dt) {
     camSnap = false;
     return;
   }
-  camera.near = 0.12;
+  camera.near = 0.2;
+  camera.up.set(0, 1, 0);
   const phoneIndoor = innerWidth < 720;
   camera.fov = room && mode === "walk" ? (phoneIndoor ? 80 : 56) : (innerWidth < 720 ? 58 : 50);
   camera.updateProjectionMatrix();
@@ -1628,6 +1499,8 @@ function updateCamera(dt) {
   const indoorInset = room?.castle ? 0.72 : 2.38;
   const indoorRoomPull = room ? Math.max(1.85, indoorSpan / 2 - indoorInset - 0.18) : 3.95;
   const indoorDist = phoneIndoor ? Math.min(5.05, Math.max(4.35, (room?.d || indoorSpan) * 0.46)) : 3.95;
+  const pace = mode === "car" ? Math.min(1, Math.abs(car.speed) / 50) : flying ? Math.min(1, Math.hypot(player.vx, player.vz) / 34) : 0;
+  if (!room) { camera.fov += pace * 14; camera.updateProjectionMatrix(); }
   const dist = mode === "plane" ? (plane.airborne ? 14 : (innerWidth < 720 ? 11.4 : 8.8)) : mode === "car" || cab ? 9.2 : room ? (phoneIndoor ? indoorDist : Math.min(indoorDist, Math.max(3.25, indoorSpan * 0.42))) : innerWidth < 720 ? 7.1 : 6.4;
   const height = mode === "plane" ? (plane.airborne ? 5.1 + plane.pitch * 2.4 : (innerWidth < 720 ? 5.8 : 4.4)) : room ? (phoneIndoor ? 2.02 : 2.48) + lookPitch * (phoneIndoor ? 0.34 : 0.72) : 2.15 + pitch * 2.3;
   const from = new THREE.Vector3(focus.x, (focus.y || 0) + (room ? 1.62 : 1.45), focus.z);
@@ -1809,7 +1682,6 @@ function updateCamera(dt) {
   if (!room) {
     const ground = floorAt(camera.position.x, camera.position.z, camera.position.y);
     if (camera.position.y < ground + 1.15) camera.position.y = ground + 1.15;
-    clearRidgeCamera(camera.position);
   }
   if (room && mode === "walk") {
     const face = facingDir(yaw);
@@ -1883,6 +1755,10 @@ function setPrompt() {
       promptTarget = near;
       prompt.textContent = isTouch ? "Clay bird range" : "E · Clay bird range";
       place.textContent = "Bird Lawn";
+    } else if (near?.kind === "activity") {
+      promptTarget = near;
+      prompt.textContent = (isTouch ? "" : "E · ") + near.activity.prompt;
+      place.textContent = near.activity.place;
     } else if (near?.kind === "taxi") {
       promptTarget = near;
       prompt.textContent = isTouch ? "Open taxi map" : "E · Open taxi map";
@@ -1948,6 +1824,10 @@ function interact() {
     birds?.start();
     return;
   }
+  if (promptTarget.kind === "activity") {
+    startActivity(promptTarget.activity.id);
+    return;
+  }
   if (promptTarget.kind === "taxi") {
     mapTaxi?.openMap();
     return;
@@ -1965,7 +1845,9 @@ function interact() {
     mode = "plane";
     yaw = plane.yaw + Math.PI;
   } else if (promptTarget.kind === "exit") {
-    if (mode === "plane" && plane.airborne) return;
+    if (mode === "plane" && (plane.airborne || plane.speed > 4)) return;
+    if (mode === "plane") leavePlane();
+    else { carSound?.stop(0.4); carSound = null; }
     const body = mode === "car" ? car : plane;
     const offset = mode === "car" ? 1.62 : 3.5;
     body.speed = 0;
@@ -1980,7 +1862,7 @@ function interact() {
       const hit = resolveCircle(x, z, 0.4, town.walls, end.y);
       if (Math.hypot(x - hit.x, z - hit.z) < 0.08) { safe = hit; break; }
     }
-    if (!safe) return;
+    if (!safe) safe = { x: body.x + 3.5, z: body.z };
     teleportWalk(safe.x, safe.z);
     camSnap = true;
   } else if (promptTarget.kind === "board") openBoard(promptTarget.door);
@@ -2128,7 +2010,7 @@ function placeLanding() {
   stopFlight();
   player.x = LANDING.x;
   player.z = LANDING.z;
-  player.y = 0;
+  player.y = floorAt(LANDING.x, LANDING.z, 0);
   player.vx = 0;
   player.vz = 0;
   player.vy = 0;
@@ -2139,7 +2021,7 @@ function placeLanding() {
   }
   if (playerMesh) {
     playerMesh.visible = true;
-    playerMesh.position.set(player.x, 0, player.z);
+    playerMesh.position.set(player.x, player.y, player.z);
   }
 }
 
@@ -2283,6 +2165,8 @@ function bindUI() {
     if (mapTaxi?.isOpen()) mapTaxi.closeMap();
     else mapTaxi?.openMap();
   });
+  document.getElementById("btn-ops").addEventListener("click", () => { if (playing && !controlsLocked()) startActivity(); });
+  document.getElementById("btn-settings").addEventListener("click", () => settings.toggle());
   document.getElementById("prompt").addEventListener("click", interact);
   document.getElementById("btn-act").addEventListener("click", interact);
   document.getElementById("minimap").addEventListener("click", (e) => teleportMap(e.clientX, e.clientY));
@@ -2293,6 +2177,7 @@ function bindUI() {
       || e.target.matches?.("input,textarea,select,[contenteditable=true]"))) return;
     keys.add(e.code);
     if ((e.code === "KeyE" || e.code === "Enter") && !e.repeat && !controlsLocked()) interact();
+    if (e.code === "KeyO" && !e.repeat && intro.phase === "done") startActivity();
     if (e.code === "Space" && mode === "walk" && !e.repeat && intro.phase === "done" && !controlsLocked()) jumpQueued = true;
     if (e.code === "KeyF" && mode === "walk" && !e.repeat && !controlsLocked()) toggleFlight();
     if (e.code === "KeyV" && !e.repeat && intro.phase === "done" && !controlsLocked()) toggleView();
@@ -2302,6 +2187,7 @@ function bindUI() {
       else if (!guild?.isOpen() && !combat?.isOpen() && !birds?.isOpen()) mapTaxi?.openMap();
     }
     if (e.code === "Escape") {
+      if (settings?.isOpen()) settings.close();
       document.getElementById("dialog").classList.add("hidden");
       games.close();
       if (desk.isOpen()) desk.close();
@@ -2421,45 +2307,58 @@ function bindUI() {
 }
 
 function resize() {
-  camera.aspect = innerWidth / innerHeight;
   camera.fov = innerWidth < 720 ? 58 : 50;
-  camera.far = 1800;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
+  engine.resize(innerWidth, innerHeight);
 }
 
-function tick() {
-  const dt = Math.min(clock.getDelta(), 0.05);
-  frameMs = frameMs * 0.85 + dt * 1000 * 0.15;
+function currentVelocity() {
+  const v = currentVelocity.v;
+  if (mode === "car") { v.x = Math.sin(car.yaw) * car.speed; v.z = Math.cos(car.yaw) * car.speed; }
+  else if (mode === "plane" && craft) { v.x = craft.state.vx; v.z = craft.state.vz; }
+  else { v.x = player.vx; v.z = player.vz; }
+  return v;
+}
+currentVelocity.v = { x: 0, z: 0 };
+const cameraFocus = { x: 0, y: 0, z: 0 };
+
+// Everything after gameplay: stream the world around the lens, then draw.
+function present(dt) {
+  const running = !!director?.active;
+  // Missions move their own hero, so the world follows the camera there.
+  const focus = running || intro.phase !== "done" ? Object.assign(cameraFocus, camera.position) : mode === "car" ? car : mode === "plane" ? plane : player;
+  engine.update(dt, focus, currentVelocity(), !running && mode === "walk" && !!indoorsNow());
+  engine.render(dt);
+  input.flush();
+  meter.end();
+  requestAnimationFrame(tick);
+}
+
+function tick(now) {
+  meter.begin(now);
+  const raw = clock.getDelta();
+  const dt = Math.min(raw, 0.05);
+  quality.sample(raw * 1000);
+  frameMs = frameMs * 0.85 + raw * 1000 * 0.15;
   elapsed += dt;
-  if (mixer) mixer.update(dt);
-  sky.update(dt, elapsed, camera);
-  if (town?.stream) {
-    const focus = mode === "car" ? car : mode === "plane" ? plane : player;
-    const vel = mode === "car"
-      ? { x: Math.sin(car.yaw) * car.speed, z: Math.cos(car.yaw) * car.speed }
-      : mode === "plane"
-        ? { x: Math.sin(plane.yaw) * plane.speed, z: Math.cos(plane.yaw) * plane.speed }
-        : { x: player.vx, z: player.vz };
-    town.stream.update(focus, vel, elapsed);
-    town.showInteriors?.(focus);
-    town.followSun?.(focus);
-    islands?.update(focus.x, focus.z, dt);
-    followWorld(focus);
-  }
-  if (!town) {
-    camera.position.set(18, 46, 142);
-    camera.lookAt(0, 8, -10);
-    renderer.render(scene, camera);
-    requestAnimationFrame(tick);
-    return;
-  }
+  input.update(dt);
+  const focus = director.active ? camera.position : mode === "car" ? car : mode === "plane" ? plane : player;
+  town.stream.update(focus, currentVelocity(), elapsed);
+  town.update(dt, camera, focus);
+  islands.update(focus.x, focus.z, dt);
   if (intro.phase !== "done" && document.getElementById("plain").classList.contains("hidden")) {
     updateNpcs(dt);
     updateIntro(dt);
-    town?.hills?.update(camera);
-    renderer.render(scene, camera);
-    requestAnimationFrame(tick);
+    present(dt);
+    return;
+  }
+  hud.update(dt);
+  if (playing) { director.update(dt); save.update(dt); }
+  document.body.classList.toggle("in-mission", !!director.active);
+  if (director.active) {
+    updateNpcs(dt);
+    playerMesh.visible = false;
+    document.getElementById("touch").classList.add("hidden");
+    present(dt);
     return;
   }
   updateNpcs(dt);
@@ -2476,7 +2375,6 @@ function tick() {
     mapTaxi?.update(dt, snap);
     keepBooks?.update(dt, snap);
     updateCamera(dt);
-    town.hills?.update(camera);
     if (!controlsLocked()) setPrompt();
     else document.getElementById("prompt").classList.add("hidden");
     guild?.update(dt, snap);
@@ -2485,7 +2383,6 @@ function tick() {
   } else if (document.getElementById("plain").classList.contains("hidden")) {
     camera.position.lerp(new THREE.Vector3(34, 20, 46), 1 - Math.exp(-2.45 * dt));
     camera.lookAt(-2, 5, -24);
-    town?.hills?.update(camera);
   }
   if (car.mesh) {
     const cull = mobilePerf ? 58 : 78;
@@ -2498,7 +2395,6 @@ function tick() {
       car.mesh.userData.contact.visible = car.mesh.visible && !(viewFirst && mode === "car");
     }
   }
-  if (plane.mesh) setPlaneCabinView(plane.mesh, viewFirst && mode === "plane");
   if (car.mesh && mode !== "car") {
     poseCar();
     if (car.mesh.visible) updateAlpineCar(car.mesh, { dt, speed: 0, steer: car.steer, driving: false, braking: false });
@@ -2507,7 +2403,6 @@ function tick() {
     plane.mesh.position.set(plane.x, plane.y, plane.z);
     plane.mesh.rotation.y = plane.yaw;
   }
-  if (plane.mesh?.userData.prop) plane.mesh.userData.prop.rotation.z += dt * (8 + plane.speed);
   drawMinimap();
   const diveBtn = document.getElementById("btn-dive");
   if (diveBtn) {
@@ -2516,7 +2411,7 @@ function tick() {
   }
   const touchPad = document.getElementById("touch");
   if (touchPad && isTouch) {
-    const hideTouch = controlsLocked() || !!mapTaxi?.isOpen() || !!guild?.isOpen() || !!combat?.isOpen() || !!birds?.isOpen() || !!keepBooks?.isOpen();
+    const hideTouch = !!input.mode || controlsLocked() || !!mapTaxi?.isOpen() || !!guild?.isOpen() || !!combat?.isOpen() || !!birds?.isOpen() || !!keepBooks?.isOpen();
     touchPad.classList.toggle("hidden", hideTouch);
     document.getElementById("btn-act").classList.toggle("hidden", mode === "plane" && plane.airborne);
     document.getElementById("btn-sprint").classList.toggle("hidden", mode !== "walk");
@@ -2531,15 +2426,14 @@ function tick() {
   const hint = document.getElementById("hint");
   if (hint) {
     hint.textContent = mode === "plane"
-      ? "W throttle · S brake · A D turn · F climb · G descend · V view · E exit on ground"
+      ? "W S throttle · A D bank · mouse or arrows to steer · Shift boost · Q E roll · V cockpit · E leave when parked"
       : flying
-        ? "WASD fly · Space rise · G descend · F land · V view"
+        ? "WASD fly · Shift fast · Space rise · G descend · F land · V view"
         : mode === "car"
-          ? "W accelerate · S brake or reverse · A D steer · E exit · V view · M map"
-          : "WASD walk · drag to look · E enter or read · Space jump · F personal flight · V first or third person · Shift sprint · M map";
+          ? "W accelerate · S brake · A D steer · Space handbrake · Shift boost outside town · E exit · V view · M map"
+          : "WASD walk · drag to look · E enter or read · Space jump · F personal flight · V first or third person · Shift sprint · O missions · M map";
   }
-  renderer.render(scene, camera);
-  requestAnimationFrame(tick);
+  present(dt);
 }
 
 function bindIntro() {
@@ -2551,21 +2445,110 @@ function bindIntro() {
   });
 }
 
+let input = null, hud = null, director = null, settings = null, save = null;
+const ctx = {
+  scene, camera, renderer, quality, env, world, sky, fx, audio, ocean: engine.ocean, player, car, plane,
+  people: null, input: null, hud: null,
+  setMode() {}, getMode: () => (director?.active ? "operation" : mode),
+  busy: () => controlsLocked() || !playing || intro.phase !== "done" || (mode === "plane" && plane.airborne),
+  reading: () => !playing || games.isOpen() || desk.isOpen(),
+  say: (text) => toast(text), toast, addScore() {},
+  cameraRig: null,
+};
+player.setVisible = (on) => { if (playerMesh) playerMesh.visible = on; };
+
+function mountModes() {
+  input = ctx.input = createInput({ canvas });
+  hud = ctx.hud = createHud({ camera, input, quality });
+  director = createDirector(ctx);
+  director.register(Object.assign(createRace(ctx), { place: "Coast road", text: "Grand Prix, time trial, or outrun a swarm of drones." }));
+  director.register(Object.assign(createBoatRace(ctx), { place: "South bay", text: "Slalom the buoys by speedboat or jet ski." }));
+  save = createSave({ capture: captureSession, summary: saveSummary });
+  settings = createSettings({ quality, sky, audio, meter, save, onBench: benchmark });
+}
+
+const visited = new Set();
+let playSeconds = 0;
+function captureSession() {
+  if (intro.phase !== "done" || !playing || director?.active) return null;
+  const parked = mode === "plane" && plane.airborne ? { x: town.planeSpawn.x, z: town.planeSpawn.z, yaw: town.planeSpawn.yaw } : { x: plane.x, z: plane.z, yaw: plane.yaw };
+  const at = islandPlaceName(player.x, player.z);
+  if (at) visited.add(at);
+  const afloat = mode === "plane" && plane.airborne;
+  return {
+    x: afloat ? LANDING.x : player.x, z: afloat ? LANDING.z : player.z, y: player.y, yaw, pitch, viewFirst,
+    car: { x: car.x, z: car.z, yaw: car.yaw }, plane: parked, hour: env.hour, weather: env.weather,
+    visited: [...visited].slice(-500), playSeconds: Math.round(playSeconds + elapsed),
+  };
+}
+function saveSummary() {
+  const ops = director?.progress() || {};
+  return {
+    minutes: Math.round((playSeconds + elapsed) / 60), stamps: Object.keys(passport.stamps).length,
+    medals: Object.values(ops.missions || {}).filter((m) => m.medal).length, chapter: ops.chapter || 0, islands: visited.size,
+  };
+}
+/** Put a returning visitor back exactly where they stopped. */
+function resumeSession() {
+  const past = save.session();
+  if (!past || ![past.x, past.z].every(Number.isFinite)) return false;
+  playSeconds = past.playSeconds || 0;
+  (past.visited || []).forEach((name) => visited.add(name));
+  if (Number.isFinite(past.hour)) sky.setHour(past.hour);
+  if (past.weather) sky.setWeather(past.weather, true);
+  const ok = (o) => o && [o.x, o.z, o.yaw].every(Number.isFinite) && heightAt(o.x, o.z) > SEA_Y;
+  if (ok(past.car)) Object.assign(car, { x: past.car.x, z: past.car.z, yaw: past.car.yaw, speed: 0 });
+  if (ok(past.plane)) Object.assign(plane, { x: past.plane.x, z: past.plane.z, yaw: past.plane.yaw, y: heightAt(past.plane.x, past.plane.z) });
+  if (heightAt(past.x, past.z) < SEA_Y - 0.4) return true;
+  LANDING.x = past.x;
+  LANDING.z = past.z;
+  yaw = past.yaw || 0;
+  viewFirst = !!past.viewFirst;
+  return true;
+}
+
+async function benchmark() {
+  if (!playing) return;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const at = async (x, z, face, hour) => { window.Atelier.teleport(x, z); yaw = face; sky.setHour(hour); await engine.ready(x, z); engine.cut(); };
+  const home = { x: player.x, z: player.z, hour: env.hour };
+  const report = await runBench({
+    meter, scene, quality, seconds: 8, onStage: (name) => toast(`Measuring: ${name}`, 12000),
+    stages: [
+      { name: "Town square", setup: () => at(0, 12, 0, 16.6) },
+      { name: "Forest road", setup: () => at(-120, -120, 2.4, 9) },
+      { name: "South beach", setup: () => at(-20, 240, 2.8, 17.6) },
+      { name: "Town at night", setup: () => at(0, 20, 0, 22.5) },
+      { name: "Fast flight", seconds: 14, setup: async () => { sky.setHour(15); window.Atelier.flyPlane(0, 180, 90, Math.PI); await wait(400); } },
+    ],
+  });
+  if (mode === "plane") { leavePlane(); mode = "walk"; }
+  await at(home.x, home.z, yaw, home.hour);
+  document.getElementById("toast").classList.add("hidden");
+  showBench(report);
+  window.__bench = report;
+}
+
 async function boot() {
   dronePose(0);
   bindIntro();
-  const plainOnly = new URLSearchParams(location.search).has("plain");
+  const query = new URLSearchParams(location.search);
+  const plainOnly = query.has("plain");
+  let returning = false;
   try {
     setLoadProgress(0.02, "Loading the town");
+    const groundReady = engine.ready(LANDING.x, LANDING.z);
     town = await buildTown(scene, textureLoader, loader, mobilePerf, (amount) => {
-      setLoadProgress(0.04 + amount * 0.7, "Loading streets");
-    });
-    ocean = makeOcean();
-    scene.add(ocean);
-    followWorld({ x: 0, z: 9 });
+      setLoadProgress(0.04 + amount * 0.5, "Building the streets");
+    }, { quality, renderer });
+    engine.setWalls(town.walls);
+    setLoadProgress(0.58, "Growing the island");
+    await groundReady;
     islands = createProceduralIslands({
       scene,
       mobile: mobilePerf,
+      quality,
+      lampPool: () => town.lampPool,
       gltfLoader: loader,
       textureLoader,
       onHouseReady: attachGeneratedHouse,
@@ -2585,10 +2568,10 @@ async function boot() {
     bindUI();
     addEventListener("resize", resize);
     setLoadProgress(0.82, "Calling residents");
-    const [taxiModel] = await Promise.all([
-      loader.loadAsync("assets/models/vehicles/taxi.glb"), loadCharacter(), loadVehicles(),
-    ]);
-    mountModules(taxiModel);
+    mountModes();
+    await Promise.all([loadCharacter(), loadVehicles()]);
+    ctx.people = people;
+    mountModules(createCar("taxi", { quality }));
     setLoadProgress(0.93, "Waking the streets");
     posterRecord = await loadPoster();
     if (posterRecord) await hangPoster(posterRecord);
@@ -2596,20 +2579,21 @@ async function boot() {
     // Do not render partially loaded meshes at world origin. Prepare every
     // actor, the streamed centre, lighting and the actual opening camera first.
     playerMesh.visible = false;
+    returning = resumeSession();
+    if (returning) { poseCar(); plane.mesh.position.set(plane.x, plane.y, plane.z); await engine.ready(LANDING.x, LANDING.z); islands.update(LANDING.x, LANDING.z, 0.016); }
     player.x = LANDING.x;
     player.z = LANDING.z;
     town.stream.ensureAround(player.x, player.z);
-    town.followSun(player);
-    town.hills.update(camera);
     updateNpcs(0);
     updateLabels();
-    sky.update(0, 0, camera);
     guild.update(0, gameSnapshot());
     setLoadProgress(0.96, "Preparing the first view");
     performance.mark("town-scene-ready");
+    resize();
+    engine.update(0.016, player, { x: 0, z: 0 });
     await renderer.compileAsync(scene, camera);
     performance.mark("town-shaders-ready");
-    renderer.render(scene, camera);
+    engine.render(0.016);
     if (!renderer.info.render.triangles || renderer.getContext().isContextLost()) throw new Error("Initial render unavailable");
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     performance.mark("town-first-frame");
@@ -2643,7 +2627,7 @@ async function boot() {
         away: playerIsOffMainIsland(),
         islands: islands?.getDebugSummary() || null,
         nearestIsland: islands?.getNearestIsland(player.x, player.z) || null,
-        ocean: ocean ? { x: ocean.position.x, y: ocean.position.y, z: ocean.position.z } : null,
+        sky: sky.state(), quality: { tier: quality.tier, scale: quality.scale }, mission: director?.state() || null,
         yaw: mode === "car" ? car.yaw : player.yaw,
         speed: mode === "car" ? car.speed : mode === "plane" ? plane.speed : Math.hypot(player.vx, player.vz),
         airborne: plane.airborne,
@@ -2735,6 +2719,7 @@ async function boot() {
         },
       };
     },
+    engine, ctx, get director() { return director; }, get save() { return save; }, get settings() { return settings; }, benchmark,
     start: startGame,
     interact,
     gather: beginGather,
@@ -2830,6 +2815,7 @@ async function boot() {
       plane.vy = 0;
       plane.airborne = false;
       plane.strikeCool = 0;
+      if (craft) boardPlane();
       player.x = x;
       player.z = z;
       town.stream?.ensureAround(x, z);
@@ -2840,13 +2826,14 @@ async function boot() {
       plane.x = x;
       plane.z = z;
       plane.yaw = nextYaw;
-      plane.speed = 18;
+      plane.speed = 46;
       plane.pitch = 0.04;
       plane.roll = 0;
       plane.y = y;
       plane.vy = 0;
       plane.airborne = true;
       plane.strikeCool = 0.4;
+      boardPlane();
       player.x = x;
       player.z = z;
       player.y = y;
@@ -2896,6 +2883,7 @@ async function boot() {
 
   clock.start();
   requestAnimationFrame(tick);
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || query.has("sw"))) navigator.serviceWorker.register("sw.js").catch(() => {});
   if (!document.getElementById("plain").classList.contains("hidden")) return;
   if (plainOnly || intro.skip) {
     if (plainOnly) showPlain();
@@ -2906,8 +2894,10 @@ async function boot() {
     showPlain();
     return;
   }
-  if (reduceMotion) {
+  if (reduceMotion || returning || query.has("skip")) {
     finishIntro();
+    if (returning) toast("Welcome back. You are where you left off.");
+    if (query.has("bench")) benchmark();
     return;
   }
   intro.phase = "drone";

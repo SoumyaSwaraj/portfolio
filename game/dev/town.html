@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Town harness</title>
+  <style>html, body { margin: 0; background: #111; overflow: hidden; } canvas { display: block; width: 100vw; height: 100vh; }</style>
+  <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.js", "three/addons/": "../vendor/three/addons/" } }</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<script type="module">
+// Buildings, streets and islands under a plain sun. ?show=houses|town|isle|surfaces&q=high
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { U, env } from "../js/engine/env.js";
+import { createQuality } from "../js/engine/quality.js";
+import { heightAt, islandsNear, SEA_Y } from "../js/engine/world-map.js";
+import { loadMaterials, surfaceStats, pbr, LAYERS } from "../js/engine/materials.js";
+
+THREE.DefaultLoadingManager.setURLModifier(u => (/^(assets|portfolio)\//.test(u) ? "../" + u : u));
+const params = new URLSearchParams(location.search), show = params.get("show") || "houses";
+const renderer = new THREE.WebGLRenderer({ canvas: document.querySelector("#view"), antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(innerWidth, innerHeight, false);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.info.autoReset = false;
+const quality = createQuality(renderer.getContext());
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.12, 3000);
+scene.fog = new THREE.Fog(0xffffff, 1, 1000);
+const sun = new THREE.DirectionalLight(0xffffff, 4);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.normalBias = 0.03; sun.shadow.bias = -0.0004;
+scene.add(sun, sun.target);
+
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false,
+  uniforms: { d: U.uSunDir, zenith: U.uSkyColor, horizon: U.uHorizonColor, glow: U.uSunGlow, n: U.uNight },
+  vertexShader: "varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+  fragmentShader: `varying vec3 v; uniform vec3 d, zenith, horizon, glow; uniform float n;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    float s2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+    void main(){ vec3 r = normalize(v); float s = max(dot(r, d), 0.0), y = max(r.y, 0.0);
+      vec3 c = mix(horizon, zenith, pow(y, 0.5)) + glow * (0.2 * s * s + 0.5 * pow(s, 9.0));
+      vec2 p = r.xz / (y + 0.16) * 1.6; float f = s2(p)*0.5 + s2(p*2.1)*0.27 + s2(p*4.3)*0.15 + s2(p*8.9)*0.08;
+      c = mix(c, (horizon + glow * 0.7) * 1.15, smoothstep(0.5, 0.8, f) * smoothstep(0.02, 0.2, y) * (1.0 - 0.8 * n));
+      if (r.y < 0.0) c = mix(c, vec3(0.16, 0.15, 0.12) * (horizon + glow * 0.3), smoothstep(0.0, -0.05, r.y));
+      gl_FragColor = vec4(c, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+});
+const dome = new THREE.Mesh(new THREE.SphereGeometry(2000, 32, 24), skyMat);
+dome.frustumCulled = false;
+scene.add(dome);
+const pmrem = new THREE.PMREMGenerator(renderer), skyScene = new THREE.Scene();
+let envTarget = null;
+const LIGHT = {
+  day: { dir: [0.55, 0.62, 0.5], sun: [1, 0.92, 0.8], power: 4.4, zenith: [0.16, 0.34, 0.75], horizon: [0.66, 0.78, 0.95], glow: [1, 0.85, 0.6], night: 0, exposure: 0.62 },
+  golden: { dir: [0.78, 0.24, 0.42], sun: [1, 0.66, 0.36], power: 4.2, zenith: [0.17, 0.27, 0.52], horizon: [0.75, 0.62, 0.55], glow: [1.3, 0.62, 0.28], night: 0.05, exposure: 0.75 },
+  overcast: { dir: [0.3, 0.8, 0.3], sun: [1, 1, 1], power: 0.5, zenith: [0.5, 0.55, 0.62], horizon: [0.62, 0.66, 0.7], glow: [0.1, 0.1, 0.1], night: 0, exposure: 0.8 },
+  night: { dir: [-0.4, 0.6, 0.5], sun: [0.45, 0.6, 1], power: 0.16, zenith: [0.004, 0.008, 0.022], horizon: [0.014, 0.022, 0.045], glow: [0.01, 0.014, 0.03], night: 1, exposure: 1.1 },
+};
+function light(name) {
+  const l = LIGHT[name];
+  U.uSunDir.value.set(...l.dir).normalize(); U.uSunColor.value.setRGB(...l.sun).multiplyScalar(l.power); U.uSkyColor.value.setRGB(...l.zenith);
+  U.uHorizonColor.value.setRGB(...l.horizon); U.uSunGlow.value.setRGB(...l.glow); U.uNight.value = l.night;
+  U.uHaze.value.set(0.0005, 0.011, -3, 1);
+  sun.color.setRGB(...l.sun); sun.intensity = l.power; renderer.toneMappingExposure = l.exposure;
+  skyScene.add(dome);
+  const tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping;
+  envTarget?.dispose(); envTarget = pmrem.fromScene(skyScene, 0, 1, 3000);
+  renderer.toneMapping = tm; scene.environment = envTarget.texture; scene.add(dome);
+  env.hour = { day: 11, golden: 18.2, overcast: 13, night: 22.5 }[name];
+}
+function groundPlane(size = 640, seg = 160, cx = 0, cz = 0) {
+  const g = new THREE.PlaneGeometry(size, size, seg, seg).rotateX(-Math.PI / 2), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + cx, heightAt(p.getX(i) + cx, p.getZ(i) + cz), p.getZ(i) + cz);
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x53592f, roughness: 1 }));
+  m.receiveShadow = true; scene.add(m);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x0c2a33, roughness: 0.12 }));
+  sea.position.y = SEA_Y; scene.add(sea);
+  return m;
+}
+
+const H = window.H = { ready: false, errors: [], timings: {} };
+const t0 = performance.now();
+await loadMaterials({ renderer, quality });
+H.timings.materials = Math.round(performance.now() - t0);
+let system = null, focus = new THREE.Vector3();
+if (show === "surfaces") {
+  LAYERS.forEach((s, i) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.2, 2.2), pbr(s.name));
+    m.position.set((i % 8) * 2.6 - 9, 1.1 + Math.floor(i / 8) * 2.6, -Math.floor(i / 8) * 1.2); m.castShadow = m.receiveShadow = true; scene.add(m);
+  });
+  groundPlane(200, 10);
+} else if (show === "houses") {
+  const { buildHouse } = await import("../js/engine/architecture.js"), { surfaceMaterial } = await import("../js/engine/materials.js");
+  const { createSigns } = await import("../js/engine/signs.js"), { BUILDINGS } = await import("../js/streets.js");
+  const signs = createSigns(), lod = +(params.get("lod") || 0), ids = (params.get("ids") || "row-d,row-a,row-c,row-e,row-b").split(",");
+  H.timings.houses = {};
+  let x = 0;
+  ids.forEach(id => {
+    const spec = BUILDINGS.find(b => b.id === id), t = performance.now(), built = buildHouse(spec, { lod, signs: signs.rect });
+    H.timings.houses[id] = [Math.round((performance.now() - t) * 10) / 10, built.triangles];
+    const m = new THREE.Mesh(built.geometry, surfaceMaterial()); m.castShadow = m.receiveShadow = true;
+    x += spec.w / 2; m.position.set(x, 0, 0); x += spec.w / 2 + 4; scene.add(m);
+  });
+  signs.flush(); groundPlane(200, 10);
+} else if (show === "town") {
+  const { buildTown } = await import("../js/town.js"), t = performance.now();
+  system = await buildTown(scene, new THREE.TextureLoader(), new GLTFLoader(), false, null, { quality, renderer });
+  H.timings.town = Math.round(performance.now() - t); H.town = system;
+  const { createGuild } = await import("../js/modules/guild.js"); H.guild = createGuild({ scene, camera, groundHeight: heightAt });
+  groundPlane(640, 256);
+} else if (show === "isle") {
+  const { createProceduralIslands } = await import("../js/modules/procedural-islands.js"), { furnishGeneratedHouse } = await import("../js/modules/house-interiors.js");
+  const { createLampPool } = await import("../js/engine/lamps.js"), pool = createLampPool(scene, quality);
+  system = createProceduralIslands({ scene, mobile: false, quality, lampPool: () => pool, onHouseReady: h => { h.furnished = furnishGeneratedHouse(h.furnishRoot, h.spec, { generated: true, islandName: h.islandName, seed: h.id }); } });
+  await system.ready();
+  const near = islandsNear(0, 0, 2600), want = params.get("biome"), isle = near.find(i => (!want || i.biome === want) && i.pads.length) || near[0];
+  H.isle = isle; H.islands = system; H.pool = pool; H.near = near;
+  groundPlane(isle.radius * 3, 200, isle.x, isle.z);
+  for (let i = 0; i < 200; i++) system.update(isle.x, isle.z, 0.016);
+}
+light(params.get("light") || "day");
+Object.assign(H, {
+  THREE, scene, camera, renderer, quality, U, light, surfaceStats, heightAt,
+  frame(cam, at, opts = {}) {
+    if (opts.light) light(opts.light);
+    if (opts.wet != null) U.uWet.value = opts.wet;
+    camera.position.set(...cam); camera.lookAt(...at); camera.fov = opts.fov || 50; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    focus.set(...(opts.focus || at));
+    if (show === "town") { system.stream.ensureAround(focus.x, focus.z); system.stream.update(focus); for (let i = 0; i < 40; i++) system.update?.(0.05, camera, focus); system.showInteriors?.(focus); }
+    if (show === "isle") { for (let i = 0; i < 30; i++) { system.update(focus.x, focus.z, 0.016); H.pool.update(0.05, focus); } }
+    const r = opts.shadow || 34;
+    sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(U.uSunDir.value, 120);
+    Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 260 }); sun.shadow.camera.updateProjectionMatrix();
+    dome.position.copy(camera.position); U.uTime.value += 0.7;
+    renderer.info.reset();
+    const t = performance.now(); renderer.render(scene, camera);
+    const all = { ...renderer.info.render };
+    sun.shadow.autoUpdate = false; renderer.info.reset(); renderer.render(scene, camera);
+    const main = { ...renderer.info.render }; sun.shadow.autoUpdate = true;
+    return { ms: Math.round(performance.now() - t), draws: main.calls, tris: main.triangles, withShadow: [all.calls, all.triangles], textures: renderer.info.memory.textures, programs: renderer.info.programs.length };
+  },
+});
+H.ready = true;
+</script>
+</body>
+</html>

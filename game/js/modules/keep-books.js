@@ -341,15 +341,8 @@ export function createKeepBooks({
     const featured = !!vol.featured;
     const map = featured ? spineTexture(vol.title, SPINE[i % SPINE.length]) : null;
     const mat = featured
-      ? new THREE.MeshLambertMaterial({
-        color: map ? 0xffffff : SPINE[i % SPINE.length],
-        map: map || null,
-      })
-      : new THREE.MeshBasicMaterial({
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-      });
+      ? new THREE.MeshStandardMaterial({ color: map ? 0xffffff : SPINE[i % SPINE.length], map: map || null, roughness: 0.66 })
+      : new THREE.MeshBasicMaterial({ visible: false }); // only there to be picked
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(vol.x, vol.y, vol.z);
     mesh.rotation.y = vol.yaw;
@@ -364,7 +357,7 @@ export function createKeepBooks({
     if (!featured) return;
     const pages = new THREE.Mesh(
       new THREE.BoxGeometry(thick * 0.78, 0.016, depth * 0.86),
-      new THREE.MeshLambertMaterial({ color: 0xf3e6d4 }),
+      new THREE.MeshStandardMaterial({ color: 0xd9cbb0, roughness: 0.95 }),
     );
     pages.position.set(vol.x, vol.y + height / 2 + 0.01, vol.z);
     group.add(pages);
@@ -372,7 +365,7 @@ export function createKeepBooks({
     mats.push(pages.material);
     const band = new THREE.Mesh(
       new THREE.BoxGeometry(thick + 0.01, 0.03, depth + 0.01),
-      new THREE.MeshLambertMaterial({ color: 0xe5af56 }),
+      new THREE.MeshStandardMaterial({ color: 0xb8924a, roughness: 0.35, metalness: 1 }),
     );
     band.position.set(vol.x, vol.y - height * 0.18, vol.z);
     group.add(band);

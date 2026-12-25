@@ -1,6 +1,8 @@
 import * as THREE from "three";
-import { toon } from "../toon.js";
-
+import { L, surfaceMaterial } from "../engine/materials.js";
+import { Shape } from "../engine/shape.js";
+import { townSigns } from "../engine/signs.js";
+import { buildHouse, IRON, OAK, OAK_DARK } from "../engine/architecture.js";
 import { GUILD_PLOT, BIRD_PLOT } from "../streets.js";
 export { GUILD_PLOT, BIRD_PLOT };
 
@@ -19,25 +21,11 @@ const RESIDENTS = [
   { id: "rhea", name: "Rhea", role: "Guild keeper", line: "Racks are open. Sparring is optional." },
 ];
 
-function mesh(geo, color, x, y, z, sx = 1, sy = 1, sz = 1) {
-  const item = new THREE.Mesh(geo, toon({ color }));
-  item.position.set(x, y, z);
-  item.scale.set(sx, sy, sz);
-  item.castShadow = false;
-  item.receiveShadow = true;
-  return item;
-}
-
-function countTriangles(root) {
-  let n = 0;
-  root.traverse((obj) => {
-    if (!obj.isMesh || !obj.geometry) return;
-    const geo = obj.geometry;
-    if (geo.index) n += geo.index.count / 3;
-    else if (geo.attributes.position) n += geo.attributes.position.count / 3;
-  });
-  return n;
-}
+const solid = geometry => {
+  const m = new THREE.Mesh(geometry, surfaceMaterial());
+  m.castShadow = m.receiveShadow = true;
+  return m;
+};
 
 function groundY(host, x, z) {
   if (typeof host.groundHeight === "function") return host.groundHeight(x, z, 0) || 0;
@@ -45,62 +33,60 @@ function groundY(host, x, z) {
   return 0;
 }
 
-function buildHall(host) {
-  const group = new THREE.Group();
-  group.name = "wg-guild-hall";
-  const y = groundY(host, GUILD_PLOT.x, GUILD_PLOT.z);
-  group.position.set(GUILD_PLOT.x, y, GUILD_PLOT.z);
-
-  const box = new THREE.BoxGeometry(1, 1, 1);
-  const roof = new THREE.ConeGeometry(1, 1, 4);
-  group.add(mesh(box, 0xc4b49a, 0, 0.12, 0, 12, 0.24, 10));
-  group.add(mesh(box, 0xe8dcc4, 0, 2.3, -4.7, 11.4, 4.2, 0.38));
-  group.add(mesh(box, 0xe8dcc4, -5.7, 2.3, 0, 0.38, 4.2, 9.4));
-  group.add(mesh(box, 0xe8dcc4, 5.7, 2.3, 0, 0.38, 4.2, 9.4));
-  group.add(mesh(box, 0xe8dcc4, -3.5, 2.3, 4.7, 4.2, 4.2, 0.38));
-  group.add(mesh(box, 0xe8dcc4, 3.5, 2.3, 4.7, 4.2, 4.2, 0.38));
-  group.add(mesh(box, 0x6a4330, 0, 1.5, 4.72, 2.3, 3.0, 0.16));
-  group.add(mesh(box, 0xe8dcc4, 0, 3.7, 4.7, 2.82, 1.42, 0.38));
-  group.add(mesh(box, 0x50372b, 0, 3.09, 4.91, 3.24, 0.23, 0.42));
-  const crest = mesh(box, 0xc9a86b, 0, 3.78, 4.96, 0.78, 0.78, 0.1);
-  crest.rotation.z = Math.PI / 4;
-  group.add(crest);
-  for (const sign of [-1, 1]) {
-    group.add(mesh(box, 0x50372b, sign * 1.28, 1.55, 4.81, 0.3, 3.1, 0.52));
-    group.add(mesh(box, 0xc9a86b, sign * 0.21, 1.46, 4.85, 0.09, 0.42, 0.13));
-    group.add(mesh(box, 0x51352a, sign * 3.4, 2.37, 4.96, 1.46, 1.62, 0.23));
-    group.add(mesh(box, 0xf6d7a2, sign * 3.4, 2.37, 5.11, 1.19, 1.35, 0.12));
-    group.add(mesh(box, 0x51352a, sign * 3.4, 2.37, 5.19, 0.11, 1.45, 0.1));
-    group.add(mesh(box, 0x51352a, sign * 3.4, 2.55, 5.19, 1.22, 0.1, 0.1));
+/** Practice arms leaning in a rack, blades up. */
+function weaponRack(S) {
+  S.use(L.oak, OAK, { ground: 0.5 });
+  for (const c of [-1, 1]) S.box(c * 0.85, 0.62, 0, 0.08, 1.24, 0.1, { bevel: 0.01 }).box(c * 0.85, 0.05, 0.12, 0.1, 0.1, 0.56, { bevel: 0.01 });
+  for (const y of [0.34, 1.1]) S.box(0, y, 0.04, 1.8, 0.07, 0.09, { bevel: 0.01 });
+  for (let i = 0; i < 7; i++) {
+    const x = -0.68 + i * 0.226, spear = i % 3 === 1, long = spear ? 2.1 : 1.1;
+    S.push(x, 0.12, 0.2, 0, -0.14).use(L.oak, spear ? 0x8a7050 : 0x4a3524, { ground: 0 }).rod(0, 0, 0, 0, spear ? long : 0.24, 0, 0.016, 6);
+    if (!spear) S.use(L.brass, 0x8f7440, { ground: 0 }).box(0, 0.25, 0, 0.2, 0.03, 0.04, { bevel: 0.008 });
+    S.use(L.metal, 0xa9adb0, { ground: 0 }).box(0, spear ? long + 0.11 : 0.25 + long / 2, 0, spear ? 0.055 : 0.045, spear ? 0.26 : long, 0.008).pop();
   }
-  group.add(mesh(box, 0xb5523a, 0, 4.58, 0, 12.6, 0.32, 10.6));
-  const cap = mesh(roof, 0xa34432, 0, 5.42, 0, 1, 1, 1);
-  cap.scale.set(9.1, 2.2, 7.7);
-  cap.rotation.y = Math.PI / 4;
-  group.add(cap);
-  group.add(mesh(box, 0x8a6230, -3.6, 1.3, -2.4, 0.18, 2.2, 2.6));
-  group.add(mesh(box, 0x8a6230, 3.6, 1.3, -2.4, 0.18, 2.2, 2.6));
-  group.add(mesh(box, 0xc9a86b, -3.6, 1.7, -2.4, 0.08, 1.5, 0.12));
-  group.add(mesh(box, 0xc9a86b, 3.6, 1.7, -2.4, 0.08, 1.5, 0.12));
-  group.userData.triangles = countTriangles(group);
+}
+/** Straw butt on an easel with painted rings. */
+function archeryTarget(S) {
+  S.use(L.oak, OAK, { ground: 0.5 });
+  for (const c of [-1, 1]) S.rod(c * 0.62, 0, 0.2, c * 0.2, 1.75, -0.08, 0.035, 5);
+  S.rod(0, 0, -0.8, 0, 1.7, -0.1, 0.035, 5);
+  S.push(0, 1.02, 0, 0, Math.PI / 2 - 0.15).use(L.oak, 0xb39a62, { ground: 0 }).drum(0, -0.12, 0, 0.62, 0.62, 0.2, 22, { bottom: true });
+  [0xe6dfcf, 0x26282b, 0x3a5d78, 0x9a3329, 0xc9a13e].forEach((tint, i) => S.use(L.canvas, tint, { ground: 0 }).drum(0, 0.08 + i * 0.002, 0, 0.58 - i * 0.115, 0.58 - i * 0.115, 0.002, 22));
+  S.pop();
+}
+
+function buildHall(host) {
+  const group = new THREE.Group(), { x, z, w, d } = GUILD_PLOT, S = new Shape();
+  group.name = "wg-guild-hall";
+  group.position.set(x, groundY(host, x, z), z);
+  const hall = buildHouse({ id: "guild", name: "Weapons Guild", kind: "inn", style: "timber", roof: "steep", palette: 2, cols: 3, rows: 3, floors: 2, w, d, h: 6.4, look: { closed: true, boxes: false } }, { signs: townSigns()?.rect });
+  group.add(solid(hall.geometry));
+  S.push(-3.6, 0, d / 2 + 0.55); weaponRack(S); S.pop();
+  S.push(3.7, 0, d / 2 + 0.95, 0.2); archeryTarget(S); S.pop();
+  S.use(L.metal, IRON, { ground: 0 }).rod(1.35, 2.75, d / 2, 1.35, 2.75, d / 2 + 0.2, 0.02, 5);
+  group.add(solid(S.geometry()));
+  group.userData.triangles = hall.triangles + S.triangles;
+  townSigns()?.flush();
   return group;
 }
 
 function buildLawn(host) {
-  const group = new THREE.Group();
+  const group = new THREE.Group(), S = new Shape(), clay = new Shape();
   group.name = "wg-bird-lawn";
-  const y = groundY(host, BIRD_PLOT.x, BIRD_PLOT.z);
-  group.position.set(BIRD_PLOT.x, y, BIRD_PLOT.z);
-  const box = new THREE.BoxGeometry(1, 1, 1);
-  const clay = new THREE.SphereGeometry(0.28, 6, 5);
-  group.add(mesh(box, 0x7f9a62, 0, 0.04, 0, 13.4, 0.08, 11.4));
-  group.add(mesh(box, 0x6a4330, -5.4, 1.1, -4.6, 0.18, 2.2, 0.18));
-  group.add(mesh(box, 0x6a4330, 5.4, 1.1, -4.6, 0.18, 2.2, 0.18));
-  group.add(mesh(box, 0xc9a86b, 0, 2.15, -4.6, 11.0, 0.12, 0.12));
-  const birdA = mesh(clay, 0xc46a3a, -1.4, 1.7, 0.4, 1.4, 0.8, 1);
-  const birdB = mesh(clay, 0xd9844c, 1.6, 2.1, -0.8, 1.4, 0.8, 1);
-  group.add(birdA, birdB);
-  group.userData.triangles = countTriangles(group);
+  group.position.set(BIRD_PLOT.x, groundY(host, BIRD_PLOT.x, BIRD_PLOT.z), BIRD_PLOT.z);
+  // Launching line: two posts, a rail and low white boards around the lawn.
+  S.use(L.oak, OAK, { ground: 0.5 });
+  for (const c of [-1, 1]) S.box(c * 5.4, 1.1, -4.6, 0.18, 2.2, 0.18, { bevel: 0.02 });
+  S.box(0, 2.15, -4.6, 11.1, 0.12, 0.12, { bevel: 0.015 });
+  for (let i = 0; i < 9; i++) S.use(L.canvas, i % 2 ? 0x9a3329 : 0xe4dcc8, { ground: 0, sway: 0.3, seed: i * 9 }).quad([-4.7 + i * 1.1, 1.72, -4.6], [-4.3 + i * 1.1, 1.72, -4.6], [-4.2 + i * 1.1, 2.1, -4.6], [-4.8 + i * 1.1, 2.1, -4.6]).quad([-4.3 + i * 1.1, 1.72, -4.6], [-4.7 + i * 1.1, 1.72, -4.6], [-4.8 + i * 1.1, 2.1, -4.6], [-4.2 + i * 1.1, 2.1, -4.6]);
+  for (const [ax, bx, z] of [[-6.6, 6.6, 5.6], [-6.6, 6.6, -5.6]]) for (let x = ax; x <= bx; x += 1.65) S.use(L.paint, 0xe2dccd, { ground: 0.7, dirt: 0.15 }).box(x, 0.24, z, 0.07, 0.48, 0.07);
+  for (const z of [5.6, -5.6]) S.box(0, 0.42, z, 13.3, 0.06, 0.04);
+  S.use(L.oak, OAK_DARK, { ground: 0.4 }).box(-4.6, 0.3, -3.6, 0.9, 0.6, 0.5, { bevel: 0.02 });
+  group.add(solid(S.geometry()));
+  clay.use(L.limestone, 0xc4622c, { ground: 0 }).lathe(0, 0, 0, [[0.03, 0], [0.2, 0.02], [0.27, 0.07], [0.24, 0.12], [0.02, 0.15]], 18);
+  const disc = clay.geometry();
+  group.userData.clays = [[-1.4, 1.7, 0.4], [1.6, 2.1, -0.8]].map(([x, y, z]) => { const m = solid(disc); m.position.set(x, y, z); m.rotation.set(0.35, 0, 0.2); m.userData.y = y; group.add(m); return m; });
+  group.userData.triangles = S.triangles + clay.triangles * 2;
   return group;
 }
 
@@ -235,9 +221,7 @@ export function createGuild(host = {}) {
     if (hall) hall.visible = Math.hypot(focusX - GUILD_PLOT.x, focusZ - GUILD_PLOT.z) < 64;
     if (lawn) lawn.visible = Math.hypot(focusX - BIRD_PLOT.x, focusZ - BIRD_PLOT.z) < 64;
     if (lawn) {
-      lawn.children.forEach((child, i) => {
-        if (i >= 4) child.position.y = 1.7 + (i - 4) * 0.4 + Math.sin(i + performance.now() * 0.002) * 0.12;
-      });
+      lawn.userData.clays.forEach((clay, i) => { clay.position.y = clay.userData.y + Math.sin(i + performance.now() * 0.002) * 0.12; });
     }
     const combat = host.getCombatState?.();
     if (combat?.result && combat.result !== seenCombat) {

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Ground and sea bench</title>
+<style>html,body{margin:0;height:100%;background:#222;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","three/addons/":"../vendor/three/addons/"}}</script>
+</head><body><canvas id="c"></canvas>
+<script type="module">
+// Views are driven from the console or a test: H.shot([x,y,z],[tx,ty,tz]), H.fly(...), H.stats().
+import * as THREE from "three";
+import { U, HAZE_GLSL, envUniforms } from "../js/engine/env.js";
+import { createQuality } from "../js/engine/quality.js";
+import * as W from "../js/engine/world-map.js";
+import { createTerrain, ground } from "../js/engine/terrain.js";
+
+const q = new URLSearchParams(location.search), canvas = document.getElementById("c");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.8;
+renderer.shadowMap.enabled = true;
+renderer.info.autoReset = false;
+const quality = createQuality(renderer.getContext());
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, 0.2, 9000);
+scene.fog = new THREE.Fog(0xffffff, 1, 2000);
+
+const sun = new THREE.DirectionalLight(0xffffff, 3);
+scene.add(sun, sun.target);
+sun.castShadow = !q.has("noshadow");
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.3; sun.shadow.bias = -0.0004;
+Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 1, far: 500 });
+
+const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: envUniforms(),
+  vertexShader: "varying vec3 vDir; void main() { vDir = position; gl_Position = (projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0)).xyww; }",
+  fragmentShader: `varying vec3 vDir; uniform vec3 uSunDir, uSunColor, uSkyColor, uHorizonColor, uSunGlow; ${HAZE_GLSL}
+    void main() { vec3 d = normalize(vDir); float s = max(dot(d, uSunDir), 0.0);
+      vec3 c = mix(hazeColor(d, uSunDir, uHorizonColor, uSunGlow), uSkyColor, pow(clamp(d.y, 0.0, 1.0), 0.42)) + uSunGlow * 0.25 * pow(s, 40.0) + uSunColor * 30.0 * smoothstep(0.9997, 0.9999, s);
+      gl_FragColor = vec4(c, 1.0); 
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }` }));
+sky.renderOrder = -100; sky.frustumCulled = false;
+scene.add(sky);
+const pmrem = new THREE.PMREMGenerator(renderer), skyScene = new THREE.Scene();
+function light(elevation = 38, azimuth = 40) {
+  const e = elevation * Math.PI / 180, a = azimuth * Math.PI / 180, low = 1 - W.smooth(4, 35, elevation);
+  U.uSunDir.value.set(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a));
+  U.uSunColor.value.setRGB(1, 0.93 - 0.33 * low, 0.84 - 0.55 * low).multiplyScalar(1.7 * (1 - 0.4 * low));
+  U.uSkyColor.value.setRGB(0.10, 0.22, 0.50).multiplyScalar(1 - 0.4 * low);
+  U.uHorizonColor.value.setRGB(0.52, 0.64, 0.80).lerp(new THREE.Color(0.50, 0.42, 0.42), low);
+  U.uSunGlow.value.setRGB(0.55, 0.45, 0.3).lerp(new THREE.Color(1.3, 0.6, 0.22), low);
+  sun.color.copy(U.uSunColor.value); sun.intensity = Math.PI;
+  const copy = sky.clone(); copy.material = sky.material; skyScene.clear(); skyScene.add(copy);
+  scene.environment?.dispose?.();
+  const tone = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping;
+  scene.environment = pmrem.fromScene(skyScene, 0, 0.1, 100).texture;
+  renderer.toneMapping = tone;
+}
+light();
+// ?engine=1 swaps the bench light for the game's own sky, shadows and post chain.
+let real = null;
+if (q.has("engine")) {
+  const [{ createSky }, { createShadows }, { createPipeline }] = await Promise.all(["sky", "shadows", "post"].map(n => import(`../js/engine/${n}.js`)));
+  scene.remove(sun, sun.target, sky); scene.environment = null; renderer.toneMapping = THREE.NoToneMapping;
+  const s = createSky({ scene, renderer, quality });
+  if (q.get("hour")) s.setHour(+q.get("hour"));
+  if (q.get("weather")) s.setWeather(q.get("weather"), true);
+  real = { sky: s, shadows: createShadows({ scene, camera, sun: s.sun, quality, renderer }), post: createPipeline({ renderer, scene, camera, quality }) };
+}
+const terrain = createTerrain({ scene, quality, renderer });
+const optional = async (path, make) => { if (q.has("only")) return null; const res = await fetch(path); return res.ok ? make(await import(path)) : null; };
+const roads = await optional("../js/engine/roads.js", m => m.createRoads({ scene, quality, renderer }));
+const ocean = await optional("../js/engine/ocean.js", m => m.createOcean({ scene, renderer, quality }));
+const velocity = new THREE.Vector3(), focus = new THREE.Vector3();
+let script = 0, scriptMax = 0, frames = 0;
+function frame(dt) {
+  const w = innerWidth, h = innerHeight;
+  if (canvas.width !== w || canvas.height !== h) { renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); real?.post.resize(w, h); }
+  if (real) real.sky.update(dt, camera); else U.uTime.value += dt;
+  camera.updateMatrixWorld();
+  focus.copy(camera.position);
+  sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(U.uSunDir.value, 250); sun.target.updateMatrixWorld();
+  renderer.info.reset();
+  const t = performance.now();
+  terrain.update(focus, velocity, camera, dt);
+  roads?.update(focus, camera, dt);
+  ocean?.update(dt, camera);
+  const ms = performance.now() - t;
+  script += ms; scriptMax = Math.max(scriptMax, ms); frames++;
+  if (ocean && !real) {   // stand-in for underwater.js
+    if (ocean.submerged) { U.uHaze.value.set(0.045, 0.0001, W.SEA_Y, 1); U.uHorizonColor.value.setRGB(0.02, 0.20, 0.26); U.uSunGlow.value.setRGB(0.02, 0.1, 0.1); }
+    else if (U.uHaze.value.x > 0.01) { U.uHaze.value.set(0.00042, 0.011, -3, 1); light(); }
+  }
+  if (real) { real.shadows.update(); real.post.render(dt); } else renderer.render(scene, camera);
+}
+const settle = async () => { for (let i = 0; i < 600; i++) { terrain.update(camera.position, velocity, camera, 0.03); const s = terrain.state(); if (!s.waiting && !s.arrivals && i > 4) break; await new Promise(r => setTimeout(r, 12)); } };
+window.H = {
+  THREE, W, U, renderer, scene, camera, terrain, roads, ocean, quality, real, light, frame, settle, ground,
+  async shot(from, to, { fov = 60, over, t = 0 } = {}) {
+    velocity.set(0, 0, 0);
+    camera.fov = fov; camera.updateProjectionMatrix();
+    camera.position.set(...from); if (over !== undefined) camera.position.y = Math.max(W.heightAt(from[0], from[2]), W.SEA_Y) + over;
+    camera.lookAt(...to); camera.updateMatrixWorld();
+    await terrain.ready(camera.position.x, camera.position.z);
+    await settle(); ocean?.update(0.1, camera); await ocean?.ready?.();
+    if (t) U.uTime.value = t;
+    if (H.demo) for (let i = 0; i < 60; i++) {   // a boat curving past and a swimmer treading water
+      const a = i / 60 * 1.6 - 1.5, x = 30 + Math.cos(a) * 30, z = 385 + Math.sin(a) * 30;
+      U.uPlayer.value.set(46, W.SEA_Y, 342); ocean.wake("boat", x, z, Math.atan2(-Math.sin(a), Math.cos(a)), 11, 2.4);
+      if (i > 40 && i % 5 === 0) ocean.ripple(46 + Math.sin(i), 342 + Math.cos(i) * 0.6, 0.12);
+      U.uTime.value += 0.05; ocean.update(0.05, camera);
+    }
+    real?.post.cut(); real?.sky.cut();
+    frame(0.7); for (let i = 0; i < (real ? 6 : 1); i++) frame(real ? 0.001 : 0.016);
+    return H.stats();
+  },
+  stats: () => ({ ...terrain.state(), calls: renderer.info.render.calls, sceneTriangles: renderer.info.render.triangles, scriptMs: +(script / frames).toFixed(2), scriptMax: +scriptMax.toFixed(2), ocean: ocean?.state?.(), roads: roads?.state?.() }),
+  reset() { script = scriptMax = frames = 0; },
+  velocity,
+};
+await terrain.ready(+q.get("x") || 0, +q.get("z") || 262);
+H.booted = true;
+if (q.has("live")) { let last = performance.now(); camera.position.set(0, 4, 300); camera.lookAt(0, 0, 0); (function loop(now) { frame(Math.min(0.1, (now - last) / 1000 || 0)); last = now; requestAnimationFrame(loop); })(last); }
+</script></body></html>

@@ -1,5 +1,8 @@
 import * as THREE from "three";
-import { toon } from "../toon.js";
+import { L, makeSurface, surfaceMaterial } from "../engine/materials.js";
+import { Shape } from "../engine/shape.js";
+import { townSigns } from "../engine/signs.js";
+import { mergeStatic } from "../batch.js";
 import { UNIT, BUILDINGS } from "../streets.js";
 
 const INNER_INSET = 1.92;
@@ -16,12 +19,13 @@ const CREAM = 0xf3e6d4;
 const LINEN = 0xf7efe4;
 const IRON = 0x3a3344;
 
-const BOX = new THREE.BoxGeometry(1, 1, 1);
-const CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 10);
-const SPH = new THREE.SphereGeometry(0.5, 8, 6);
-const CONE = new THREE.ConeGeometry(0.5, 1, 8);
+const CEILING = 3.08;
 
-const texCache = new Map();
+const BOX = new THREE.BoxGeometry(1, 1, 1);
+BOX.userData.unitBox = true;
+const CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 14);
+const SPH = new THREE.SphereGeometry(0.5, 12, 8);
+const CONE = new THREE.ConeGeometry(0.5, 1, 10);
 
 function hash32(text) {
   let h = 2166136261;
@@ -44,142 +48,52 @@ function mulberry32(seed) {
   };
 }
 
-function canvasTex(key, draw, w = 256, h = 256, repeat) {
-  if (texCache.has(key)) return texCache.get(key);
-  if (typeof document === "undefined") return null;
-  const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
-  draw(c.getContext("2d"), w, h);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  if (repeat) t.repeat.set(repeat[0], repeat[1]);
-  texCache.set(key, t);
-  return t;
-}
+// What a colour is made of. Anything not listed is glazed, painted or, for
+// the browns, timber.
+const CLOTH = new Set([0xf0e2cc, 0x8a5a48, 0x7a4a3c, LINEN, 0xf3e6d4, 0x6a8f62]);
+const STEEL = new Set([IRON, 0x2a2430, 0x8a8680, 0x8aa0b0]);
+const STONEWARE = new Set([0xb56a48, 0x8d8680, 0xd8c4a4]);
+const BOOKS = [0x6b2a22, 0x2c4656, 0x3a5a3e, 0x9a7a3c, 0x4e2c46, 0x7a382e, 0x2c3642, 0x5a3c2c];
+const generated = new Map(), materials = new Map(), hsl = { h: 0, s: 0, l: 0 };
 
-function plankTex(tint) {
-  return canvasTex(`plank:${tint}`, (g, w, h) => {
-    g.fillStyle = tint;
-    g.fillRect(0, 0, w, h);
-    for (let y = 0; y < h; y += 16) {
-      g.fillStyle = y % 32 === 0 ? "rgba(255,236,210,0.18)" : "rgba(90,52,28,0.12)";
-      g.fillRect(0, y, w, 14);
-      g.strokeStyle = "rgba(70,40,22,0.35)";
-      g.beginPath();
-      g.moveTo(0, y + 15);
-      g.lineTo(w, y + 15);
-      g.stroke();
-      const seam = ((y / 16) % 3) * 40;
-      g.beginPath();
-      g.moveTo(seam, y);
-      g.lineTo(seam, y + 15);
-      g.stroke();
-    }
-  }, 256, 256, [3, 3]);
+/** Descriptor material. Rooms are folded into one mesh, so these never reach the GPU one by one. */
+function surface(name, color, extra) {
+  const key = `${name}:${color}:${extra?.rect?.join() || ""}`;
+  if (!materials.has(key)) {
+    const m = makeSurface(name, { tint: color, indoor: true });
+    Object.assign(m.userData.surface, extra);
+    materials.set(key, m);
+  }
+  return materials.get(key);
 }
-
-function rugTex(a, b) {
-  return canvasTex(`rug:${a}:${b}`, (g, w, h) => {
-    g.fillStyle = a;
-    g.fillRect(0, 0, w, h);
-    g.strokeStyle = b;
-    g.lineWidth = 10;
-    g.strokeRect(12, 12, w - 24, h - 24);
-    g.lineWidth = 3;
-    g.strokeRect(28, 28, w - 56, h - 56);
-    for (let i = 0; i < 8; i++) {
-      g.fillStyle = i % 2 ? b : a;
-      g.globalAlpha = 0.35;
-      g.fillRect(40 + (i % 4) * 44, 48 + Math.floor(i / 4) * 70, 28, 48);
-    }
-    g.globalAlpha = 1;
-  }, 256, 256);
+/** Dyes and glazes with some age on them. */
+function aged(color) {
+  const c = new THREE.Color(color);
+  c.getHSL(hsl, THREE.SRGBColorSpace);
+  return c.setHSL(hsl.h, hsl.s * 0.68, hsl.l * 0.86, THREE.SRGBColorSpace);
 }
-
-function clothTex(color) {
-  return canvasTex(`cloth:${color}`, (g, w, h) => {
-    g.fillStyle = color;
-    g.fillRect(0, 0, w, h);
-    for (let x = 0; x < w; x += 7) {
-      g.fillStyle = x % 14 === 0 ? "rgba(255,255,255,0.16)" : "rgba(40,24,18,0.12)";
-      g.fillRect(x, 0, 3, h);
-    }
-    g.fillStyle = "rgba(255,255,255,0.10)";
-    for (let y = 0; y < h; y += 10) g.fillRect(0, y, w, 2);
-  }, 128, 128, [2, 2]);
+function mat(c, made) {
+  if (made) return made;
+  if (CLOTH.has(c)) return surface("canvas", aged(c).getHex());
+  if (STEEL.has(c)) return surface("metal", c);
+  if (STONEWARE.has(c)) return surface("limestone", c);
+  if (c === 0xc4a05a) return surface("brass", 0xb8924a);
+  const old = aged(c).getHex();
+  return hsl.h > 0.02 && hsl.h < 0.13 && hsl.s > 0.18 && hsl.s < 0.62 && hsl.l < 0.72 ? surface("oak", c) : surface("paint", old);
 }
-
-const BOOK_PALETTE = ["#8a3d32", "#3d5a6a", "#4f7a52", "#c4a05a", "#6a4060", "#a05048", "#3d4a58", "#7a5844"];
-
-function bookTex(seed) {
-  return canvasTex(`book:${seed}`, (g, w, h) => {
-    const base = BOOK_PALETTE[seed % BOOK_PALETTE.length];
-    g.fillStyle = base;
-    g.fillRect(0, 0, w, h);
-    g.fillStyle = "rgba(255,236,210,0.95)";
-    g.fillRect(4, 8, w - 8, 6);
-    g.fillRect(6, h * 0.38, w - 12, 3);
-    g.fillStyle = seed % 2 ? "#e2c27a" : "#f0d7a4";
-    g.fillRect(5, h * 0.62, w - 10, 2);
-    g.fillStyle = "rgba(30,18,12,0.4)";
-    g.fillRect(0, 0, 4, h);
-    g.fillStyle = "rgba(255,248,230,0.55)";
-    g.fillRect(w - 5, 2, 3, h - 4);
-    g.fillStyle = "rgba(255,255,255,0.14)";
-    g.fillRect(w - 3, 0, 2, h);
-  }, 48, 96);
+const glowMat = color => surface("glow", new THREE.Color(color).getHex());
+const clothTex = color => surface("canvas", aged(color).getHex());
+const bookTex = seed => surface("paint", BOOKS[seed % BOOKS.length]);
+/** A printed or woven pattern from the shared atlas, plain cloth when there is none. */
+function printed(kind, text, fallback) {
+  const rect = townSigns()?.rect(text, kind);
+  return rect ? surface("sign", 0xffffff, { rect }) : surface("canvas", new THREE.Color(fallback).getHex());
 }
-
-function artTex(seed, tint) {
-  return canvasTex(`art:${seed}:${tint}`, (g, w, h) => {
-    g.fillStyle = "#efe4d2";
-    g.fillRect(0, 0, w, h);
-    g.fillStyle = tint;
-    g.fillRect(0, h * 0.55, w, h * 0.45);
-    g.fillStyle = "#f0c36a";
-    g.beginPath();
-    g.arc(w * 0.72, h * 0.28, 16, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = "#4f7a52";
-    g.beginPath();
-    g.moveTo(0, h * 0.62);
-    g.lineTo(w * 0.35, h * 0.38);
-    g.lineTo(w * 0.7, h * 0.66);
-    g.lineTo(w, h * 0.5);
-    g.lineTo(w, h);
-    g.lineTo(0, h);
-    g.fill();
-    g.fillStyle = "#6a4330";
-    g.fillRect(w * 0.18, h * 0.58, 18, 28);
-  }, 128, 96);
-}
-
-function quiltTex(a, b) {
-  return canvasTex(`quilt:${a}:${b}`, (g, w, h) => {
-    g.fillStyle = a;
-    g.fillRect(0, 0, w, h);
-    for (let y = 0; y < h; y += 24) {
-      for (let x = 0; x < w; x += 24) {
-        g.fillStyle = ((x + y) / 24) % 2 ? b : a;
-        g.fillRect(x + 2, y + 2, 20, 20);
-      }
-    }
-  }, 128, 128, [2, 2]);
-}
-
-function mat(color, map) {
-  return toon({ color: map ? 0xffffff : color, map: map || null });
-}
-
-function glowMat(color, intensity = 0.85) {
-  const m = toon({ color });
-  m.emissive = new THREE.Color(color);
-  m.emissiveIntensity = intensity;
-  return m;
-}
+const dyed = c => `#${aged(c).getHexString()}`;
+const rugTex = (a, b) => printed("rug", `${dyed(a)}|${dyed(b)}`, a);
+const quiltTex = (a, b) => printed("quilt", `${dyed(a)}|${dyed(b)}`, a);
+const PIGMENT = ["#4c5f49", "#7a5a3c", "#56697a", "#6d4a44"];
+const artTex = seed => printed("art", `${seed % 8}|${PIGMENT[seed % 4]}`, PIGMENT[seed % 4]);
 
 function mesh(geo, material, x, y, z, sx = 1, sy = 1, sz = 1) {
   const item = new THREE.Mesh(geo, material);
@@ -239,6 +153,24 @@ export function roomMetrics(spec) {
     door: { x: 0, z: halfD, insideX: 0, insideZ: spec.castle ? halfD - 2.4 : -0.35 },
     board: spec.board ? { x: 0, z: -halfD + 0.69 } : null,
   };
+}
+
+/**
+ * Collision for a house at the origin facing +z. The outer walls are as thick
+ * as they look: they reach in to the plaster, leaving only the door passage.
+ */
+export function houseWalls(spec) {
+  const list = [], w = spec.w / 2, d = spec.d / 2, h = spec.h, t = 0.21, inner = INNER_INSET;
+  const add = (minX, maxX, minZ, maxZ) => list.push({ minX, maxX, minZ, maxZ, minY: 0, maxY: h });
+  add(-w - t, w + t, -d - t, -d + inner);
+  add(-w - t, -w + inner, -d + inner, d + t);
+  add(w - inner, w + t, -d + inner, d + t);
+  for (const c of [-1, 1]) {
+    const box = (a, b, z0, z1) => add(Math.min(c * a, c * b), Math.max(c * a, c * b), z0, z1);
+    box(DOOR_VISUAL / 2, w - inner, d - inner, d + t);
+    box(DOOR_COLLIDE / 2, DOOR_VISUAL / 2, d - t, d + t);
+  }
+  return list;
 }
 
 function interactSpots(spec) {
@@ -399,16 +331,27 @@ class Room {
   }
 }
 
+/** Boarded floor, limewashed walls with the way out, and a plaster ceiling above the beams. */
+function roomShell(m, theme) {
+  const S = new Shape(), a = m.innerHalfW, b = m.innerHalfD, gap = DOOR_VISUAL / 2, top = 2.3;
+  const tone = new THREE.Color(0xffffff).lerp(new THREE.Color(theme.floor), 0.35).getHex(), stone = m.kind === "hall" || m.kind === "archive" || m.kind === "hangar";
+  S.use(stone ? L.flagstone : L.boards, tone, { ground: 0, dirt: 0.1 }).quad([-a, 0.058, b], [a, 0.058, b], [a, 0.058, -b], [-a, 0.058, -b]);
+  S.use(L.plaster, new THREE.Color(theme.wall).multiplyScalar(0.86).getHex(), { ground: 0.25, dirt: 0.08 });
+  S.quad([-a, 0, -b], [a, 0, -b], [a, CEILING, -b], [-a, CEILING, -b]);
+  S.quad([-a, 0, b], [-a, 0, -b], [-a, CEILING, -b], [-a, CEILING, b]);
+  S.quad([a, 0, -b], [a, 0, b], [a, CEILING, b], [a, CEILING, -b]);
+  S.quad([-gap, 0, b], [-a, 0, b], [-a, CEILING, b], [-gap, CEILING, b]);
+  S.quad([a, 0, b], [gap, 0, b], [gap, CEILING, b], [a, CEILING, b]);
+  S.quad([gap, top, b], [-gap, top, b], [-gap, CEILING, b], [gap, CEILING, b]);
+  S.use(L.plaster, 0xd9d2c2, { ground: 0 }).quad([-a, CEILING, -b], [a, CEILING, -b], [a, CEILING, b], [-a, CEILING, b]);
+  return S.geometry();
+}
+
 function dressShell(room) {
   const { m, theme } = room;
-  const floorMap = plankTex(theme.floor);
-  const floor = mesh(
-    new THREE.PlaneGeometry(m.w - 0.7, m.d - 0.7),
-    mat(0xffffff, floorMap),
-    0, 0.058, 0
-  );
-  floor.rotation.x = -Math.PI / 2;
-  room.add(floor, { name: "floor", solid: false, camera: false, keep: true });
+  const shell = new THREE.Mesh(roomShell(m, theme), surfaceMaterial("indoor"));
+  shell.receiveShadow = true;
+  room.add(shell, { name: "floor", solid: false, camera: false, keep: true });
 
   const beamMat = mat(WOOD_DARK);
   const beamCount = Math.max(2, Math.round(m.d / 2.4));
@@ -446,27 +389,19 @@ function dressTrim(room) {
   room.add(g, { name: "trim", solid: false, camera: false, keep: true });
 }
 
+// Ground floor only: the ceiling hides whatever is above it. The middle of the
+// rear wall stays free for notices and pictures.
 function windowList(spec, m) {
-  const list = [];
-  const floors = Math.max(1, Math.min(2, m.floors));
-  for (let floorI = 0; floorI < floors; floorI++) {
-    const y = floorI * UNIT + 1.45;
-    if (y > m.h - 0.6) continue;
-    for (let i = 0; i < m.cols; i++) {
-      const x = -m.halfW + (i + 0.5) * UNIT;
-      const door = floorI === 0 && i === Math.floor(m.cols / 2);
-      if (!door) {
-        const cx = THREE.MathUtils.clamp(x, -m.innerHalfW + 0.7, m.innerHalfW - 0.7);
-        list.push({ x: cx, y, z: m.innerHalfD - 0.02, rot: Math.PI, w: 1.05, h: 1.15, face: "front" });
-        if (i % 2 === 0) list.push({ x: cx, y, z: -m.innerHalfD + 0.02, rot: 0, w: 1.05, h: 1.15, face: "back" });
-      }
-    }
-    for (let j = 0; j < m.rows; j++) {
-      const z = THREE.MathUtils.clamp(-m.halfD + (j + 0.5) * UNIT, -m.innerHalfD + 0.7, m.innerHalfD - 0.7);
-      const small = j % 2 === 1;
-      list.push({ x: m.innerHalfW - 0.02, y, z, rot: -Math.PI / 2, w: small ? 0.72 : 0.95, h: small ? 0.82 : 1.08, face: "east" });
-      list.push({ x: -m.innerHalfW + 0.02, y, z, rot: Math.PI / 2, w: small ? 0.72 : 0.95, h: small ? 0.82 : 1.08, face: "west" });
-    }
+  const list = [], y = 1.45, mid = Math.floor(m.cols / 2);
+  for (let i = 0; i < m.cols; i++) {
+    if (i === mid) continue;
+    const x = THREE.MathUtils.clamp(-m.halfW + (i + 0.5) * UNIT, -m.innerHalfW + 0.7, m.innerHalfW - 0.7);
+    list.push({ x, y, z: m.innerHalfD - 0.02, rot: Math.PI, w: 1.05, h: 1.15, face: "front" });
+    if (i % 2 === 0 && !(spec.hall && i > 0 && i < m.cols - 1)) list.push({ x, y, z: -m.innerHalfD + 0.02, rot: 0, w: 1.05, h: 1.15, face: "back" });
+  }
+  for (let j = 0; j < m.rows; j++) {
+    const z = THREE.MathUtils.clamp(-m.halfD + (j + 0.5) * UNIT, -m.innerHalfD + 0.7, m.innerHalfD - 0.7), small = j % 2 === 1;
+    for (const c of [1, -1]) list.push({ x: c * (m.innerHalfW - 0.02), y, z, rot: -c * Math.PI / 2, w: small ? 0.72 : 0.95, h: small ? 0.82 : 1.08, face: c > 0 ? "east" : "west" });
   }
   return list;
 }
@@ -479,12 +414,11 @@ function dressWindows(room) {
     g.rotation.y = win.rot;
     const frame = mat(WOOD);
     room.localBox(g, 0, 0, 0.02, win.w + 0.16, win.h + 0.16, 0.06, WOOD, { material: frame });
-    const glass = mesh(BOX, glowMat(0xffe0a8, 0.35), 0, 0, 0.05, win.w, win.h, 0.03);
+    const glass = mesh(BOX, surface("daylight", 0xffffff), 0, 0, 0.05, win.w, win.h, 0.03);
     g.add(glass);
     room.localBox(g, 0, 0, 0.07, 0.05, win.h, 0.03, WOOD_DARK);
     room.localBox(g, 0, 0, 0.07, win.w, 0.05, 0.03, WOOD_DARK);
-    const curtainDark = mat(0xd8c4b0, curtain);
-    const curtainLite = mat(0xffffff, curtain);
+    const curtainDark = clothTex(new THREE.Color(room.theme.curtain).multiplyScalar(0.8)), curtainLite = curtain;
     for (const side of [-1, 1]) {
       for (let f = 0; f < 6; f++) {
         const fold = mesh(
@@ -535,11 +469,7 @@ function dressLights(room) {
     lamp.position.set(p[0], p[1], p[2]);
     room.add(lamp, { name: `ceiling-lamp-${i}`, solid: false, camera: false, keep: true });
     if (room.options.lights !== false && room.lights.length < 2) {
-      const light = new THREE.PointLight(0xffd2a0, 0.72, Math.max(7.5, m.w * 0.7), 1.6);
-      light.position.set(p[0], p[1] - 0.15, p[2]);
-      light.userData.interior = true;
-      room.group.add(light);
-      room.lights.push(light);
+      room.lights.push({ x: p[0], y: p[1] - 0.25, z: p[2], indoor: true, power: Math.min(1.6, m.w / 9.6) });
     }
   });
 }
@@ -547,8 +477,8 @@ function dressLights(room) {
 function makeCeilingLamp() {
   const g = new THREE.Group();
   g.add(mesh(CYL, mat(WOOD_DARK), 0, 0.16, 0, 0.04, 0.28, 0.04));
-  g.add(mesh(CYL, glowMat(0xffe2b0, 0.95), 0, 0, 0, 0.42, 0.16, 0.42));
-  g.add(mesh(CYL, mat(0x3f8f62), 0, 0.08, 0, 0.46, 0.05, 0.46));
+  g.add(mesh(CYL, glowMat(0xffe2b0), 0, 0, 0, 0.42, 0.16, 0.42));
+  g.add(mesh(CYL, mat(0x33493d), 0, 0.08, 0, 0.46, 0.05, 0.46));
   return g;
 }
 
@@ -612,7 +542,7 @@ function makeBed(room, x, z, rot, wide = false) {
   room.localBox(g, 0, 0.38, 0, w - 0.06, 0.14, d - 0.06, 0xf0e2cc);
   const quilt = mesh(BOX, mat(0xffffff, quiltTex(room.theme.rug[0], room.theme.rug[1])), 0, 0.5, 0.18, w - 0.1, 0.08, d * 0.62);
   g.add(quilt);
-  const rumple = mesh(BOX, mat(0xffffff, quiltTex(room.theme.rug[1], room.theme.rug[0])), 0.08, 0.56, 0.42, w * 0.55, 0.05, 0.38);
+  const rumple = mesh(BOX, mat(0xffffff, quiltTex(room.theme.rug[0], room.theme.rug[1])), 0.08, 0.56, 0.42, w * 0.55, 0.05, 0.38);
   rumple.rotation.z = 0.08;
   g.add(rumple);
   const pillowL = mesh(BOX, mat(LINEN), -w * 0.22, 0.56, -d * 0.32, 0.4, 0.12, 0.28);
@@ -650,7 +580,7 @@ function makeNightstand(room, x, z) {
 function makeTableLamp() {
   const g = new THREE.Group();
   g.add(mesh(CYL, mat(WOOD), 0, 0.1, 0, 0.08, 0.2, 0.08));
-  g.add(mesh(CYL, glowMat(0xffe0a0, 0.9), 0, 0.26, 0, 0.28, 0.16, 0.28));
+  g.add(mesh(CYL, glowMat(0xffe0a0), 0, 0.26, 0, 0.28, 0.16, 0.28));
   return g;
 }
 
@@ -782,7 +712,7 @@ function makeHearth(room, x, z, rot) {
   room.localBox(g, 0, 0.7, 0, 1.35, 1.4, 0.42, 0x8d8680);
   room.localBox(g, 0, 0.55, 0.12, 0.85, 0.7, 0.2, 0x2a2430);
   room.localBox(g, 0, 0.28, 0.16, 0.55, 0.18, 0.18, 0xff8a3a);
-  const fire = mesh(BOX, glowMat(0xff9a40, 0.8), 0, 0.38, 0.18, 0.4, 0.28, 0.12);
+  const fire = mesh(BOX, glowMat(0xff9a40), 0, 0.38, 0.18, 0.4, 0.28, 0.12);
   g.add(fire);
   room.localBox(g, 0, 1.42, 0.05, 1.5, 0.1, 0.5, WOOD_DARK);
   return room.add(g, { name: "hearth", solid: true });
@@ -791,13 +721,14 @@ function makeHearth(room, x, z, rot) {
 function makePlant(room, x, z, tall = true) {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
-  g.add(mesh(CYL, mat(0xb56a48), 0, 0.16, 0, 0.28, 0.32, 0.28));
-  g.add(mesh(CYL, mat(0x8d5a3c), 0, 0.32, 0, 0.22, 0.06, 0.22));
-  const leaf = tall ? 0.55 : 0.38;
-  g.add(mesh(SPH, mat(0x4f8a52), 0, tall ? 0.72 : 0.5, 0, leaf, tall ? 0.62 : 0.4, leaf));
-  g.add(mesh(SPH, mat(0x3f7a48), 0.16, tall ? 0.62 : 0.44, 0.08, leaf * 0.7, leaf * 0.7, leaf * 0.7));
-  g.add(mesh(SPH, mat(0x5d9a58), -0.14, tall ? 0.66 : 0.46, -0.06, leaf * 0.65, leaf * 0.7, leaf * 0.65));
-  g.add(mesh(CONE, mat(0x4a8a4a), 0.04, tall ? 0.95 : 0.68, 0.02, 0.22, 0.28, 0.22));
+  const S = new Shape(), h = tall ? 0.5 : 0.28, r = room.rng;
+  S.use(L.limestone, 0xa5573a, { ground: 0, dirt: 0.25 }).lathe(0, 0, 0, [[0.09, 0], [0.13, 0.24], [0.155, 0.25], [0.155, 0.3], [0.13, 0.3], [0.12, 0.26], [0.02, 0.26]], 14);
+  S.use(L.oak, 0x5a4632, { ground: 0 });
+  for (let i = 0; i < 5; i++) { const a = i * 1.26 + r(), k = 0.05 + r() * 0.1; S.rod(0, 0.26, 0, Math.cos(a) * k, 0.3 + h * (0.5 + r() * 0.4), Math.sin(a) * k, 0.007, 4); }
+  S.leaves(0, 0.34 + h * 0.7, 0, 0.2, h * 0.5, 0.2, tall ? 90 : 60, 0.15, r, [0x3f5f2c, 0x55783a, 0x34502a], 0);
+  const plant = new THREE.Mesh(S.geometry(), surfaceMaterial("indoor"));
+  plant.receiveShadow = true;
+  g.add(plant);
   return room.add(g, { name: "plant", solid: true });
 }
 
@@ -834,12 +765,14 @@ function makeShelf(room, x, y, z, rot, w = 1.1) {
 }
 
 function makePainting(room, x, y, z, rot, color = 0xc46a4a) {
+  // Civic rooms hang their notices on the rear wall instead.
+  if (z < 0 && rot === 0 && (room.spec.hall || (room.spec.board && Math.abs(x) < 0.1))) return null;
   const g = new THREE.Group();
-  g.position.set(x, y, z);
+  g.position.set(x - Math.sin(rot) * 0.29, y, z - Math.cos(rot) * 0.29);
   g.rotation.y = rot;
   room.localBox(g, 0, 0, 0, 0.74, 0.56, 0.05, WOOD_DARK);
   room.localBox(g, 0, 0, 0.02, 0.66, 0.48, 0.02, 0xc4a07a);
-  const art = mesh(BOX, mat(0xffffff, artTex(Math.floor(color), `#${color.toString(16).padStart(6, "0")}`)), 0, 0, 0.035, 0.58, 0.4, 0.015);
+  const art = mesh(BOX, mat(0xffffff, artTex(color % 13)), 0, 0, 0.035, 0.58, 0.4, 0.015);
   g.add(art);
   return room.add(g, { name: "painting", solid: false, camera: false, keep: true });
 }
@@ -848,7 +781,7 @@ function makeFloorLamp(room, x, z) {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
   g.add(mesh(CYL, mat(WOOD_DARK), 0, 0.7, 0, 0.06, 1.4, 0.06));
-  g.add(mesh(CYL, glowMat(0xffe2b0, 0.9), 0, 1.48, 0, 0.36, 0.2, 0.36));
+  g.add(mesh(CYL, glowMat(0xffe2b0), 0, 1.48, 0, 0.36, 0.2, 0.36));
   g.add(mesh(CYL, mat(WOOD), 0, 0.04, 0, 0.28, 0.06, 0.28));
   return room.add(g, { name: "floor-lamp", solid: true });
 }
@@ -1132,8 +1065,8 @@ function dressThemeSignature(room) {
   } else if (theme === "chapel-guest") {
     makeBench(room, right - 0.7, 1.15, -Math.PI / 2);
     makeBench(room, left + 0.7, 1.15, Math.PI / 2);
-    const candle = mesh(CYL, glowMat(0xffe2b0, 0.9), left + 0.25, 0.85, back + 0.4, 0.06, 0.22, 0.06);
-    const candleB = mesh(CYL, glowMat(0xffe2b0, 0.9), right - 0.25, 0.85, back + 0.4, 0.06, 0.22, 0.06);
+    const candle = mesh(CYL, glowMat(0xffe2b0), left + 0.25, 0.85, back + 0.4, 0.06, 0.22, 0.06);
+    const candleB = mesh(CYL, glowMat(0xffe2b0), right - 0.25, 0.85, back + 0.4, 0.06, 0.22, 0.06);
     room.add(candle, { name: "candle", solid: false, camera: false, keep: true });
     room.add(candleB, { name: "candle", solid: false, camera: false, keep: true });
     const cloth = new THREE.Group();
@@ -1310,7 +1243,7 @@ function furnishStudio(room, shop) {
   makeFloorLamp(room, wallX(room, 1) - 0.2, -1.0);
   makeGameTable(room, 0, 0.4, shop ? "passport" : "poster");
   const screen = mesh(BOX, mat(0x2a2438), 2.2, 1.32, wallZ(room, -1) + 0.42, 1.4, 0.82, 0.06);
-  const glow = mesh(BOX, glowMat(shop ? 0x7ec8e8 : 0xff8f7a, 0.7), 2.2, 1.32, wallZ(room, -1) + 0.46, 1.18, 0.64, 0.03);
+  const glow = mesh(BOX, glowMat(shop ? 0x7ec8e8 : 0xff8f7a), 2.2, 1.32, wallZ(room, -1) + 0.46, 1.18, 0.64, 0.03);
   room.add(screen, { name: "screen", solid: false, camera: true, keep: true });
   room.add(glow, { name: "screen-glow", solid: false, camera: false, keep: true });
   if (shop) {
@@ -1463,6 +1396,8 @@ function collectResult(room, parent) {
   }));
   const boxes = room.pieces.map((p) => ({ ...p }));
   const cameraBoxes = boxes.filter((p) => p.camera);
+  mergeStatic(room.group);
+  markTree(room.group);
   if (parent && room.group.parent !== parent) parent.add(room.group);
   return {
     group: room.group,
@@ -1497,8 +1432,28 @@ export function furnishHouse(parent, spec, options = {}) {
   }
   const room = new Room(full, themeForMain(full), { ...options, generated: false });
   dressShell(room);
+  if (options.extra) room.group.add(options.extra);
   furnishByKind(room, false);
   return collectResult(room, parent);
+}
+
+/** Loose furniture for the Keep: a council table below, a sitting room above. No collision, as before. */
+export function furnishKeep(spec, upper) {
+  const room = new Room(normalizeSpec(spec), MAIN_THEMES.archive, { seed: "keep" });
+  room.clear = [];
+  const chair = (x, z, rot) => makeChair(room, x, z, rot, true);
+  makeTable(room, 0.6, -0.6, 2.1, 1.0);
+  chair(-0.9, -0.6, Math.PI / 2); chair(2.1, -0.6, -Math.PI / 2); chair(0.2, -1.6, 0); chair(1.0, -1.6, 0); chair(0.2, 0.4, Math.PI); chair(1.0, 0.4, Math.PI);
+  makeBookshelf(room, 5.4, -7.2, 0, true);
+  makeFloorLamp(room, 2.8, 2.1);
+  makeBench(room, 1.4, 3.1, 0);
+  makeTable(room, 5.2, -2.4, 0.95, 0.95, true);
+  chair(5.2, -1.4, Math.PI);
+  const below = room.group.children.length;
+  makeSofa(room, 4, 3.4, Math.PI); makeSideTable(room, 4, 1.8); makeArmchair(room, 5.9, 1.8, -Math.PI / 2); makePlant(room, -3.7, 5.8, true);
+  makeDesk(room, -2.6, -2.8, 0); chair(-2.6, -1.9, Math.PI); makeTable(room, -1.68, -5.98, 1.2, 0.7); makeFloorLamp(room, 6.6, 4.6);
+  room.group.children.slice(below).forEach(o => { o.position.y += upper; });
+  return collectResult(room, null).group;
 }
 
 export function furnishGeneratedHouse(parent, spec, options = {}) {
@@ -1506,11 +1461,20 @@ export function furnishGeneratedHouse(parent, spec, options = {}) {
   if (full.castle || full.kind === "keep") {
     return furnishHouse(parent, full, options);
   }
-  const theme = themeForGenerated(full, options);
-  const room = new Room(full, theme, { ...options, generated: true });
+  // Island houses come from a few prototypes, so a room is only ever made once.
+  const made = spec.proto && generated.get(spec.proto);
+  if (made) {
+    const group = made.group.clone();
+    parent?.add(group);
+    return { ...made, group, roomId: full.id, name: full.name, islandName: options.islandName || null };
+  }
+  const theme = themeForGenerated(full, spec.proto ? { seed: spec.proto } : options);
+  const room = new Room(full, theme, { ...options, ...(spec.proto && { seed: spec.proto }), generated: true });
   dressShell(room);
   furnishByKind(room, true);
-  return collectResult(room, parent);
+  const result = collectResult(room, parent);
+  if (spec.proto) generated.set(spec.proto, result);
+  return result;
 }
 
 export function furnishInterior(parent, spec, options = {}) {
@@ -1559,5 +1523,11 @@ export const HOUSE_INTERIOR_THEMES = {
   main: MAIN_THEMES,
   generated: GENERATED_THEMES,
 };
+
+/** Draw every generated room's patterns up front, so streaming never touches the atlas. */
+export function prepareInteriors() {
+  for (const { rug, curtain } of [...Object.values(MAIN_THEMES), ...GENERATED_THEMES]) { rugTex(rug[0], rug[1]); quiltTex(rug[0], rug[1]); clothTex(curtain); }
+  for (let seed = 0; seed < 8; seed++) artTex(seed);
+}
 
 export { UNIT, BUILDINGS, PLAYER_R, INNER_INSET };

@@ -17,7 +17,7 @@ export const U = {
 };
 
 /** Plain (non-GPU) state. Owned by sky.js; everyone else reads. */
-export const env = { hour: 16.6, dayLength: 1500, paused: false, weather: "clear", cloud: 0.35, rain: 0, exposure: 1 };
+export const env = { hour: 16.6, dayLength: 1500, paused: false, weather: "clear", cloud: 0.35, rain: 0, exposure: 1, medium: "air" };
 
 // Every fogged material gets height haze tinted by the sun instead of flat fog.
 THREE.ShaderChunk.fog_pars_vertex = `

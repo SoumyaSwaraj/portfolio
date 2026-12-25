@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Nature bench</title><link rel="icon" href="data:,">
+<style>html,body{margin:0;height:100%;background:#222;overflow:hidden}canvas{display:block;width:100vw;height:100vh}#t{position:fixed;left:8px;bottom:8px;color:#fff;font:12px monospace;text-shadow:0 1px 2px #000}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","three/addons/":"../vendor/three/addons/"}}</script></head>
+<body><canvas id="c"></canvas><div id="t"></div>
+<script type="module">
+// Plants and animals on the real ground, sky and lens.
+// ?q=low..ultra ?hour= ?live=1 ?x= ?z= ?skip=ocean,roads,wildlife,terrain
+import * as THREE from "three";
+import { U, env } from "../js/engine/env.js";
+import { createQuality } from "../js/engine/quality.js";
+import * as W from "../js/engine/world-map.js";
+import { createSky } from "../js/engine/sky.js";
+import { createShadows } from "../js/engine/shadows.js";
+import { createPipeline } from "../js/engine/post.js";
+import { createVegetation } from "../js/engine/vegetation.js";
+import { V } from "../js/engine/veg-material.js";
+
+const query = new URLSearchParams(location.search), skip = new Set((query.get("skip") || "").split(","));
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("c"), antialias: false });
+renderer.shadowMap.enabled = true; renderer.info.autoReset = false;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.12, 9000);
+const quality = createQuality(renderer.getContext());
+const sky = createSky({ scene, renderer, quality }), shadows = createShadows({ scene, camera, sun: sky.sun, quality, renderer }), pipeline = createPipeline({ renderer, scene, camera, quality });
+const optional = async (name, make) => { if (skip.has(name)) return null; try { return make(await import(`../js/engine/${name}.js`)); } catch (e) { console.warn(name, e.message); return null; } };
+const terrain = await optional("terrain", m => m.createTerrain({ scene, quality, renderer }));
+const ocean = await optional("ocean", m => m.createOcean({ scene, renderer, quality }));
+const roads = await optional("roads", m => m.createRoads({ scene, quality, renderer }));
+const vegetation = skip.has("vegetation") ? null : createVegetation({ scene, quality, renderer, base: "../assets/nature/" });
+const wildlife = await optional("wildlife", m => m.createWildlife({ scene, quality, ocean, camera }));
+env.paused = true;
+if (query.get("hour")) sky.setHour(+query.get("hour")); else sky.setHour(15.6);
+const fit = () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); pipeline.resize(innerWidth, innerHeight); };
+addEventListener("resize", fit); fit();
+const focus = new THREE.Vector3(), velocity = new THREE.Vector3(), cost = { n: 0, veg: 0, vegMax: 0, wild: 0 };
+function frame(dt = 1 / 60, draw = true) {
+  camera.updateMatrixWorld(); focus.copy(H.focus || camera.position);
+  terrain?.update(focus, velocity, camera, dt); roads?.update(focus, camera); ocean?.update(dt, camera);
+  let t = performance.now(); vegetation?.update(focus, camera, dt); let ms = performance.now() - t; cost.veg += ms; cost.vegMax = Math.max(cost.vegMax, ms); cost.n++;
+  t = performance.now(); wildlife?.update(dt, focus, camera.position); cost.wild += performance.now() - t;
+  sky.update(dt, camera); shadows.update(); renderer.info.reset();
+  if (draw) pipeline.render(dt);
+}
+const pause = ms => new Promise(r => setTimeout(r, ms));
+window.H = {
+  THREE, W, U, V, env, sky, scene, camera, renderer, focus: null, pipeline, shadows, quality, terrain, ocean, vegetation, wildlife, frame, cost,
+  async go(from, to, { fov = 55, hour, weather, wind, over, frames = 3, move } = {}) {
+    if (hour !== undefined) sky.setHour(hour); if (weather) sky.setWeather(weather, true);
+    camera.fov = fov; camera.updateProjectionMatrix();
+    camera.position.set(...from); if (over !== undefined) camera.position.y = Math.max(W.heightAt(from[0], from[2]), W.SEA_Y) + over;
+    const at = [...to]; if (at[1] === null) at[1] = W.heightAt(at[0], at[2]) + (over ?? 0) * 0.9;
+    camera.lookAt(...at); camera.updateMatrixWorld();
+    await Promise.all([terrain?.ready(from[0], from[2]), vegetation?.ready(from[0], from[2])]);
+    for (let i = 0; i < 900; i++) { frame(0.03, false); if (i > 60 && !vegetation?.state().pending && !terrain?.state().waiting) break; await pause(8); }
+    if (wind !== undefined) U.uWind.value.z = wind;
+    pipeline.cut?.(); sky.cut?.();
+    const t0 = performance.now();
+    for (let i = 0; i < frames; i++) { if (move) camera.position.add(new THREE.Vector3(...move)); frame(); }
+    H.picture = renderer.domElement.toDataURL("image/png");
+    return { ...H.stats(), gpu: ((performance.now() - t0) / frames) | 0 };
+  },
+  stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, programs: renderer.info.programs.length, veg: vegetation?.state(), wild: wildlife?.state(), ms: { veg: +(cost.veg / cost.n).toFixed(3), vegMax: +cost.vegMax.toFixed(2), wild: +(cost.wild / cost.n).toFixed(3) } }),
+};
+if (query.get("live")) {
+  let last = performance.now(), yaw = 0, pitch = 0, drag = null; const keys = new Set(), x = +(query.get("x") || 40), z = +(query.get("z") || 150), text = document.getElementById("t");
+  camera.position.set(x, W.heightAt(x, z) + 1.7, z);
+  addEventListener("keydown", e => keys.add(e.code)); addEventListener("keyup", e => keys.delete(e.code));
+  addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY]; }); addEventListener("pointerup", () => { drag = null; });
+  addEventListener("pointermove", e => { if (!drag) return; yaw -= (e.clientX - drag[0]) * 0.004; pitch -= (e.clientY - drag[1]) * 0.004; drag = [e.clientX, e.clientY]; });
+  renderer.setAnimationLoop(t => {
+    const dt = Math.min(0.1, (t - last) / 1000); last = t; quality.sample(dt * 1000);
+    camera.rotation.set(pitch, yaw, 0, "YXZ"); const k = (keys.has("ShiftLeft") ? 50 : 5) * dt;
+    camera.translateZ(((keys.has("KeyS") ? 1 : 0) - (keys.has("KeyW") ? 1 : 0)) * k); camera.translateX(((keys.has("KeyD") ? 1 : 0) - (keys.has("KeyA") ? 1 : 0)) * k);
+    if (!keys.has("ShiftLeft")) camera.position.y = Math.max(camera.position.y - 3 * dt, W.heightAt(camera.position.x, camera.position.z) + 1.7);
+    U.uPlayer.value.copy(camera.position).y -= 1.7; frame(dt);
+    const s = H.stats(); text.textContent = `${quality.tier} ${quality.ema.toFixed(1)} ms ${s.calls} draws ${(s.tris / 1e3) | 0}k tris · plants ${s.veg?.draws} draws ${(s.veg?.triangles / 1e3) | 0}k ${s.veg?.ms.toFixed(2)} ms`;
+  });
+}
+window.ready = true;
+</script></body></html>

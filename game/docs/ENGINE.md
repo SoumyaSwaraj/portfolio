@@ -42,3 +42,12 @@ Every mode works with touch: bind named buttons through `input.button(id, label,
 ## File ownership while building
 
 One owner per file. `js/main.js`, `town.html`, `engine/world-map.js`, `engine/env.js` and `engine/quality.js` belong to the integrator; ask for changes in your report rather than editing them.
+
+## Water, swimming and the world below
+
+- `engine/caves-map.js` (pure): `MOUTHS`, `mouthDistance`, plus `caveAt(x, y, z) → {floor, ceiling, room} | null`. Terrain discards ground inside a mouth; the cave mesh fills it. Everywhere else `heightAt` stays the ground.
+- `env.medium` is `"air" | "water" | "cave"`, set once per frame by `engine/underwater.js` **after** `sky.update`. It then overrides `U` haze and light for that frame, so `sky.js` must write those values every frame.
+- `engine/swim.js`: `createSwim({ocean}) → {step(body, input, dt), ...}`; `body.swim = {on, under, depth, breath, pitch, stroke}`.
+- `person.pose` with `action: "swim"` reads `state.swim` (`under`, `pitch`, `speed`): tread, crawl, breaststroke, dive.
+- `ocean`: `ripple(x, z, strength)` for small interactions, `wake(id, x, z, yaw, speed, width)` for boats and swimmers, `flowAt(x, z) → {x, z}` for surge towards shore, and a rendered underside.
+- `pipeline.setMedium(amount, tint)` for lens distortion, absorption and droplets on surfacing. `audio.setMedium("air" | "water" | "cave")`.

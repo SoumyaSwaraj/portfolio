@@ -1,0 +1,12 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Nature bake</title>
+<script type="importmap">{ "imports": { "three": "../../vendor/three/three.module.js", "three/addons/": "../../vendor/three/addons/" } }</script>
+<script type="module">
+  import * as THREE from "three";
+  import { SHEETS, shoot } from "./sprays.js";
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, premultipliedAlpha: true });
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+  window.sprayNames = Object.keys(SHEETS);
+  window.bakeSpray = name => shoot(renderer, name, 1024);
+  window.bakeImpostor = async (...args) => (await import("./impostors.js")).bake(renderer, ...args);
+  window.ready = true;
+</script>

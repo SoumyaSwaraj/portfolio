@@ -1,80 +1,47 @@
+// Adapters for older call sites. They used to ask for cartoon shading; they
+// now receive physically based surfaces with real grain and relief.
 import * as THREE from "three";
+import { makeSurface } from "./engine/materials.js";
 
-let gradient = null;
-let outlineMat = null;
+const hsl = { h: 0, s: 0, l: 0 };
 
-export function toonGradient() {
-  if (gradient) return gradient;
-  const data = new Uint8Array([
-    72, 68, 92, 255,
-    148, 138, 150, 255,
-    214, 204, 196, 255,
-    255, 250, 242, 255,
-  ]);
-  gradient = new THREE.DataTexture(data, 4, 1, THREE.RGBAFormat);
-  gradient.minFilter = THREE.NearestFilter;
-  gradient.magFilter = THREE.NearestFilter;
-  gradient.needsUpdate = true;
-  gradient.colorSpace = THREE.SRGBColorSpace;
-  return gradient;
+/** Fresh material with a live `color`. A mapped one keeps its texture. */
+export function toon({ color = 0xffffff, map = null, transparent = false, opacity = 1, emissive, emissiveIntensity = 1 } = {}) {
+  const c = new THREE.Color(color);
+  const material = map || transparent
+    ? new THREE.MeshStandardMaterial({ color: c, map, transparent, opacity, roughness: transparent ? 0.12 : 0.82, metalness: 0 })
+    : makeSurface(guess(c), { tint: c.getHex() });
+  if (emissive !== undefined) { material.emissive.set(emissive); material.emissiveIntensity = emissiveIntensity; }
+  return material;
 }
-
-export function outlineMaterial() {
-  if (outlineMat) return outlineMat;
-  outlineMat = new THREE.MeshBasicMaterial({ color: 0x1a1424, side: THREE.BackSide });
-  return outlineMat;
-}
-
-let meadow = null;
-
-export function meadowGradient() {
-  if (meadow) return meadow;
-  const data = new Uint8Array([
-    118, 132, 96, 255,
-    142, 154, 112, 255,
-    164, 172, 126, 255,
-    184, 188, 140, 255,
-    202, 202, 154, 255,
-    218, 214, 168, 255,
-    232, 226, 184, 255,
-    244, 238, 204, 255,
-  ]);
-  meadow = new THREE.DataTexture(data, 8, 1, THREE.RGBAFormat);
-  meadow.minFilter = THREE.LinearFilter;
-  meadow.magFilter = THREE.LinearFilter;
-  meadow.needsUpdate = true;
-  meadow.colorSpace = THREE.SRGBColorSpace;
-  return meadow;
-}
-
-export function toon(opts = {}) {
-  return new THREE.MeshToonMaterial({
-    color: opts.color ?? 0xffffff,
-    map: opts.map || null,
-    gradientMap: opts.gradientMap || toonGradient(),
-    transparent: !!opts.transparent,
-    opacity: opts.opacity ?? 1,
-  });
-}
-
-export function addOutline(mesh, scale = 1.045) {
-  const line = new THREE.Mesh(mesh.geometry, outlineMaterial());
-  line.scale.setScalar(scale);
-  line.position.copy(mesh.position);
-  line.rotation.copy(mesh.rotation);
-  line.castShadow = false;
-  line.receiveShadow = false;
-  mesh.parent?.add(line);
-  return line;
+// Warm mid browns are timber, near blacks are iron, the rest is painted.
+function guess(c) {
+  c.getHSL(hsl, THREE.SRGBColorSpace);
+  if (hsl.h > 0.02 && hsl.h < 0.13 && hsl.s > 0.18 && hsl.s < 0.75 && hsl.l < 0.55) return "oak";
+  return hsl.l < 0.18 ? "paint" : "limestone";
 }
 
 export function paintToon(root, tint) {
-  root.traverse((obj) => {
-    if (!obj.isMesh || obj.userData.outline) return;
-    const prev = obj.material;
-    const map = prev && prev.map ? prev.map : null;
-    const color = tint ?? (prev && prev.color ? prev.color.getHex() : 0xffffff);
-    obj.material = toon({ map, color: map ? 0xffffff : color });
-    if (prev && prev !== obj.material && prev.dispose && !map) prev.dispose?.();
+  root.traverse(obj => {
+    if (!obj.isMesh) return;
+    const prev = obj.material, map = prev?.map || null;
+    obj.material = toon({ map, color: tint ?? (map ? 0xffffff : prev?.color?.getHex() ?? 0xffffff) });
+    if (prev && !map) prev.dispose?.();
   });
 }
+
+let ramp = null;
+/** Smooth ramp for anything still handing one to a toon material of its own. */
+export function toonGradient() {
+  if (ramp) return ramp;
+  ramp = new THREE.DataTexture(new Uint8Array(Array.from({ length: 64 }, (_, i) => [i * 4, i * 4, i * 4, 255]).flat()), 64, 1);
+  ramp.minFilter = ramp.magFilter = THREE.LinearFilter;
+  ramp.needsUpdate = true;
+  return ramp;
+}
+export const meadowGradient = toonGradient;
+
+// Ink outlines are gone. Callers still get an object they can position or hide.
+const invisible = new THREE.MeshBasicMaterial({ visible: false });
+export function outlineMaterial() { return invisible; }
+export function addOutline() { return new THREE.Object3D(); }

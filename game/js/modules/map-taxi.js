@@ -244,25 +244,15 @@ function searchPlaces(places, query) {
     .map((row) => row.place);
 }
 
-function makeTaxiMesh(model) {
-  const lod = new THREE.LOD();
-  lod.name = "smt-taxi";
-  const wheels = [], steering = [], tail = [];
-  model.scenes.forEach((scene, i) => {
-    scene.traverse(node => {
-      if (/^(lod_)?wheel_(FL|FR|RL|RR)$/.test(node.name)) wheels.push(node);
-      if (/^(lod_)?steer_F[LR]$/.test(node.name)) steering.push(node);
-      if (node.material?.name === "TailLights") tail.push(node.material);
-      if (node.isMesh) node.castShadow = !i;
-    });
-    lod.addLevel(scene, i === 0 ? 0 : 31, 0.12);
-  });
-  lod.userData.animate = (distance, steer, braking) => {
-    for (const wheel of wheels) wheel.rotation.x += distance / 0.284;
-    for (const pivot of steering) pivot.rotation.y = steer;
-    for (const mat of tail) mat.emissiveIntensity = braking ? 2.6 : 0.65;
+function makeTaxiMesh(car) {
+  const look = { dt: 0, speed: 0, steer: 0, braking: false };
+  car.root.name = "smt-taxi";
+  car.root.userData.animate = (dt, speed, steer, braking) => {
+    // The cab counts right turns as positive; the model counts left.
+    look.dt = dt; look.speed = speed; look.steer = -steer; look.braking = braking;
+    car.set(look);
   };
-  return lod;
+  return car.root;
 }
 
 function ensureCss() {
@@ -509,7 +499,7 @@ export function createMapTaxi(host) {
     const ahead = pointOnPath(path, travel + 2.04);
     const turn = THREE.MathUtils.clamp(Math.atan2(Math.sin(ahead.yaw - pose.yaw), Math.cos(ahead.yaw - pose.yaw)), -0.48, 0.48);
     taxi.steer = THREE.MathUtils.damp(taxi.steer, turn, 12, dt);
-    taxi.mesh?.userData.animate(taxi.speed * dt, taxi.steer, taxi.speed < before.speed);
+    taxi.mesh?.userData.animate(dt, taxi.speed, taxi.steer, taxi.speed < before.speed);
     setTaxiPose(pose.x, pose.z, pose.yaw, taxi.speed, goal);
     apiHost.trafficSweep?.(before, taxi, dt);
     if (taxiPhase === "riding") apiHost.followTaxi?.(taxi.x, taxi.z);

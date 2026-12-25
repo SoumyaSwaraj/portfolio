@@ -1,0 +1,34 @@
+.settings, .bench-panel {
+  position: fixed; z-index: 60; inset: auto 16px 16px auto; width: min(400px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto;
+  padding: 18px; border-radius: 14px; color: #f4f1ea; background: rgba(18, 21, 24, .86); backdrop-filter: blur(14px);
+  font: 14px/1.45 "Segoe UI", system-ui, sans-serif; box-sizing: border-box;
+}
+.settings.hidden { display: none; }
+.settings header { display: flex; justify-content: space-between; align-items: center; }
+.settings h2, .bench-panel h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.settings-close { width: 44px; height: 44px; margin: -10px -10px 0 0; border: 0; background: none; color: inherit; font-size: 26px; cursor: pointer; }
+.settings fieldset { border: 0; padding: 0; margin: 14px 0 0; min-width: 0; }
+.settings legend { padding: 0; margin-bottom: 6px; color: #b9b7b0; }
+.settings .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.settings .seg button { min-height: 40px; padding: 0 13px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .18); background: none; color: inherit; font: inherit; cursor: pointer; }
+.settings .seg button[aria-pressed=true] { background: #f1e7d3; color: #17191b; border-color: #f1e7d3; }
+.settings button:focus-visible, .bench-panel button:focus-visible { outline: 2px solid #ffd48a; outline-offset: 2px; }
+.settings-stats { min-height: 2.9em; margin: 14px 0 10px; color: #b9b7b0; font-variant-numeric: tabular-nums; }
+.bench-panel { inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: min(880px, calc(100vw - 32px)); }
+.bench-scroll { overflow-x: auto; margin: 12px 0; }
+.bench-panel table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.bench-panel th { text-align: left; font-weight: 600; white-space: nowrap; }
+.bench-panel td, .bench-panel th { padding: 7px 10px 7px 0; border-bottom: 1px solid rgba(255, 255, 255, .12); }
+.settings-note, .settings-message, .settings-confirm p { margin: 0 0 10px; color: #b9b7b0; }
+.settings-message { margin: 10px 0 0; color: #ffd48a; }
+.settings-message:empty { display: none; }
+.settings-confirm { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .14); }
+.settings-confirm p { color: inherit; }
+.settings [hidden] { display: none; }
+#toast {
+  position: fixed; z-index: 55; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: min(460px, calc(100vw - 40px));
+  margin: 0; padding: 11px 18px; border-radius: 10px; background: rgba(18, 21, 24, .84); color: #f4f1ea; font: 15px/1.4 "Segoe UI", system-ui, sans-serif; text-align: center; pointer-events: none;
+}
+#toast.hidden { display: none; }
+body.in-mission #hud, body.in-mission #minimap-wrap, body.in-mission .smt-root { display: none; }
+@media (pointer: coarse) { .settings .seg button { min-height: 44px; } }

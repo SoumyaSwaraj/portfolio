@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Render bench</title><link rel="icon" href="data:,">
+<style>html,body{margin:0;height:100%;background:#111;overflow:hidden}canvas{display:block;width:100vw;height:100vh}#t{position:fixed;left:8px;bottom:8px;color:#fff;font:12px monospace;text-shadow:0 1px 2px #000}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","three/addons/":"../vendor/three/addons/"}}</script></head>
+<body><canvas id="c"></canvas><div id="t"></div>
+<script type="module">
+// Light and lens test stage: real island shape, stand-in buildings, trees and sea.
+// ?q=low|medium|high|ultra  ?hour=16.6  ?weather=clear  ?view=town  ?live=1
+import * as THREE from "three";
+import { U, env, envUniforms, HAZE_GLSL } from "../js/engine/env.js";
+import { createQuality, PRESETS } from "../js/engine/quality.js";
+import { heightAt, surfaceAt, normalAt, SEA_Y, rng, islandsNear } from "../js/engine/world-map.js";
+import { createSky, SKY_GLSL, skyUniforms } from "../js/engine/sky.js";
+import { createShadows } from "../js/engine/shadows.js";
+import { createPipeline } from "../js/engine/post.js";
+
+const canvas = document.getElementById("c"), query = new URLSearchParams(location.search);
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+renderer.shadowMap.enabled = true;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.12, 9000);
+const quality = createQuality(renderer.getContext());
+const sky = createSky({ scene, renderer, quality });
+const shadows = createShadows({ scene, camera, sun: sky.sun, quality, renderer });
+const pipeline = createPipeline({ renderer, scene, camera, quality });
+
+const loader = new THREE.TextureLoader();
+const texture = (name, s = 1) => { const t = loader.load(`../assets/textures/${name}_diff_1k.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(s, s); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+function ground(cx, cz, size, n, drop = 0) {
+  const g = new THREE.PlaneGeometry(size, size, n, n).rotateX(-Math.PI / 2), p = g.attributes.position, uv = g.attributes.uv, col = new Float32Array(p.count * 3), c = new THREE.Color();
+  const tones = { water: 0x8a7f63, cobble: 0x8a8378, grass: 0x6d7a45, asphalt: 0x555555, wood: 0x7a6248, rock: 0x857e75, sand: 0xcdb78e, snow: 0xeeeeee, ash: 0x55504c, dirt: 0x7d6a50 };
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) + cx, z = p.getZ(i) + cz, h = heightAt(x, z);
+    p.setXYZ(i, x, h - drop, z); uv.setXY(i, x / 3, z / 3);
+    c.set(tones[surfaceAt(x, z, h)] || 0x777777).multiplyScalar(1.5).toArray(col, i * 3);
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
+  return g;
+}
+const earth = new THREE.MeshStandardMaterial({ map: texture("grass"), vertexColors: true, roughness: 0.95, shadowSide: THREE.DoubleSide });
+for (const [x, z, s, n, d] of [[0, 0, 240, 200, 0], [0, 0, 900, 220, 0.6]]) { const m = new THREE.Mesh(ground(x, z, s, n, d), earth); m.receiveShadow = m.castShadow = true; scene.add(m); }
+for (const isle of islandsNear(0, 0, 2600)) { const m = new THREE.Mesh(ground(isle.x, isle.z, isle.radius * 3, 70), earth); m.receiveShadow = true; scene.add(m); }
+
+const rand = rng(7), box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+const walls = ["brick", "plaster", "stone"].map(n => new THREE.MeshStandardMaterial({ map: texture(n, 3), roughness: 0.9 }));
+const roof = new THREE.MeshStandardMaterial({ map: texture("roof", 2), roughness: 0.8 }), glow = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xffb060, emissiveIntensity: 2.4, roughness: 0.3 });
+const cone = new THREE.ConeGeometry(0.78, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0);
+const add = (g, m, x, y, z, sx, sy, sz, r = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.y = r; o.castShadow = o.receiveShadow = true; scene.add(o); return o; };
+for (let i = 0; i < 26; i++) {
+  const side = i % 2 ? 1 : -1, z = 66 - Math.floor(i / 2) * 11, x = side * (15 + (i % 3)), h = 6 + rand() * 5, y = heightAt(x, z);
+  add(box, walls[i % 3], x, y, z, 8, h, 8.5); add(cone, roof, x, y + h, z, 9, 3.4, 9.4);
+  for (let k = 0; k < 4; k++) add(box, glow, x - side * 3.97, y + 1.2 + (k >> 1) * 2.6, z - 2 + (k % 2) * 4, 0.12, 1.4, 1);
+}
+const steel = new THREE.MeshStandardMaterial({ color: 0xd8d8d8, metalness: 1, roughness: 0.12 }), paint = new THREE.MeshStandardMaterial({ color: 0xa01010, metalness: 0, roughness: 0.25 }), white = new THREE.MeshStandardMaterial({ color: 0xcccccc, roughness: 0.9 });
+const ball = new THREE.SphereGeometry(1, 40, 28), rail = new THREE.CylinderGeometry(0.05, 0.05, 1, 10).translate(0, 0.5, 0);
+[steel, paint, white].forEach((m, i) => add(ball, m, -4 + i * 2.6, heightAt(0, 70) + 1, 68, 1, 1, 1));
+for (let i = 0; i < 14; i++) add(rail, steel, -7 + i * 1.1, heightAt(0, 72), 74, 1, 1.1, 1);
+add(rail, steel, -7, heightAt(0, 72) + 1.05, 74, 1, 14.3, 1).rotation.z = -Math.PI / 2;
+
+// Leafy trees: alpha-free crumpled blobs, enough to judge shadows, occlusion and backlight.
+const crown = new THREE.IcosahedronGeometry(1, 4), cp = crown.attributes.position, v = new THREE.Vector3();
+for (let i = 0; i < cp.count; i++) { v.fromBufferAttribute(cp, i); const k = 0.74 + 0.26 * Math.sin(v.x * 9 + v.z * 5) * Math.sin(v.y * 11 + v.x * 4) + 0.1 * Math.sin(v.z * 31 + v.y * 23); cp.setXYZ(i, v.x * k, v.y * k, v.z * k); }
+crown.computeVertexNormals();
+const leaf = new THREE.MeshStandardMaterial({ color: 0x3f5a22, roughness: 0.85 }), bark = new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: 1 });
+const COUNT = 700, crowns = new THREE.InstancedMesh(crown, leaf, COUNT), trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16, 0.26, 1, 7).translate(0, 0.5, 0), bark, COUNT), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s3 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+let placed = 0;
+while (placed < COUNT) {
+  const a = rand() * 6.283, r = 26 + rand() ** 0.7 * 250, x = Math.cos(a) * r, z = Math.sin(a) * r, y = heightAt(x, z);
+  if (y < SEA_Y + 3 || Math.abs(x) < 24 && Math.abs(z) < 90) continue;
+  const k = 2 + rand() * 2.4; q.setFromAxisAngle(up, rand() * 6);
+  crowns.setMatrixAt(placed, m4.compose(v.set(x, y + k * 1.7, z), q, s3.set(k, k * 1.15, k)));
+  trunks.setMatrixAt(placed++, m4.compose(v.set(x, y - 0.3, z), q, s3.set(k * 0.4, k * 1.4, k * 0.4)));
+}
+for (const o of [crowns, trunks]) { o.castShadow = o.receiveShadow = true; o.computeBoundingSphere(); scene.add(o); }
+
+// Stand-in sea: enough to judge the horizon line and the refraction copy.
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(18000, 18000).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+  transparent: true, uniforms: { ...envUniforms(), ...skyUniforms },
+  vertexShader: "varying vec3 w; void main(){ w = position + cameraPosition * vec3(1.0, 0.0, 1.0) + vec3(0.0, -3.0, 0.0); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }",
+  fragmentShader: `precision highp float; varying vec3 w; uniform sampler2D uSceneColor; uniform highp sampler2D uSceneDepth; uniform vec4 uSceneInfo; uniform vec3 uSunColor, uSkyColor; uniform float uTime;
+  ${SKY_GLSL}
+  void main(){ vec3 d = normalize(w - cameraPosition); float t = distance(w, cameraPosition);
+    vec2 g = vec2(0.0); for (int i = 0; i < 6; i++) { float a = float(i) * 1.9 + 0.4, f = 0.11 * pow(1.75, float(i)); vec2 k = vec2(cos(a), sin(a)); g += k * cos(dot(w.xz, k) * f * 2.0 + uTime * sqrt(f) * 2.2) * 0.035; }
+    vec3 n = normalize(vec3(-g.x, 1.0, -g.y) * vec3(1.0, 1.0 + t * 0.004, 1.0)); vec3 r = reflect(d, n); r.y = abs(r.y);
+    float f = 0.02 + 0.98 * pow(1.0 - max(dot(-d, n), 0.0), 5.0);
+    vec3 deep = vec3(0.004, 0.022, 0.032) * (uSunColor * max(uSunDir.y, 0.0) + uSkyColor) * 1.6;
+    if (uSceneInfo.x > 1.5 && textureSize(uSceneColor, 0).x > 1) { vec2 uv = gl_FragCoord.xy / vec2(textureSize(uSceneColor, 0)); float z = texture2D(uSceneDepth, uv).r; float zl = uSceneInfo.z * uSceneInfo.w / (uSceneInfo.w - z * (uSceneInfo.w - uSceneInfo.z)), wl = uSceneInfo.z * uSceneInfo.w / (uSceneInfo.w - gl_FragCoord.z * (uSceneInfo.w - uSceneInfo.z)); float thick = max(zl - wl, 0.0); deep = mix(deep, texture2D(uSceneColor, uv + g * 0.05 * min(thick, 1.0)).rgb * exp(-vec3(0.45, 0.09, 0.06) * thick), exp(-thick * 0.12)); }
+    vec3 c = mix(deep, skyRadiance(normalize(r + vec3(0.0, 0.02, 0.0)), cameraPosition.y), f) + uSunColor * pow(max(dot(r, uSunDir), 0.0), 600.0) * 18.0;
+    c = mix(c, hazeColor(d, uSunDir, uHorizonColor, uSunGlow), hazeAmount(cameraPosition, w, uHaze));
+    gl_FragColor = vec4(c, 1.0); }` }));
+sea.frustumCulled = false; sea.renderOrder = -10; scene.add(sea);
+
+const at = (x, z, h) => [x, Math.max(SEA_Y, heightAt(x, z)) + h, z];
+const VIEWS = {
+  town: [at(0, 82, 2.6), at(0, 30, 4)], sun: [at(6, 60, 2.2), at(-60, 78, 12)], north: [at(-4, 104, 9), at(0, -200, 30)], beach: [at(8, 246, 2.2), at(-120, 420, 2)], sea: [at(0, 262, 2.2), [0, 0, 1200]],
+  close: [at(0, 75.4, 1.3), at(-1.4, 68, 0.8)], air: [[40, 170, 420], [-20, 60, 0]], inside: [[30, 330, 500], [-60, 300, 0]], above: [[60, 640, 620], [-120, 330, -300]], skyup: [at(0, 60, 2), [-300, 330, -120]], east: [at(0, 60, 2), [300, 120, -30]], moon: [at(6, 66, 2.2), null], west: [at(30, 150, 2.6), [-960, 250, 295]], grove: [at(64, -40, 1.7), at(58, -52, 1.2)], street: [at(-9, 40, 1.7), at(-14, 20, 1.5)],
+};
+const apply = name => { const w = VIEWS[name]; camera.position.set(...w[0]); camera.updateMatrixWorld(); if (w[1]) camera.lookAt(...w[1]); else { camera.lookAt(v.copy(camera.position).addScaledVector(sky.dome.material.uniforms.uMoonDir.value, 10)); camera.rotateX(-0.2); } };
+let view = query.get("view") || "town";
+if (query.get("hour")) sky.setHour(+query.get("hour"));
+if (query.get("weather")) sky.setWeather(query.get("weather"), true);
+env.paused = query.get("run") !== "1";
+const fit = () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); pipeline.resize(innerWidth, innerHeight); };
+addEventListener("resize", fit); fit();
+function frame(dt = 1 / 60) { sky.update(dt, camera); shadows.update(); pipeline.render(dt); }
+window.app = {
+  THREE, U, env, sky, shadows, pipeline, quality, renderer, scene, camera, frame, VIEWS,
+  // Settles temporal effects at one spot, then leaves the picture on the canvas.
+  shoot({ view: name = view, hour, weather, tier, frames = 14, dt = 1 / 60, scale = 1, move = null }) {
+    view = name;
+    if (tier) { quality.auto = false; quality.set(tier, false); }
+    if (hour !== undefined) sky.setHour(hour);
+    if (weather) sky.setWeather(weather, true);
+    quality.scale = scale;
+    sky.update(0.0001, camera); apply(name); pipeline.cut(); sky.cut();
+    for (let i = 0; i < frames; i++) { if (move) { camera.position.x += move[0]; camera.position.y += move[1]; camera.position.z += move[2]; } frame(dt); }
+    return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, sky: sky.state(), post: pipeline.state(), shadows: shadows.state(), sun: U.uSunColor.value.toArray(), amb: U.uSkyColor.value.toArray(), hor: U.uHorizonColor.value.toArray(), glow: U.uSunGlow.value.toArray() };
+  },
+};
+await new Promise(r => { THREE.DefaultLoadingManager.onLoad = r; setTimeout(r, 6000); });
+window.ready = true;
+if (query.get("live")) {
+  let last = performance.now(), drag = null, yaw = 0, pitch = 0; const keys = new Set(), text = document.getElementById("t");
+  apply(view); camera.rotation.reorder("YXZ"); yaw = camera.rotation.y; pitch = camera.rotation.x;
+  addEventListener("keydown", e => { keys.add(e.code); const w = { Digit1: "clear", Digit2: "cloudy", Digit3: "overcast", Digit4: "storm", Digit5: "mist" }[e.code]; if (w) sky.setWeather(w); if (e.code === "BracketRight") sky.setHour(env.hour + 0.25); if (e.code === "BracketLeft") sky.setHour(env.hour - 0.25); });
+  addEventListener("keyup", e => keys.delete(e.code));
+  canvas.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY]; }); addEventListener("pointerup", () => { drag = null; });
+  addEventListener("pointermove", e => { if (!drag) return; yaw -= (e.clientX - drag[0]) * 0.004; pitch -= (e.clientY - drag[1]) * 0.004; drag = [e.clientX, e.clientY]; });
+  renderer.setAnimationLoop(t => {
+    const dt = Math.min(0.1, (t - last) / 1000); last = t; quality.sample(dt * 1000);
+    camera.rotation.set(pitch, yaw, 0); const k = (keys.has("ShiftLeft") ? 60 : 9) * dt;
+    camera.translateZ(((keys.has("KeyS") ? 1 : 0) - (keys.has("KeyW") ? 1 : 0)) * k); camera.translateX(((keys.has("KeyD") ? 1 : 0) - (keys.has("KeyA") ? 1 : 0)) * k);
+    frame(dt); text.textContent = `${quality.tier} ${(quality.scale * 100) | 0}% ${quality.ema.toFixed(1)} ms ${renderer.info.render.calls} draws · ${env.hour.toFixed(2)}h ${env.weather} · WASD, drag, 1-5 weather, [ ] hour`;
+  });
+}
+</script></body></html>
