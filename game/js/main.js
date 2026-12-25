@@ -2148,6 +2148,7 @@ function teleportMap(clientX, clientY) {
   camSnap = true;
 }
 
+let hintUntil = 0;
 function bindUI() {
   document.getElementById("btn-play").addEventListener("click", startGame);
   document.getElementById("btn-plain").addEventListener("click", () => showPlain());
@@ -2167,6 +2168,9 @@ function bindUI() {
   });
   document.getElementById("btn-ops").addEventListener("click", () => { if (playing && !controlsLocked()) startActivity(); });
   document.getElementById("btn-settings").addEventListener("click", () => settings.toggle());
+  const menu = document.getElementById("menu");
+  addEventListener("click", (e) => { if (menu.open && (!menu.contains(e.target) || e.target.closest(".menu-list"))) menu.open = false; });
+  addEventListener("keydown", (e) => { if (e.code === "Escape" && menu.open) { menu.open = false; menu.firstElementChild.focus(); } });
   document.getElementById("prompt").addEventListener("click", interact);
   document.getElementById("btn-act").addEventListener("click", interact);
   document.getElementById("minimap").addEventListener("click", (e) => teleportMap(e.clientX, e.clientY));
@@ -2425,13 +2429,16 @@ function tick(now) {
   }
   const hint = document.getElementById("hint");
   if (hint) {
-    hint.textContent = mode === "plane"
+    const text = mode === "plane"
       ? "W S throttle · A D bank · mouse or arrows to steer · Shift boost · Q E roll · V cockpit · E leave when parked"
       : flying
         ? "WASD fly · Shift fast · Space rise · G descend · F land · V view"
         : mode === "car"
           ? "W accelerate · S brake · A D steer · Space handbrake · Shift boost outside town · E exit · V view · M map"
           : "WASD walk · drag to look · E enter or read · Space jump · F personal flight · V first or third person · Shift sprint · O missions · M map";
+    // Shown when the controls change, then out of the way.
+    if (hint.textContent !== text) { hint.textContent = text; hint.classList.remove("is-old"); hintUntil = now + 14000; }
+    else if (now > hintUntil) hint.classList.add("is-old");
   }
   present(dt);
 }

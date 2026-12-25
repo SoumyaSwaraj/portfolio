@@ -13,7 +13,7 @@
     #boot:not(.sci-root) .intro-card { visibility: hidden; }
   </style>
   <title>Swaraj Town — Soumya Swaraj</title>
-  <meta name="description" content="An anime town about Soumya Swaraj. Walk the streets, read the real work, and visit JustEdit and withicons." />
+  <meta name="description" content="An open world about Soumya Swaraj. Walk the town, read the real work, then drive, fly, dive and race across the islands." />
   <link rel="icon" href="favicon.png" />
   <link rel="stylesheet" href="css/game.css" />
   <link rel="stylesheet" href="css/modules/minimap.css" />
@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="css/modules/ops.css" />
   <link rel="stylesheet" href="css/modules/race.css" />
   <link rel="stylesheet" href="css/modules/settings.css" />
+  <link rel="stylesheet" href="css/modules/shell.css" />
   <script type="importmap">
     {
       "imports": {
@@ -52,7 +53,7 @@
     <div class="title-card">
       <p class="eyebrow">A playable portfolio</p>
       <h1>Swaraj <em>Town</em></h1>
-      <p class="lede">Walk an anime town kept for Soumya Swaraj. The chapters are real: Dhanbad, a clan hall that fell at 15,000 members, small freelance work, JPMorgan Chase, Evergrow, and this year's open workshops — JustEdit and withicons.</p>
+      <p class="lede">A town, an island and the sea around it, built from Soumya Swaraj's real work. Read it street by street, or take a car, a plane or a deep breath and go further.</p>
       <div class="title-actions">
         <button class="btn btn-gold" id="btn-play" type="button">Enter the town</button>
         <button class="btn btn-ghost" id="btn-plain" type="button">Read the plain portfolio</button>
@@ -66,15 +67,20 @@
         <strong>Soumya Swaraj</strong>
         <span id="hud-place">Swaraj Town</span>
       </div>
-      <nav class="nav-pills" aria-label="Portfolio">
-        <button class="pill" type="button" data-plain="about">About</button>
-        <button class="pill" type="button" data-plain="work">Work</button>
-        <button class="pill" type="button" data-plain="contact">Contact</button>
+      <nav class="nav-pills" aria-label="Game and portfolio">
         <button class="pill" type="button" id="btn-ops">Missions</button>
         <button class="pill" type="button" id="btn-map">Map</button>
         <button class="pill" type="button" id="btn-settings">Settings</button>
-        <button class="pill" type="button" id="btn-leave">Plain view</button>
-        <a class="pill" href="portfolio/">Portfolio</a>
+        <details class="menu" id="menu">
+          <summary class="pill">About me</summary>
+          <div class="menu-list">
+            <button type="button" data-plain="about">About</button>
+            <button type="button" data-plain="work">Work</button>
+            <button type="button" data-plain="contact">Contact</button>
+            <button type="button" id="btn-leave">Read as a page</button>
+            <a href="portfolio/">Open the portfolio</a>
+          </div>
+        </details>
       </nav>
     </div>
     <p class="hint" id="hint">WASD walk · drag to look · E enter or read · Space jump · F personal flight · V first or third person · Shift sprint · O missions · M map</p>

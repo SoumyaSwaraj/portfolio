@@ -135,7 +135,7 @@ function mainShore(x, z) {
 function coast(inland, cliff, rough) {
   if (inland < 0) {
     const d = -inland;
-    return SEA_Y - Math.min(34, d * lerp(0.055, 0.3, cliff) + d * d * 0.00035) + rough * Math.min(1, d / 40);
+    return SEA_Y - Math.min(34, d * lerp(0.055, 0.3, cliff) + d * d * 0.00035) + rough * Math.min(1, d / 40) * (1 - smooth(70, 170, d));
   }
   const beach = SEA_Y + 3.4 * (1 - Math.exp(-inland * 0.034)) + 0.55 * Math.exp(-(((inland - 34) / 9) ** 2));
   const wall = SEA_Y + 13 * s01(inland / 13) + 3 * s01((inland - 13) / 40);
@@ -158,6 +158,7 @@ function mainOuter(x, z) {
     const knoll = Math.exp(-(((x - 150) / 46) ** 2) - (((z - 190) / 34) ** 2));
     if (knoll > 0.04) h += land * knoll * eroded(x * 0.02, z * 0.02 + 4, 5, 61) * 17;
   }
+  h = lerp(h, SEA_Y - 34, smooth(430, 528, r));
   const dx = Math.max(0, Math.abs(x - RUNWAY.x) - 26), dz = Math.max(0, Math.abs(z - RUNWAY.z) - RUNWAY.length / 2 - 8);
   const pad = 1 - s01(Math.hypot(dx, dz) / 26);
   return lerp(h, RUNWAY.y, pad);
@@ -194,7 +195,7 @@ const COUNTRY = [
     [-152, -46], [-168, 2], [-158, 50], [-184, 98], [-160, 146], [-112, 158], [-86, 192], [-44, 200],
   ] },
   { id: "beach-road", half: 3.8, pts: [[0, 98], [3, 128], [-3, 166], [0, 206]] },
-  { id: "west-road", half: 3.6, pts: [[-96, 62], [-118, 74], [-138, 58], [-158, 50]] },
+  { id: "west-road", half: 3.6, pts: [[-96, 62], [-112, 79], [-130, 82], [-143, 66], [-158, 50]] },
   { id: "air-road", half: 3.8, pts: [[98, 36], [124, 48], [150, 36], [172, 28]] },
   { id: "forest-road", half: 3.6, pts: [[-94, -58], [-112, -66], [-132, -52], [-152, -46]] },
   { id: "cliff-road", half: 3.6, pts: [[96, -54], [120, -66], [148, -56], [178, -52]] },
@@ -212,7 +213,9 @@ for (const spec of COUNTRY) {
   let y = line.map(([x, z]) => Math.max(SEA_Y + 1.6, mainBase(x, z)));
   const first = spec.closed ? null : nearestRoadY(...line[0]) ?? mainBase(...line[0]);
   const last = spec.closed ? null : nearestRoadY(...line[n - 1]) ?? y[n - 1];
-  for (let pass = 0; pass < 60; pass++) {
+  // Where a spur overlaps an older road it lies in that road's bed, so junctions are flat.
+  const bed = line.map(([x, z]) => { const hit = spec.closed ? null : roadAt(x, z, spec.half + 5); return hit ? hit.y : null; });
+  for (let pass = 0; pass < (spec.closed ? 170 : 500); pass++) {
     const next = y.slice();
     for (let i = 0; i < n; i++) {
       const a = spec.closed ? y[(i + n - 1) % n] : y[Math.max(0, i - 1)];
@@ -220,6 +223,7 @@ for (const spec of COUNTRY) {
       next[i] = (a + y[i] * 2 + b) / 4;
     }
     if (!spec.closed) { next[0] = first; next[n - 1] = last; }
+    for (let i = 0; i < n; i++) if (bed[i] !== null) next[i] = bed[i];
     y = next;
   }
   let length = 0;
@@ -271,8 +275,10 @@ export function islandInCell(ix, iz) {
   let isle = null;
   const present = rand() < 0.86;
   const radius = 85 + rand() ** 1.4 * 150;
-  const x = ix * CELL + radius + 30 + rand() * (CELL - 2 * radius - 60);
-  const z = iz * CELL + radius + 30 + rand() * (CELL - 2 * radius - 60);
+  // The wobbling shore can reach a quarter past the radius; keep all of it in the cell.
+  const pad = radius * 1.24 + 18, room = CELL - 2 * pad;
+  const x = ix * CELL + pad + rand() * room;
+  const z = iz * CELL + pad + rand() * room;
   if (present && Math.hypot(x, z) - radius * 1.25 > MAIN_RADIUS + 110) {
     const biome = BIOMES[Math.floor(rand() * BIOMES.length)];
     const peak = { tropical: 34, temperate: 44, alpine: 104, volcanic: 88, arid: 52 }[biome] * (0.55 + 0.6 * radius / 235);
@@ -326,6 +332,8 @@ function isleBase(isle, x, z) {
 }
 function isleHeight(isle, x, z) {
   let h = isleBase(isle, x, z);
+  const edge = Math.min(x - isle.ix * CELL, (isle.ix + 1) * CELL - x, z - isle.iz * CELL, (isle.iz + 1) * CELL - z);
+  if (edge < 60) h = lerp(SEA_Y - 34, h, smooth(0, 60, edge));
   for (const road of isle.roads) {
     const hit = segment(x, z, road.ax, road.az, road.bx, road.bz);
     if (hit.d < road.half + 9) h = lerp(h, lerp(road.ay, road.by, hit.t), 1 - s01((hit.d - road.half) / 9));

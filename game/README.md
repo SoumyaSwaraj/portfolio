@@ -1,22 +1,22 @@
-# Swaraj Town
+# World of Swaraj
 
-An anime-styled playable 3D portfolio for Soumya Swaraj. The existing site in the parent folder is unchanged.
+A playable 3D portfolio for Soumya Swaraj: a town of real work on an open, streaming archipelago. Walk it, drive it, fly it, swim it.
 
 ## Open locally
 
-`localhost:4177` and `localhost:4180` are held by other processes on this machine. The game is served on port 4182.
-
-From this folder:
+Any static server works. Opening the file directly does not, because the game loads modules.
 
 ```bash
 npx --yes serve -l 4182 .
 ```
 
-Then open the URL printed by the server. On this machine the default entry is the portfolio at [http://localhost:4182/](http://localhost:4182/) and [http://localhost:4182/portfolio/](http://localhost:4182/portfolio/).
+| Address | What it does |
+| --- | --- |
+| `/town.html?play=1` | The game |
+| `/town.html?plain=1` | The same story as a readable page |
+| `/portfolio/` | The game's portfolio page (default entry) |
 
-Play at [http://localhost:4182/?play=1](http://localhost:4182/?play=1) or [http://localhost:4182/town.html?play=1](http://localhost:4182/town.html?play=1). Plain view stays at [http://localhost:4182/?plain=1](http://localhost:4182/?plain=1).
-
-A static server is required. Opening `index.html` as a file will not load the modules. The clouds part after the first rendered frame. You can then skip the flyover with Escape, Space or the Skip button.
+Useful switches: `&skip=1` skips the flyover, `&q=low` (or `medium`, `high`, `ultra`) fixes the preset, `&bench=1` runs the benchmark, `&sw=1` turns the offline cache on for localhost.
 
 ## Controls
 
@@ -34,6 +34,16 @@ A static server is required. Opening `index.html` as a file will not load the mo
 - The cream alpine touring car has a glass cabin, chrome trim, working lights, and wheels that steer and spin. The outer hills are driveable: the car follows the ground, pitches and rolls with the slope, and still stops at walls.
 - Distant streets keep simple silhouettes until you approach. Collision and residents stay in place when a zone unloads its detail.
 - Plain view stays available from the title screen and the top bar.
+
+## Quality and performance
+
+The game picks Low, Medium, High or Ultra from the device, then lowers resolution first and the preset second if frames run late. Settings can fix a preset. Settings, Benchmark flies the same route on any device and reports average FPS, 1% lows, frame times, draw calls, triangles and memory. Budgets and the engine's rules are in [`docs/ENGINE.md`](docs/ENGINE.md).
+
+## Saves and cache
+
+- Progress saves itself every few seconds and when the page closes: position, car, time, weather, stamps, records, missions, laps and the shop poster. It stays in this browser.
+- Settings, Your progress exports everything to one JSON file, imports it on another device, undoes the last import, or starts over. Imported files are checked field by field and never run or rendered as markup.
+- `sw.js` keeps models, textures and libraries on the device after the first visit; code is always asked for fresh and falls back to the saved copy offline. Raise `VERSION` in `sw.js` when a file in `assets/` or `vendor/` changes in place.
 
 ## Gameplay checks
 

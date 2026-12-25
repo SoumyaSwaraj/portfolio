@@ -1,0 +1,66 @@
+/* The game's own chrome: quiet glass over a photographic world. Loaded after game.css. */
+@font-face { font-family: Geist; src: url("../../portfolio/geist.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+:root {
+  --sans: Geist, "Segoe UI", "Helvetica Neue", Arial, sans-serif; --serif: var(--sans);
+  --glass: rgba(16, 20, 24, 0.62); --glass-line: rgba(255, 255, 255, 0.16); --sand: #f2c46d;
+}
+
+/* Opening screens */
+#title { background: linear-gradient(180deg, rgba(12, 18, 26, 0) 30%, rgba(12, 18, 26, 0.72)); color: #fff; }
+#boot { background: linear-gradient(180deg, rgba(12, 18, 26, 0) 40%, rgba(12, 18, 26, 0.6)); color: #fff; }
+.intro-card h1, .title-card h1 { font-weight: 600; letter-spacing: -0.035em; text-wrap: balance; }
+.title-card h1 em { font-style: normal; color: inherit; }
+.lede { font-size: 17px; color: rgba(255, 255, 255, 0.88); text-wrap: pretty; }
+.intro-track { height: 3px; background: rgba(255, 255, 255, 0.24); }
+#boot-bar { background: #fff; }
+#boot-label { letter-spacing: 0; }
+
+/* Buttons and sheets */
+#title .btn, #hud .btn, #dialog .btn, #play .btn, #desk .btn { border: 1px solid transparent; box-shadow: none; background: #ece7dd; color: #16191c; border-radius: 10px; font-weight: 550; min-height: 46px; }
+#title .btn-gold, #dialog .btn-gold, #play .btn-gold, #desk .btn-gold { background: var(--sand); }
+#title .btn-ghost { background: rgba(16, 20, 24, 0.34); color: #fff; border-color: rgba(255, 255, 255, 0.4); box-shadow: none; }
+#btn-skip, .boot-fallback { border-radius: 10px; background: var(--glass); border-color: var(--glass-line); color: #fff; }
+.sheet, .sheet.comic-sheet { background: #faf8f4; color: #16191c; border: 0; border-radius: 16px; box-shadow: 0 24px 60px rgba(8, 12, 16, 0.4); max-height: calc(100dvh - 36px); overflow: auto; }
+.sheet h2 { font-weight: 600; letter-spacing: -0.025em; }
+.kicker { letter-spacing: 0; text-transform: none; font-size: 13px; color: #6d6555; }
+
+/* Heads-up display */
+.topbar { padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 28px max(18px, env(safe-area-inset-left)); color: #fff; pointer-events: none !important; background: linear-gradient(180deg, rgba(10, 14, 18, 0.42), transparent); }
+.brand { pointer-events: none !important; text-shadow: 0 1px 3px rgba(8, 12, 16, 0.6); }
+.brand strong { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+.brand span { font-size: 13px; opacity: 0.9; }
+.nav-pills { flex-wrap: nowrap; gap: 6px; align-items: flex-start; }
+.pill { display: inline-flex; align-items: center; min-height: 38px; padding: 0 14px; border: 1px solid var(--glass-line); border-radius: 10px; background: var(--glass); color: #fff; font-size: 14px; font-weight: 500; text-decoration: none; cursor: pointer; white-space: nowrap; transition: background 0.16s, transform 0.16s; }
+.pill:hover { background: rgba(16, 20, 24, 0.82); }
+.pill:focus-visible { outline: 2px solid var(--sand); outline-offset: 2px; }
+.menu { position: relative; }
+.menu > summary { list-style: none; }
+.menu > summary::-webkit-details-marker { display: none; }
+.menu[open] > summary { background: #faf8f4; color: #16191c; }
+.menu-list { position: absolute; right: 0; top: calc(100% + 6px); display: grid; min-width: 190px; padding: 6px; border-radius: 12px; background: #faf8f4; box-shadow: 0 16px 40px rgba(8, 12, 16, 0.34); animation: menu-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.menu-list > * { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: #16191c; font-size: 15px; text-align: left; text-decoration: none; cursor: pointer; }
+.menu-list > *:hover, .menu-list > *:focus-visible { background: #ebe6db; outline: none; }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-6px); } }
+.hint { background: none; padding: 0; color: #fff; font-size: 14px; text-shadow: 0 1px 3px rgba(8, 12, 16, 0.75); transition: opacity 0.8s; }
+.hint.is-old { opacity: 0; }
+.journal { background: none; color: #fff; padding: 0; font-size: 14px; text-shadow: 0 1px 3px rgba(8, 12, 16, 0.75); right: max(18px, env(safe-area-inset-right)); }
+.prompt { padding: 11px 18px; border-radius: 10px; border: 1px solid var(--glass-line); background: var(--glass); color: #fff; font-weight: 550; letter-spacing: 0; box-shadow: none; cursor: pointer; backdrop-filter: blur(10px); }
+#minimap-wrap { border: 1px solid rgba(255, 255, 255, 0.7); box-shadow: 0 4px 18px rgba(10, 14, 18, 0.35); }
+.smt-fab { border-radius: 12px; }
+
+/* Touch controls */
+.touch-btn, .touch-sprint, .touch-jump, .touch-fly, .touch-view, .touch-dive { background: var(--glass); color: #fff; border: 1px solid rgba(255, 255, 255, 0.3); box-shadow: none; font-weight: 600; font-size: 12px; }
+#btn-act { background: rgba(250, 248, 244, 0.92); color: #16191c; font-size: 14px; }
+.touch-btn:active { transform: scale(0.94); }
+.stick { background: rgba(16, 20, 24, 0.28); border-color: rgba(255, 255, 255, 0.34); }
+.knob { background: rgba(255, 255, 255, 0.86); }
+
+@media (max-width: 820px), (pointer: coarse) {
+  .topbar { padding-bottom: 18px; }
+  .brand { max-width: none; }
+  .brand strong { font-size: 15px; } .brand span { font-size: 12px; }
+  .nav-pills { max-width: none; }
+  .pill { min-height: 40px; padding: 0 11px; font-size: 13px; }
+}
+@media (max-width: 430px) { .brand strong { max-width: 7ch; line-height: 1.15; } .nav-pills #btn-map { display: none; } }
+@media (prefers-reduced-motion: reduce) { .menu-list { animation: none; } .hint, .pill { transition: none; } }
