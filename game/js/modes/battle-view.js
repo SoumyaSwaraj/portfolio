@@ -42,7 +42,9 @@ function gunMount() {
   return merge([new THREE.CylinderGeometry(0.05, 0.08, 1, 10).translate(0, 0.5, 0), ...[0, 1, 2].map(i => new THREE.CylinderGeometry(0.03, 0.03, 1, 6).translate(0, 0.5, 0).rotateZ(1).rotateY(i * 2.09).translate(0, 0.08, 0)), new THREE.BoxGeometry(0.16, 0.2, 0.62).translate(0, 1.1, 0), new THREE.CylinderGeometry(0.035, 0.045, 1, 10).rotateX(Math.PI / 2).translate(0, 1.13, 0.75), new THREE.CylinderGeometry(0.06, 0.06, 0.4, 10).rotateX(Math.PI / 2).translate(0, 1.13, 0.5), new THREE.BoxGeometry(0.9, 0.55, 0.025).translate(0.4, 1.2, 0.32), new THREE.BoxGeometry(0.72, 0.55, 0.025).translate(-0.48, 1.2, 0.32)]);
 }
 /** Woven sackcloth, drawn once: colour variation plus a normal map from the weave. */
-function burlap() {
+let sacking = null;
+const burlap = () => (sacking ||= makeBurlap()); // one material for every sandbag of every mission
+function makeBurlap() {
   const n = 128, make = () => { const c = document.createElement("canvas"); c.width = c.height = n; return [c, c.getContext("2d")]; }, [c, g] = make(), [b, h] = make(), a = g.createImageData(n, n), d = h.createImageData(n, n);
   const at = (x, y) => { const u = x / n * Math.PI * 2 * 20, v = y / n * Math.PI * 2 * 20, over = Math.sin(u / 2) * Math.sin(v / 2) > 0; return (over ? Math.abs(Math.cos(u)) : Math.abs(Math.cos(v))) * 0.7 + 0.3 * Math.abs(Math.sin(x * 12.9 + y * 7.3) % 1); };
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
@@ -312,7 +314,7 @@ export function createBattleView({ scene, camera, quality, fx, audio, people = n
       for (const b of [...bodies.values(), ...spare]) b.person.dispose?.();
       fx.dome("carrier", 0, 0, 0, radii, false); fx.dome("s3", 0, 0, 0, 1, false);
       carrier?.dispose(); for (const s of swarms) s.dispose ? s.dispose() : s.removeFromParent();
-      group.removeFromParent(); group.traverse(o => { if (o.isInstancedMesh || o.isMesh) { o.geometry?.dispose(); } });
+      group.removeFromParent(); group.traverse(o => { if ((o.isInstancedMesh || o.isMesh) && !o.isSkinnedMesh) o.geometry?.dispose();  });
       steel.dispose();
     },
     state: () => ({ drawn: Array.from(used), shots: arms.count, people: bodies.size, teams: Object.keys(TEAMS) }),

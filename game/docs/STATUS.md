@@ -16,6 +16,9 @@ Streamed islands and sea, physically based sky, weather and night, the rebuilt t
 
 ## Known faults
 - No frame rate has been measured on a real graphics card. Run Settings, Benchmark on the target devices.
+- Over budget in the square: Medium draws 1.46M triangles (budget 600k), High 1.92M (budget 1.5M). Low draws 266k (budget 250k). Thin plants and people first.
+- No mission or race has been played to its end by hand, and Counterstrike has only been seen locked. Audio, gamepad and Ultra are untested.
+- After some missions you are left at the mission site. The map opened from the south boardwalk shows open ground only.
 - Isolated ground steps on two distant islands, near (223, -862) and (-2202, 261).
 - Cars can slip around the ends of guard rails.
 - `ripple()` and `wake()` have not been confirmed in the game itself.

@@ -36,6 +36,6 @@ export async function loadPeople({ quality }) {
     const tall = (height || L.height || 1.76) / 1.76; root.scale.setScalar(tall);
     return { root, mesh, motion, rig, pose(s, dt) {
       if (s.distance !== undefined) { const l = s.distance < 9 ? 0 : s.distance < 26 ? 1 : 2; mesh.geometry = body.levels[l]; if (hm) hm.geometry = hl[Math.min(l, hl.length - 1)]; }
-      root.position.set(s.x, s.y, s.z); root.rotation.y = s.yaw; motion.update(s, dt); rig.flush(); }, dispose() { mesh.material.dispose(); hm?.material.dispose(); } };
+      root.position.set(s.x, s.y, s.z); root.rotation.y = s.yaw; motion.update(s, dt); rig.flush(); }, dispose() { mesh.material.dispose(); hm?.material.dispose(); rig.palette.dispose(); } };
   } };
 }
