@@ -450,7 +450,7 @@ html:not(.js) .needs-js { display: none; }
 .hill-2 .f { fill: #73846f; } .hill-2 .c { stroke: rgb(20 28 26 / 0.22); }
 .hill-3 .f { fill: var(--paper); } .hill-3 .c { stroke: rgb(125 92 35 / 0.35); }
 .human-in { position: relative; padding-block: 3vh clamp(3rem, 8vh, 5rem); }
-.human-grid { display: grid; grid-template-columns: 1.05fr 0.7fr 0.85fr; gap: clamp(1.5rem, 4vw, 4rem); align-items: start; }
+.human-grid { display: grid; grid-template: auto 1fr / 1.05fr 0.7fr 0.85fr; gap: clamp(1.5rem, 4vw, 4rem); align-items: start; }
 .human-copy { grid-column: 1 / 3; padding-bottom: 4vh; }
 .human-copy .lede { margin: 2rem 0 1rem; }
 .human-copy .body { max-width: 46ch; }
@@ -458,9 +458,9 @@ html:not(.js) .needs-js { display: none; }
 .photo > div { overflow: hidden; }
 .photo img { width: 100%; object-fit: cover; }
 .photo figcaption { margin-top: 0.7rem; font: italic 420 1rem/1.4 var(--serif); color: var(--soft); }
-.photo-a { grid-column: 3; grid-row: 1; } .photo-a img { aspect-ratio: 3 / 4; }
-.photo-b { grid-column: 1; margin-top: -16vh; } .photo-b img { aspect-ratio: 1; object-position: 50% 78%; }
-.photo-c { grid-column: 2; grid-row: 2; margin-top: -4vh; } .photo-c img { aspect-ratio: 1; object-position: 50% 60%; }
+.photo-a { grid-column: 3; grid-row: 1 / 3; } .photo-a img { aspect-ratio: 3 / 4; }
+.photo-b { grid-column: 1; grid-row: 2; } .photo-b img { aspect-ratio: 1; object-position: 50% 78%; }
+.photo-c { grid-column: 2; grid-row: 2; margin-top: 10vh; } .photo-c img { aspect-ratio: 1; object-position: 50% 60%; }
 .motion .photo > div { clip-path: inset(100% 0 0); transition: clip-path 1.5s var(--inout); }
 .motion .photo.is-in > div { clip-path: inset(0); }
 .motion .photo img { scale: 1.12; will-change: transform; }
@@ -618,10 +618,10 @@ html:not(.js) .needs-js { display: none; }
   .story-grid { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
   .eras { gap: 3rem; }
   .hills { height: 26vh; }
-  .human-grid { grid-template-columns: 1.25fr 1fr; gap: 1.25rem; }
+  .human-grid { grid-template: none / 1.25fr 1fr; gap: 1.25rem; }
   .human-copy { grid-column: 1 / -1; }
   .photo-a { grid-column: 1 / -1; grid-row: auto; margin-inline: calc(var(--x) * -1); } .photo-a figcaption { padding-left: var(--x); }
-  .photo-b { grid-column: 1; margin-top: 0; }
+  .photo-b { grid-column: 1; grid-row: auto; }
   .photo-c { grid-column: 2; grid-row: auto; margin-top: 3rem; }
 
   .motion .shut { height: 142vh; }
