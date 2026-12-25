@@ -368,8 +368,8 @@ export function buildSky(scene, mobile) {
       if (camera) dome.position.copy(camera.position);
       clouds.forEach((cloud) => {
         cloud.userData.angle += cloud.userData.spin * dt;
-        const ox = camera ? camera.position.x * 0.06 : 0;
-        const oz = camera ? camera.position.z * 0.06 : 0;
+        const ox = camera ? camera.position.x : 0;
+        const oz = camera ? camera.position.z : 0;
         cloud.position.x = Math.cos(cloud.userData.angle) * cloud.userData.radius + ox;
         cloud.position.z = Math.sin(cloud.userData.angle) * cloud.userData.radius + oz;
         cloud.position.y = cloud.userData.baseY + Math.sin(t * 0.14 + cloud.userData.angle) * 0.55;

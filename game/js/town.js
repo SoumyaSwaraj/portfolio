@@ -6,6 +6,7 @@ import { loadKit, place, fitHeight } from "./kit.js";
 import { sampleTerrain, buildTerrainMesh } from "./terrain.js";
 import { createStreamer } from "./stream.js";
 import { packInterior, mergeStatic, instancePlacements } from "./batch.js";
+import { furnishHouse, toWorldBoxes } from "./modules/house-interiors.js";
 
 const TOWER_H = {
   "tower-square-base": 1.01,
@@ -563,17 +564,19 @@ function cornerName(spec) {
   return usesWood(spec) ? "wall-wood-corner" : "wall-corner";
 }
 
-function addInterior(group, spec, floorMap, openDoor = true) {
+function addInterior(group, spec, floorMap, openDoor = true, options = {}) {
   const halfW = spec.w / 2;
   const halfD = spec.d / 2;
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(spec.w - 0.55, spec.d - 0.55),
-    toon({ map: spec.castle || spec.hall ? stoneFloorTex() : floorMap })
-  );
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.y = 0.05;
-  floor.receiveShadow = true;
-  group.add(asInterior(floor));
+  if (!options.skipFloor) {
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(spec.w - 0.55, spec.d - 0.55),
+      toon({ map: spec.castle || spec.hall ? stoneFloorTex() : floorMap })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = 0.05;
+    floor.receiveShadow = true;
+    group.add(asInterior(floor));
+  }
 
   const paper = wallpaperTex(spec.castle ? "#d9cfc2" : spec.kind === "archive" || spec.hall ? "#e7eef4" : "#f3e6d4");
   const inner = toon({ map: paper });
@@ -756,7 +759,7 @@ function buildHouse(scene, spec, floorMap) {
   const doorIndex = Math.floor(cols / 2);
   const inset = FACE * UNIT;
 
-  addInterior(group, spec, floorMap, enterable);
+  addInterior(group, spec, floorMap, enterable, { skipFloor: true });
 
   for (let floorI = 0; floorI < floors; floorI++) {
     const y = floorI * UNIT;
@@ -789,12 +792,27 @@ function buildHouse(scene, spec, floorMap) {
   dressFacade(group, spec);
   dressOpenings(group, spec, enterable);
 
-  furnish(group, spec);
+  const interior = furnishHouse(group, spec);
+  group.userData.cameraBoxes = interior.cameraBoxes || [];
   packInterior(group);
   mergeStatic(group.userData.interior);
   mergeStatic(group);
   scene.add(group);
   return group;
+}
+
+function disposeDetached(root) {
+  if (!root) return;
+  root.traverse((obj) => {
+    if (obj.geometry?.userData?.owned) obj.geometry.dispose();
+    const mats = obj.material ? (Array.isArray(obj.material) ? obj.material : [obj.material]) : [];
+    mats.forEach((mat) => {
+      if (mat?.userData?.owned) {
+        mat.map?.dispose?.();
+        mat.dispose();
+      }
+    });
+  });
 }
 
 function addRoofDeck(group, spec) {
@@ -1448,6 +1466,7 @@ function makeRidge(radius, height, thickness, segments, color, seed, haze) {
   geo.computeVertexNormals();
   const mat = toon({ color });
   mat.fog = true;
+  mat.side = THREE.DoubleSide;
   if (haze) mat.color.lerp(new THREE.Color(0xf0d2c4), haze);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;
@@ -1456,17 +1475,17 @@ function makeRidge(radius, height, thickness, segments, color, seed, haze) {
 
 function buildHills(scene, mobile) {
   const layers = [
-    { radius: 118, height: 16, thickness: 18, color: 0x6f8f62, seed: 0.4, haze: 0.08, parallax: 0.012, segments: mobile ? 28 : 40 },
-    { radius: 142, height: 24, thickness: 22, color: 0x5d7d6c, seed: 1.7, haze: 0.2, parallax: 0.028, segments: mobile ? 24 : 36 },
-    { radius: 172, height: 34, thickness: 28, color: 0x7d8ea0, seed: 2.9, haze: 0.38, parallax: 0.05, segments: mobile ? 20 : 32 },
-    { radius: 206, height: 42, thickness: 34, color: 0xa9b4c2, seed: 4.1, haze: 0.55, parallax: 0.08, segments: mobile ? 16 : 28 },
+    { radius: 108, height: 13, thickness: 14, color: 0x6f8f62, seed: 0.4, haze: 0.08, parallax: 0.008, segments: mobile ? 48 : 72 },
+    { radius: 198, height: 22, thickness: 20, color: 0x5d7d6c, seed: 1.7, haze: 0.22, parallax: 0.018, segments: mobile ? 44 : 64 },
+    { radius: 238, height: 32, thickness: 26, color: 0x7d8ea0, seed: 2.9, haze: 0.38, parallax: 0.028, segments: mobile ? 40 : 56 },
+    { radius: 286, height: 40, thickness: 32, color: 0xa9b4c2, seed: 4.1, haze: 0.55, parallax: 0.04, segments: mobile ? 36 : 52 },
   ];
   const group = new THREE.Group();
   layers.forEach((layer) => {
     const ridge = makeRidge(layer.radius, layer.height, layer.thickness, layer.segments, layer.color, layer.seed, layer.haze);
     ridge.userData.parallax = layer.parallax;
     group.add(ridge);
-    const forest = makeRidge(layer.radius - 6, layer.height * 0.42, layer.thickness * 0.55, layer.segments, 0x3f6844, layer.seed + 0.8, layer.haze * 0.6);
+    const forest = makeRidge(layer.radius - 5, layer.height * 0.42, layer.thickness * 0.55, layer.segments, 0x3f6844, layer.seed + 0.8, layer.haze * 0.6);
     forest.position.y = 0.4;
     forest.userData.parallax = layer.parallax;
     group.add(forest);
@@ -1474,8 +1493,11 @@ function buildHills(scene, mobile) {
   scene.add(group);
   return {
     update(camera) {
+      const dist = Math.hypot(camera.position.x, camera.position.z);
+      group.visible = dist < 178;
+      const far = dist > 86;
       group.children.forEach((ridge) => {
-        const p = ridge.userData.parallax || 0;
+        const p = far ? 0 : (ridge.userData.parallax || 0);
         ridge.position.x = camera.position.x * p;
         ridge.position.z = camera.position.z * p;
       });
@@ -1656,6 +1678,8 @@ export async function buildTown(scene, textureLoader, gltfLoader, mobile = false
   const doors = [];
   const spots = [];
   const labels = [];
+  const indoorCameraBoxes = [];
+  const interiorPieces = {};
   const floorMap = woodFloorTex();
 
   scene.fog = new THREE.Fog(0xf0d2c4, mobile ? 86 : 120, mobile ? 210 : 280);
@@ -1697,6 +1721,16 @@ export async function buildTown(scene, textureLoader, gltfLoader, mobile = false
       return;
     }
     registerEnterable(scene, spec, walls, doors, spots, labels);
+    const preview = furnishHouse(null, spec);
+    interiorPieces[spec.id] = (preview.boxes || []).map((box) => box.name);
+    const groundY = sampleTerrain(spec.x, spec.z);
+    toWorldBoxes(preview.collisions || [], spec, groundY).forEach((box) => {
+      walls.push({ ...box, houseId: spec.id });
+    });
+    toWorldBoxes(preview.cameraBoxes || [], spec, groundY).forEach((box) => {
+      indoorCameraBoxes.push({ ...box, houseId: spec.id });
+    });
+    disposeDetached(preview.group);
     streamer.addPending(spec.x, spec.z, {
       silhouette: makeSilhouette(spec),
       build: () => buildHouse(scene, spec, floorMap),
@@ -1762,6 +1796,8 @@ export async function buildTown(scene, textureLoader, gltfLoader, mobile = false
   return {
     walls,
     cameraBlockers,
+    indoorCameraBoxes,
+    interiorPieces,
     doors,
     spots,
     labels,

@@ -1,0 +1,10 @@
+{
+  "name": "soumya-atelier-isle",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Playable 3D portfolio adventure for Soumya Swaraj",
+  "type": "module",
+  "scripts": {
+    "start": "npx --yes serve -l 4180 ."
+  }
+}

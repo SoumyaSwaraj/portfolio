@@ -1,0 +1,300 @@
+/** Portfolio facts used by the game and the plain view.
+ *  Sourced from the local site, soumyaswaraj.com, justedit.io, and withicons.com.
+ *  Unknown details are omitted.
+ */
+
+export const PERSON = {
+  name: "Soumya Swaraj",
+  role: "AI & Cloud Architect",
+  based: "Bengaluru, India",
+  now: "Founder, Evergrow",
+  before: "JPMorgan Chase",
+  certified: "6× AWS Certified",
+  linkedin: "https://www.linkedin.com/in/isoumyaswaraj",
+  instagram: "https://www.instagram.com/isoumyaswaraj",
+  evergrow: "https://withevergrow.com",
+  book: "https://cal.com/evergrow/soumya",
+  site: "https://soumyaswaraj.com",
+  justedit: "https://justedit.io",
+  withicons: "https://withicons.com",
+};
+
+export const STATIONS = [
+  {
+    id: "harbor",
+    chapter: "00",
+    title: "Harbor Gate",
+    kicker: "Arrival",
+    x: 0,
+    z: 38,
+    comic: false,
+    form: "gate",
+    body: [
+      "You land on Atelier Isle, a printed coast kept by Soumya Swaraj.",
+      "He is an AI and cloud architect in Bengaluru, founder of Evergrow, and a former JPMorgan Chase engineer. The island is a walkable portfolio of the work that had to survive real users.",
+    ],
+    prompt: "Read the welcome",
+  },
+  {
+    id: "dhanbad",
+    chapter: "01",
+    title: "The Slow Modem",
+    kicker: "2010 · Dhanbad",
+    x: -34,
+    z: 14,
+    comic: false,
+    form: "atelier",
+    body: [
+      "Growing up in Dhanbad, with a 25 Mbps modem and a wish to speak across the globe, Soumya coded his first social network from scratch.",
+      "Every later chapter returns to the same question: what happens when people actually show up?",
+    ],
+    prompt: "Open the origin page",
+  },
+  {
+    id: "clan",
+    chapter: "02",
+    title: "The Fallen Clan Hall",
+    kicker: "2014 — 2015",
+    x: -36,
+    z: -14,
+    comic: true,
+    burst: "THE SERVER FELL",
+    form: "ruin",
+    body: [
+      "After a ten-day PHP marathon, he launched a clan-based gaming social network. It reached 15,000 members, then collapsed on shared hosting.",
+      "The code was fine. The system around it was not. The lesson stuck: scalability limits everything.",
+    ],
+    prompt: "Read the collapse",
+  },
+  {
+    id: "campus",
+    chapter: "03",
+    title: "Campus Terraces",
+    kicker: "2018 — 2021",
+    x: -16,
+    z: -36,
+    comic: false,
+    form: "terrace",
+    body: [
+      "Student years, recorded on the public track: a movie recommendation site that reached 15 million organic hits; a counseling system used by 30,000 university students; CMSes for Virginia Tech and TIET; campus ticketing used by more than 10,000 students; a COVID-19 tracker that served 800,000+ users.",
+      "Nine launches since 2014. Most of them shipped before graduation.",
+    ],
+    prompt: "Walk the terraces",
+  },
+  {
+    id: "vault",
+    chapter: "04",
+    title: "The Ledger Vault",
+    kicker: "JPMorgan Chase · 2022 — 2024",
+    x: 18,
+    z: -36,
+    comic: false,
+    form: "vault",
+    body: [
+      "At JPMorgan Chase he moved reporting work off costly in-memory clusters onto a decoupled AWS platform: Aurora Serverless, Kinesis, Firehose, Lambda, S3, and related services.",
+      "The public case file records 10M+ requests a day with zero downtime, and platform work that contributed to $1M+ in yearly savings. A second file records 400+ batch feeds, 1.5M+ compute hours saved, and 80% fewer daily production tickets.",
+    ],
+    prompt: "Enter the vault",
+  },
+  {
+    id: "agents",
+    chapter: "05",
+    title: "The Watch Gallery",
+    kicker: "Early LLM agents",
+    x: 36,
+    z: -12,
+    comic: false,
+    form: "gallery",
+    body: [
+      "Inside the bank he built LLM monitoring agents that detect, diagnose, and resolve anomalies, plus natural-language-to-SQL agents grounded with RAG.",
+      "The site records ten-day analyst questions answered in ten minutes, on platforms that watched 100M+ trade requests a day.",
+    ],
+    prompt: "Read the gallery",
+  },
+  {
+    id: "foundry",
+    chapter: "06",
+    title: "The Content Foundry",
+    kicker: "Evergrow · 2025 — now",
+    x: 34,
+    z: 16,
+    comic: false,
+    form: "foundry",
+    body: [
+      "Evergrow is the AI Content OS he founded: a multi-agent system where adversarial personas research, challenge, and fact-check content written for AI search.",
+      "The public case file cites $200K revenue in 60 days for a B2B SaaS client and 7× organic traffic in 100 days for tourism agencies.",
+    ],
+    prompt: "Visit the foundry",
+  },
+  {
+    id: "studio",
+    chapter: "07",
+    title: "The Studio Without a Catch",
+    kicker: "JustEdit · 2026",
+    x: 16,
+    z: 34,
+    comic: true,
+    burst: "NO CATCH.",
+    form: "studio",
+    body: [
+      "JustEdit, at justedit.io, is a free photo, design, and PDF editor that runs in the browser. No sign-up, no watermark, no paid tier. Files stay on the device, and it works offline after the first visit.",
+      "The site presents it as a free alternative for many everyday Canva, Photoshop, and iLovePDF jobs, with 400+ templates, a Design Studio, a PDF Studio, and a one-tap background remover. It is powered by Evergrow.",
+    ],
+    prompt: "Open the unlocked studio",
+  },
+  {
+    id: "glyphs",
+    chapter: "08",
+    title: "The Glyph Grove",
+    kicker: "withicons · 2026",
+    x: -16,
+    z: 34,
+    comic: true,
+    burst: "THIRTY-FOUR LOOKS",
+    form: "grove",
+    body: [
+      "withicons, at withicons.com, is a free icon library by Evergrow: 1,200 icons drawn in 34 styles, more than 40,000 icons in all, plus live icons and a ready-made animation for every icon.",
+      "The icons are free for personal and commercial work, with no sign-up, and can be copied into slides, design tools, and code. JustEdit can drop the same icons into posters and PDFs.",
+    ],
+    prompt: "Enter the grove",
+  },
+  {
+    id: "tea",
+    chapter: "09",
+    title: "The Chai Court",
+    kicker: "Away from the screen",
+    x: 8,
+    z: 6,
+    comic: false,
+    form: "court",
+    body: [
+      "When he is not architecting systems, he resets on the badminton court, reads fiction, prefers quiet hill stations or beaches, and is always looking for Adrak chai.",
+    ],
+    prompt: "Sit for a minute",
+  },
+  {
+    id: "pier",
+    chapter: "10",
+    title: "The Contact Pier",
+    kicker: "Let's innovate",
+    x: 0,
+    z: 0,
+    comic: false,
+    form: "pier",
+    body: [
+      "Soumya accepts a limited number of engagements. Book a call, or write on LinkedIn.",
+      "Based in Bengaluru, operating globally. Available for select AI and cloud engagements in 2026.",
+    ],
+    prompt: "Reach the pier",
+  },
+];
+
+export const TENETS = [
+  { title: "Scalability limits everything", text: "The clan network reached 15,000 members, then collapsed on shared hosting. Scale has to be designed in." },
+  { title: "6× AWS Certified", text: "Solutions Architect Professional, Advanced Networking Specialty, Machine Learning Engineer Associate, Solutions Architect Associate, Developer Associate, and Cloud Practitioner." },
+  { title: "JPMorgan Chase", text: "Software Engineer, 2022 — 2024. Public notes: 10M+ requests a day with zero downtime, and platform work that contributed to $1M+ in yearly savings." },
+  { title: "Campus reach", text: "15 million organic hits on a recommendation site; 30,000 university students on a counseling system; a COVID-19 tracker that served 800,000+ users." },
+  { title: "Evergrow", text: "Founder. An AI Content OS where adversarial personas research, challenge, and fact-check content written for AI search." },
+  { title: "JustEdit and withicons", text: "This year's open works: a free browser editor at justedit.io, and a free icon library at withicons.com." },
+];
+
+export const MISSIONS = [
+  {
+    id: "freelance",
+    title: "Small Freelance Work",
+    place: "Cook My Site · 2020",
+    text: "In 2020 he worked part-time with college friends as a group of freelancers. The public record names a CMS for the Virginia Tech and TIET research center, a real-estate CRM prototype, and portfolios for startups and individuals.",
+  },
+  {
+    id: "hosting",
+    title: "White-label Hosting",
+    place: "2015",
+    text: "He ran free hosting and provisioning for about a hundred sites, before he knew the word multi-tenant.",
+  },
+  {
+    id: "origin",
+    title: "The Slow Modem",
+    place: "Dhanbad, 2010",
+    text: "Growing up in Dhanbad, Soumya coded his first social network from scratch, with a 25 Mbps modem and a wish to speak across the globe.",
+  },
+  {
+    id: "clan",
+    title: "The Fallen Clan Hall",
+    place: "2014 — 2015",
+    text: "After a ten-day PHP marathon he launched a clan-based gaming social network. It reached 15,000 members, then collapsed on shared hosting. The lesson stuck: scalability limits everything.",
+  },
+  {
+    id: "campus",
+    title: "Campus Launches",
+    place: "2018 — 2021",
+    text: "A movie recommendation site reached 15 million organic hits. A counseling system was used by 30,000 university students. He built CMSes for Virginia Tech and TIET, campus ticketing used by more than 10,000 students, and a COVID-19 tracker that served 800,000+ users.",
+  },
+  {
+    id: "bank",
+    title: "The Ledger Rooms",
+    place: "JPMorgan Chase · 2022 — 2024",
+    text: "He moved reporting work onto a decoupled AWS platform. The public case file records 10M+ requests a day with zero downtime, and platform work that contributed to $1M+ in yearly savings.",
+  },
+  {
+    id: "agents",
+    title: "The Watch Gallery",
+    place: "Early LLM agents",
+    text: "Inside the bank he built LLM monitoring agents and natural-language-to-SQL agents grounded with RAG. The site records ten-day analyst questions answered in ten minutes, on platforms that watched 100M+ trade requests a day.",
+  },
+  {
+    id: "evergrow",
+    title: "The Content Foundry",
+    place: "Evergrow · 2025 — now",
+    text: "Evergrow is the AI Content OS he founded: a multi-agent system where adversarial personas research, challenge, and fact-check content written for AI search. The public case file cites $200K revenue in 60 days for a B2B SaaS client and 7× organic traffic in 100 days for tourism agencies.",
+  },
+  {
+    id: "justedit",
+    title: "JustEdit",
+    place: "justedit.io · 2026",
+    text: "JustEdit is a free photo, design, and PDF editor that runs in the browser. No sign-up, no watermark, no paid tier. Files stay on the device, and it works offline after the first visit. It is powered by Evergrow.",
+    href: "https://justedit.io",
+  },
+  {
+    id: "withicons",
+    title: "withicons",
+    place: "withicons.com · 2026",
+    text: "withicons is a free icon library by Evergrow: 1,200 icons drawn in 34 styles, more than 40,000 icons in all, plus an animation for every icon. No sign-up.",
+    href: "https://withicons.com",
+  },
+];
+
+export const ACHIEVEMENTS = [
+  { title: "6× AWS Certified", text: "Solutions Architect Professional, Advanced Networking Specialty, Machine Learning Engineer Associate, Solutions Architect Associate, Developer Associate, and Cloud Practitioner." },
+  { title: "JPMorgan Chase", text: "Software Engineer, 2022 — 2024. Public notes: 10M+ requests a day with zero downtime; 400+ batch feeds; 1.5M+ compute hours saved; 80% fewer daily production tickets." },
+  { title: "Campus reach", text: "15 million organic hits on a recommendation site; 30,000 university students on a counseling system; a COVID-19 tracker that served 800,000+ users." },
+  { title: "Evergrow", text: "Founder, 2025 — now. Public case file: $200K revenue in 60 days for a B2B SaaS client; 7× organic traffic in 100 days for tourism agencies." },
+  { title: "JustEdit and withicons", text: "This year's open works: a free browser editor at justedit.io, and a free icon library at withicons.com." },
+];
+
+export const WORK = [
+  {
+    title: "Evergrow — AI content engine",
+    meta: "Founder · 2025 — now",
+    text: "A multi-agent content OS that researches, challenges, and fact-checks before it ships. Public metrics: $200K revenue in 60 days for a B2B SaaS client; 7× organic traffic in 100 days for tourism agencies.",
+  },
+  {
+    title: "JPMorgan Chase — cloud data platform",
+    meta: "Software Engineer · 2022 — 2024",
+    text: "A decoupled AWS replica for workloads that did not need microsecond latency. 10M+ requests a day with zero downtime; platform work contributed to $1M+ in yearly savings.",
+  },
+  {
+    title: "JPMorgan Chase — early LLM agents",
+    meta: "Agentic LLMs · 2022 — 2024",
+    text: "Monitoring agents and natural-language-to-SQL. Ten-day analyst questions answered in ten minutes; platforms watching 100M+ trade requests a day.",
+  },
+  {
+    title: "JPMorgan Chase — batch automation",
+    meta: "Automation",
+    text: "400+ batch feeds tuned and given self-correction. 1.5M+ compute hours saved; 80% fewer daily production tickets.",
+  },
+  {
+    title: "AWS certifications",
+    meta: "Verified",
+    text: "Solutions Architect Professional, Advanced Networking Specialty, Machine Learning Engineer Associate, Solutions Architect Associate, Developer Associate, Cloud Practitioner.",
+  },
+];

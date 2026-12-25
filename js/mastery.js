@@ -26,7 +26,7 @@
         const TILT_Y = 6.5;   // max degrees around Y (from horizontal pointer travel)
 
         document.querySelectorAll(
-            '.gl-plate, .pillar, .aws-item, .hud-panel, .chron-card, .hg-img'
+            '.pillar, .aws-item, .pf-panel, .chron-card, .hg-img'
         ).forEach((el) => {
             el.dataset.tilt = '';
             const glare = document.createElement('span');
@@ -83,44 +83,12 @@
         });
     });
 
-    /* ─── 2. Cursor micro-labels ───
-       The follow ring grows into a small dark pill naming the action. */
-    desktopInits.push(() => {
-        const follow = document.getElementById('cursor-follow');
-        if (!follow || follow.querySelector('.cf-label')) return;
-        const label = document.createElement('span');
-        label.className = 'cf-label';
-        follow.appendChild(label);
-
-        [
-            ['.aws-item', 'PDF'],
-            ['.hg-img', 'CANDID'],
-            ['.gl-plate', 'PLATE'],
-            ['.link-arrow', 'OPEN'],
-            ['.brutal-block', 'SCROLL']
-        ].forEach(([sel, text]) => {
-            document.querySelectorAll(sel).forEach((el) => {
-                el.dataset.cursor = text;
-            });
-        });
-
-        document.addEventListener('pointerover', (e) => {
-            const t = e.target.closest('[data-cursor]');
-            if (t) {
-                label.textContent = t.dataset.cursor;
-                follow.classList.add('has-label');
-            } else {
-                follow.classList.remove('has-label');
-            }
-        });
-    });
-
     /* ─── 3. Self-drawing ink underlines ───
        Every italic serif word in a section heading earns a hand-drawn
        gold stroke that inks itself in just after the title reveal. */
     if (window.gsap && window.ScrollTrigger) {
         const SVG_NS = 'http://www.w3.org/2000/svg';
-        document.querySelectorAll('.section-title em, .pi-heading em, .gl-title em')
+        document.querySelectorAll('.section-title em')
             .forEach((em) => {
                 em.classList.add('ink-underline');
                 const svg = document.createElementNS(SVG_NS, 'svg');
@@ -150,22 +118,10 @@
             });
     }
 
-    /* ─── 4. Multi-pace scroll depth ─── */
+    /* ─── 4. Multi-pace scroll depth ───
+       (The hero's own exit — the sheet lifting away — lives in
+       js/hero-blueprint.js.) */
     if (!reduced && window.gsap && window.ScrollTrigger) {
-        // Hero recedes in layers as you leave it — each band at its own pace.
-        gsap.to('.hero-top', {
-            yPercent: -70, opacity: 0, ease: 'none',
-            scrollTrigger: { trigger: '.hero', start: 'top top', end: '60% top', scrub: true }
-        });
-        gsap.to('.hero-content', {
-            yPercent: -14, opacity: 0.25, ease: 'none',
-            scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true }
-        });
-        gsap.to('.hero-cta-row', {
-            y: 70, opacity: 0, ease: 'none',
-            scrollTrigger: { trigger: '.hero', start: 'top top', end: '75% top', scrub: true }
-        });
-
         // Decorative satellites drift against the scroll at differing speeds.
         const drift = (sel, y) => {
             gsap.utils.toArray(sel).forEach((el) => {
@@ -177,9 +133,6 @@
                 });
             });
         };
-        drift('.spinning-badge', -80);
-        drift('.gl-lede-spark', -34);
-        drift('.pi-stamp', -26);
         drift('.topo-contours svg', -60);
     }
 

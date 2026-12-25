@@ -64,158 +64,6 @@ const prepStroke = (el) => {
     return len;
 };
 
-/* ─── 2. Growth Ledger ─── */
-(() => {
-    const section = document.getElementById('record');
-    if (!section) return;
-
-    // Head sparkline draws itself when the head arrives
-    const spark = section.querySelector('.gl-spark-path');
-    if (spark) {
-        prepStroke(spark);
-        gsap.set('.gl-spark-dot, .gl-spark-caption', { opacity: 0 });
-        gsap.timeline({
-            scrollTrigger: { trigger: '.gl-head', start: 'top 70%', once: true }
-        })
-        .to(spark, { strokeDashoffset: 0, duration: 1.6, ease: 'power2.inOut' })
-        .to('.gl-spark-dot', { opacity: 1, duration: 0.4, ease: 'power2.out' }, '-=0.2')
-        .to('.gl-spark-caption', { opacity: 1, duration: 0.8, ease: 'power2.out' }, '<');
-    }
-
-    section.querySelectorAll('.gl-plate').forEach((plate) => {
-        // Entrance — plate unmasks upward, content cascades
-        const inner = plate.querySelector('.gl-plate-inner');
-        gsap.timeline({
-            scrollTrigger: { trigger: plate, start: 'top 82%', once: true }
-        })
-        .fromTo(plate,
-            { clipPath: 'inset(6% 2% 40% 2% round 10px)', y: 70, opacity: 0 },
-            { clipPath: 'inset(0% 0% 0% 0% round 10px)', y: 0, opacity: 1, duration: 1.3, ease: 'expo.out', clearProps: 'transform,clipPath,opacity' }
-        )
-        .from(inner.children,
-            { y: 26, opacity: 0, duration: 0.9, stagger: 0.09, ease: 'power3.out', clearProps: 'all' },
-            '-=0.9'
-        );
-
-        // Growth curve draws with scroll (scrubbed)
-        const line = plate.querySelector('.gl-chart-line');
-        const area = plate.querySelector('.gl-chart-area');
-        const grid = plate.querySelectorAll('.gl-chart-grid path');
-        const end = plate.querySelector('.gl-chart-end:not(.gl-chart-end-crash)');
-        if (line) {
-            prepStroke(line);
-            if (end) gsap.set(end, { opacity: 0 });
-            gsap.timeline({
-                scrollTrigger: { trigger: plate, start: 'top 80%', end: 'top 25%', scrub: 1 }
-            })
-            .from(grid, { opacity: 0, stagger: 0.04, duration: 0.3 }, 0)
-            .to(line, { strokeDashoffset: 0, duration: 1, ease: 'none' }, 0)
-            .to(area, { opacity: 1, duration: 0.45 }, 0.55);
-            if (end) {
-                ScrollTrigger.create({
-                    trigger: plate, start: 'top 30%', once: true,
-                    onEnter: () => gsap.to(end, { opacity: 1, duration: 0.3 })
-                });
-            }
-        }
-
-        // The collapse — dashed cliff drops in, annotations follow
-        const crash = plate.querySelector('.gl-chart-crash');
-        if (crash) {
-            const crashEnd = plate.querySelector('.gl-chart-end-crash');
-            const notes = plate.querySelectorAll('.gl-crash-note span');
-            gsap.set(crash, { clipPath: 'inset(0% 0% 100% 0%)' });
-            gsap.set(crashEnd, { opacity: 0 });
-            gsap.set(notes, { opacity: 0, x: 14 });
-            gsap.timeline({
-                scrollTrigger: { trigger: plate, start: 'top 32%', once: true }
-            })
-            .to(crash, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.55, ease: 'power2.in' })
-            .to(crashEnd, { opacity: 1, duration: 0.25 })
-            .to(notes, { opacity: 1, x: 0, duration: 0.6, stagger: 0.15, ease: 'power2.out' }, '-=0.1');
-        }
-
-        // Pointer-tracked aurora
-        plate.addEventListener('mousemove', (e) => {
-            const r = plate.getBoundingClientRect();
-            plate.style.setProperty('--mx', `${e.clientX - r.left}px`);
-            plate.style.setProperty('--my', `${e.clientY - r.top}px`);
-        });
-    });
-})();
-
-/* ─── 3. The Print Index (Also built) — paper sheet prints itself ─── */
-(() => {
-    const wrap = document.getElementById('print-index');
-    if (!wrap) return;
-    const sheet = wrap.querySelector('.pi-sheet');
-    const printhead = wrap.querySelector('.pi-printhead');
-    const masthead = wrap.querySelector('.pi-masthead');
-    const stamp = wrap.querySelector('.pi-stamp');
-    const rows = gsap.utils.toArray(wrap.querySelectorAll('.pi-row'));
-    const colophon = wrap.querySelector('.pi-colophon');
-
-    // initial states
-    gsap.set(rows, { clipPath: 'inset(0% 100% 0% 0%)', opacity: 0 });
-    gsap.set([masthead, colophon], { opacity: 0, y: 18 });
-    gsap.set(stamp, { opacity: 0, scale: 1.8, rotate: -14 });
-
-    const tl = gsap.timeline({
-        scrollTrigger: { trigger: wrap, start: 'top 78%', once: true }
-    });
-
-    // 1. the sheet lands on the desk
-    tl.fromTo(sheet,
-        { y: 110, rotateX: 12, rotateZ: -1.4, opacity: 0, transformOrigin: 'top center' },
-        { y: 0, rotateX: 0, rotateZ: 0, opacity: 1, duration: 1.25, ease: 'expo.out' }
-    )
-    // 2. masthead settles, stamp gets pressed
-    .to(masthead, { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out' }, '-=0.7')
-    .to(stamp, { opacity: 1, scale: 1, rotate: 8, duration: 0.55, ease: 'back.out(2.5)' }, '-=0.35')
-    // 3. print head sweeps down while rows print in left-to-right
-    .set(printhead, { opacity: 1, top: () => masthead.offsetTop + masthead.offsetHeight }, '-=0.2')
-    .to(printhead, {
-        top: () => colophon.offsetTop,
-        duration: rows.length * 0.16 + 0.3,
-        ease: 'none'
-    })
-    .to(rows, {
-        clipPath: 'inset(0% 0% 0% 0%)',
-        opacity: 1,
-        duration: 0.55,
-        stagger: 0.16,
-        ease: 'power2.out',
-        clearProps: 'clipPath,opacity'
-    }, '<')
-    .to(printhead, { opacity: 0, duration: 0.35 }, '-=0.2')
-    // 4. colophon signs off
-    .to(colophon, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, '-=0.4');
-
-    // slot-machine scramble on the printed numerals
-    if (!prefersReducedMotion) {
-        ScrollTrigger.create({
-            trigger: wrap,
-            start: 'top 70%',
-            once: true,
-            onEnter: () => rows.forEach((row, i) => {
-                const num = row.querySelector('.pi-num');
-                if (!num) return;
-                const final = num.dataset.idx || num.textContent;
-                let ticks = 0;
-                const timer = setInterval(() => {
-                    ticks += 1;
-                    if (ticks > 8 + i * 2) {
-                        num.textContent = final;
-                        clearInterval(timer);
-                    } else {
-                        num.textContent = String(Math.floor(Math.random() * 90) + 10);
-                    }
-                }, 48);
-            })
-        });
-    }
-})();
-
 /* ─── 3b. Reading reveal — copy inks itself in as you read ─── */
 (() => {
     if (prefersReducedMotion) return;
@@ -244,7 +92,7 @@ const prepStroke = (el) => {
         return root.querySelectorAll('.rr-word');
     };
 
-    document.querySelectorAll('.philosophy-body p, .gl-lede').forEach(el => {
+    document.querySelectorAll('.philosophy-body p').forEach(el => {
         const words = wrapWords(el);
         if (!words.length) return;
         gsap.fromTo(words,
@@ -388,31 +236,4 @@ const prepStroke = (el) => {
     });
 
     document.body.appendChild(rail);
-    if (window.__attachCursorHover) window.__attachCursorHover(rail);
-})();
-
-/* --- Magnetic CTAs with press feedback --- */
-(() => {
-    if (window.innerWidth <= 960 || prefersReducedMotion) return;
-    document.querySelectorAll('.btn, .nav-cta').forEach(el => {
-        const strength = 0.32;
-        el.addEventListener('mousemove', (e) => {
-            const r = el.getBoundingClientRect();
-            gsap.to(el, {
-                x: (e.clientX - r.left - r.width / 2) * strength,
-                y: (e.clientY - r.top - r.height / 2) * strength,
-                duration: 0.45,
-                ease: 'power2.out'
-            });
-        });
-        el.addEventListener('mouseleave', () => {
-            gsap.to(el, { x: 0, y: 0, duration: 0.8, ease: 'elastic.out(1, 0.45)' });
-        });
-        el.addEventListener('pointerdown', () => {
-            gsap.to(el, { scale: 0.96, duration: 0.15, ease: 'power2.out' });
-        });
-        el.addEventListener('pointerup', () => {
-            gsap.to(el, { scale: 1, duration: 0.35, ease: 'power2.out' });
-        });
-    });
 })();

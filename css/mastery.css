@@ -25,9 +25,7 @@ button:focus-visible,
 /* ─── Touch craft ─── */
 a,
 button,
-.pi-row,
-.pillar,
-.gl-plate {
+.pillar {
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -39,8 +37,6 @@ button,
   .btn-premium-solid:active,
   .link-arrow:active,
   .pillar:active,
-  .gl-plate:active,
-  .pi-row:active,
   .aws-item:active,
   .chron-card:active,
   .chip:active {
@@ -78,39 +74,6 @@ button,
   opacity: 1;
 }
 
-/* ─── Cursor intelligence: contextual micro-labels ─── */
-.cursor-follow .cf-label {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-mono);
-  font-size: 0.55rem;
-  font-weight: 500;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--accent-cream);
-  opacity: 0;
-  transform: scale(0.6);
-  transition:
-    opacity 0.28s ease,
-    transform 0.45s var(--mx-ease-out);
-}
-.cursor-follow.has-label {
-  mix-blend-mode: normal;
-  width: 76px;
-  height: 76px;
-  background: rgba(10, 15, 13, 0.78);
-  border-color: rgba(201, 168, 107, 0.5);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-}
-.cursor-follow.has-label .cf-label {
-  opacity: 1;
-  transform: scale(1);
-}
-
 /* ─── Ink underline: self-drawing stroke beneath italic serif words ─── */
 .ink-underline {
   position: relative;
@@ -134,8 +97,7 @@ button,
   opacity: 0.85;
 }
 /* On light-paper sections, deepen the ink so it reads on cream */
-.theme-light .ink-underline > svg path,
-.pi-heading .ink-underline > svg path {
+.theme-light .ink-underline > svg path {
   stroke: var(--accent-rust);
 }
 

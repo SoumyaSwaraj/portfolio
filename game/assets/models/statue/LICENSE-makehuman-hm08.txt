@@ -1,0 +1,9 @@
+Swaraj bust
+
+The town bust uses a custom sculpt built on the MakeHuman HM08 base mesh and morph targets.
+
+MakeHuman bundled assets, including the base mesh and morph targets, are released under CC0 1.0 Universal.
+Source license record: https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md
+Asset license text: https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.ASSETS.md
+
+The MakeHuman application source code is AGPL. This game uses the CC0 asset output only, not the MakeHuman program.

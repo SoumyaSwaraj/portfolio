@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Soumya Swaraj — AI &amp; Cloud Architect, Founder of Evergrow</title>
+  <meta name="description" content="Soumya Swaraj's work in AI and cloud architecture, from JPMorgan Chase to founding Evergrow and building JustEdit and withicons. Based in Bengaluru, India.">
+  <meta name="theme-color" content="#f7f4e9">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <script>
+    // Fresh entries and reloads play the opening, without a storage dependency.
+    if (!location.hash && matchMedia('(prefers-reduced-motion: no-preference)').matches &&
+        performance.getEntriesByType('navigation')[0]?.type !== 'back_forward') {
+      document.documentElement.classList.add('entering');
+    }
+  </script>
+  <link rel="stylesheet" href="portfolio.css">
+  <script src="forms.js" defer></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="controller" viewBox="0 0 24 24"><path d="M8 5h8c3 0 4.6 2.3 5.5 8.5 1.2 8.2-2.6 6.4-6.2 2.5H8.7c-3.6 3.9-7.4 5.7-6.2-2.5C3.4 7.3 5 5 8 5Z"/><path d="M6 10.6h4M8 8.6v4m7.3-.8h.1m2.1-2.2h.1"/></symbol>
+    <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.4" ry="9.5"/><path d="M2.5 12h19"/></symbol>
+    <symbol id="star" viewBox="-16 -16 32 32" stroke-width="3.5" stroke-linecap="butt"><path d="M-16 0h32M0-16v32M-8-13.86 8 13.86M-13.86-8 13.86 8M8-13.86-8 13.86M13.86-8-13.86 8"/></symbol>
+    <!-- Construction lines, a sine plot and its tangent at the origin. -->
+    <symbol id="plot" viewBox="0 0 640 640" stroke-width="1">
+      <path d="M12 320H628l-8-4m8 4-8 4M320 628V12l4 8m-4-8-4 8M80 314v12m120-12v12m240-12v12m120-12v12M314 80h12m-12 120h12m-12 240h12m-12 120h12"/>
+      <path stroke-dasharray="4 6" d="M80 320V80h240m0 480h240V320M15 80h65m480 480h65M80 80l480 480"/>
+      <path d="M38 99Q80 60 122 99M80 74v12m-6-6h12m480 480h-12m6-6v12"/>
+      <path stroke-dasharray="9 4 2 4" d="M130 22 510 618"/>
+      <path class="trace" stroke-width="1.7" d="M0 200C24 135 50 80 80 80S134 123 170 187 263 320 320 320 434 229 470 187 526 80 560 80 615 134 640 200" opacity=".36"/>
+      <path stroke-width="1.5" d="M0 112C26 91 53 80 80 80 173 80 240 194 320 320S467 560 560 560Q600 560 640 528"/>
+      <g fill="currentColor" stroke="none"><circle cx="80" cy="80" r="4"/><circle cx="560" cy="560" r="4"/></g>
+    </symbol>
+    <!-- Launch plates share one set of pen strokes at different depths. -->
+    <symbol id="players" viewBox="0 0 80 80"><path d="M29 21h22q16 0 19 26t-20 6H30Q7 73 10 47t19-26Z"/><path d="M20 38h16m-8-8v16m20-5h2m5-7h2"/></symbol>
+    <symbol id="clans" viewBox="0 0 80 80"><circle cx="40" cy="17" r="10"/><circle cx="17" cy="57" r="10"/><circle cx="63" cy="57" r="10"/><path d="M35 26 22 48m36 0L45 26m-18 31h26"/></symbol>
+    <symbol id="server" viewBox="0 0 80 80"><rect x="11" y="18" width="58" height="44" rx="6"/><path d="M11 40h58M20 29h4m-4 22h4m17-22h19M41 51h19"/></symbol>
+    <symbol id="campus" viewBox="0 0 80 80"><path d="m7 32 33-18 33 18-33 18ZM19 39v17q21 16 42 0V39m10-6v21"/></symbol>
+    <symbol id="film" viewBox="0 0 80 80"><rect x="9" y="15" width="62" height="50" rx="6"/><path d="M20 15v50M60 15v50M9 28h11m-11 12h11M9 52h11m40-24h11M60 40h11M60 52h11M34 30l16 10-16 10Z"/></symbol>
+    <symbol id="tickets" viewBox="0 0 80 80"><path d="M10 20h60v13a7 7 0 0 0 0 14v13H10V47a7 7 0 0 0 0-14Zm42 0v6m0 11v6m0 11v6M23 40h16"/></symbol>
+    <symbol id="health" viewBox="0 0 80 80"><circle cx="40" cy="40" r="30"/><path d="M10 40h16l7-14 12 28 7-14h18"/></symbol>
+    <symbol id="browser" viewBox="0 0 80 80"><rect x="10" y="16" width="60" height="48" rx="5"/><path d="M10 29h60M19 22h1m6 0h1M21 40h13v13H21Zm21 0h17M42 51h9"/></symbol>
+    <symbol id="book" viewBox="0 0 80 80"><path d="M40 24Q30 16 10 18v40q20-2 30 6 10-8 30-6V18q-20-2-30 6v40M18 31l13 2m-13 9 13 2m18-11 13-2M49 44l13-2"/></symbol>
+  </svg>
+  <div class="curtain">
+    <div class="wipe">
+      <div class="wrap">
+        <div class="label"><img src="mark.svg" width="32" height="32" alt="">AI &amp; Cloud Architect
+          <button type="button" id="skip-intro">Skip intro <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        </div>
+        <div class="wordmark" aria-hidden="true"><span>Soumya</span><span>Swaraj<svg><use href="#star"/></svg></span></div>
+        <div class="construction" aria-hidden="true">
+          <svg class="contours" viewBox="-100 -100 200 200"></svg>
+          <svg class="origin"><use href="#star"/></svg>
+        </div>
+        <div class="folio" aria-hidden="true"><span>Bengaluru, India</span><span>0 ≤ t ≤ 2π</span></div>
+      </div>
+    </div>
+  </div>
+  <header>
+    <div class="wrap mast">
+      <a class="identity" href="#top" aria-label="Soumya Swaraj, top of page">
+        <img src="mark.svg" width="36" height="36" alt="">
+        <span>Soumya Swaraj</span>
+      </a>
+      <nav aria-label="Portfolio">
+        <a href="#work">Work</a>
+        <a href="#story">Story</a>
+        <a href="#launches">Launches</a>
+        <a href="#credentials">Credentials</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <div class="tools">
+        <button type="button" id="replay" aria-label="Replay intro" title="Replay intro" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.2 7M3 5v6h6"/></svg><span>Replay intro</span>
+        </button>
+        <button type="button" id="motion" aria-label="Pause motion" title="Pause motion" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12m6-12v12"/><path d="M8 5 18 12 8 19Z"/></svg>
+        </button>
+        <a class="play" href="../?play=1"><svg aria-hidden="true"><use href="#controller"/></svg>Play World of Swaraj</a>
+      </div>
+    </div>
+  </header>
+  <main id="main">
+    <div class="wrap sequence">
+      <section id="about" class="opening" data-form="Trefoil knot" data-equation="x(t) = sin t + 2 sin 2t" aria-labelledby="name">
+        <div class="intro">
+          <p class="label">AI &amp; Cloud Architect</p>
+          <h1 id="name">Soumya<br>Swaraj<span class="sun" aria-hidden="true"><svg><use href="#star"/></svg></span></h1>
+          <p class="lede">I build AI systems that work at scale.<br>I founded <a href="#work">Evergrow</a> after building cloud platforms at JPMorgan&nbsp;Chase.</p>
+          <div class="actions">
+            <a class="button" href="https://cal.com/evergrow/soumya">Book a call <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
+            <a class="link" href="#work">Explore work <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+        </div>
+        <div class="folio">
+          <span><svg aria-hidden="true"><use href="#globe"/></svg>Bengaluru, IN <time></time></span>
+          <a href="#credentials">6× AWS certified <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+      </section>
+
+      <figure class="plate">
+        <div class="drawing">
+          <svg class="construction-lines" viewBox="0 0 640 640" aria-hidden="true"><use href="#plot"/></svg>
+          <div class="orbit" aria-hidden="true"><div></div></div>
+          <canvas aria-hidden="true"></canvas>
+          <!-- Product identification only: official marks published by each
+               product at https://justedit.io/assets/icons/icon-512.png and
+               https://withicons.com/brand/icon-512.png, not stock art.
+               Photos: Soumya's existing public resort, countryside and Goa portraits.
+               Evergrow artwork: the public portfolio's images/hero_thumbnail.webp. -->
+          <img class="print headshot" src="portrait.webp" width="576" height="672" fetchpriority="high" alt="Soumya Swaraj smiling at the camera">
+          <img class="print brand-scene" src="evergrow.webp" width="1080" height="603" loading="lazy" alt="Evergrow brand artwork">
+          <div class="product edit-demo" aria-hidden="true">
+            <div class="photo">
+              <img loading="lazy" src="countryside.webp" width="493" height="660" alt="">
+              <div class="crop"><span></span><span></span><span></span><span></span></div>
+            </div>
+            <img class="logo" loading="lazy" src="justedit.png" width="512" height="512" alt="">
+          </div>
+          <div class="product icon-demo" aria-hidden="true">
+            <div class="satellites">
+              <div><svg><use href="#players"/></svg><svg><use href="#film"/></svg></div>
+              <div><svg><use href="#health"/></svg><svg><use href="#clans"/></svg></div>
+              <div><svg><use href="#tickets"/></svg><svg><use href="#campus"/></svg></div>
+              <div><svg><use href="#book"/></svg><svg><use href="#server"/></svg></div>
+            </div>
+            <img class="logo" loading="lazy" src="withicons.png" width="512" height="512" alt="">
+          </div>
+          <span class="equation" aria-hidden="true"></span>
+          <i></i><i></i><i></i><i></i>
+        </div>
+        <figcaption class="folio">
+          <span><b>Fig. 01</b> <span id="form">Trefoil knot</span></span>
+          <label>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 8 10 5l4-3M10 5c6 0 12 2.5 12 7s-4 6-7 6M10 16l4 3-4 3m4-3c-6 0-12-2.5-12-7s4-6 7-6"/></svg>
+            <span>Rotate</span>
+            <input type="range" min="-180" max="180" value="0" aria-label="Rotate illustration in degrees">
+          </label>
+        </figcaption>
+      </figure>
+
+      <section id="work" aria-label="Selected work">
+        <article data-form="Phyllotaxis" data-equation="θ = π (3 − √5)">
+          <p class="label">Founder &nbsp; / &nbsp; 2025 – Present</p>
+          <h2>Evergrow<span>.</span></h2>
+          <img class="project-still" src="evergrow.webp" width="1080" height="603" loading="lazy" alt="Evergrow brand artwork">
+          <p class="lede">When people ask an AI which product to buy, how does a brand make the shortlist?</p>
+          <p>I founded Evergrow to help brands get found in AI search. Our content platform uses AI agents to research a subject, challenge each other’s drafts and check claims against sources. We run the whole editorial process for our clients.</p>
+          <dl class="results">
+            <div><dt>$200K</dt><dd>Revenue in 60 days for a B2B SaaS client</dd></div>
+            <div><dt>7×</dt><dd>Organic traffic in 100 days for tourism agencies</dd></div>
+          </dl>
+          <a class="button" href="https://withevergrow.com">Visit Evergrow <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </article>
+        <article data-form="Layer stack" data-equation="θ(u) = 1.1 (u − ½)" id="justedit" class="reverse">
+          <p class="label">Evergrow &nbsp; / &nbsp; 2026</p>
+          <h2>JustEdit<span>.</span></h2>
+          <img class="project-still" src="justedit.png" width="512" height="512" loading="lazy" alt="JustEdit logo">
+          <p class="lede">A free photo, design and PDF editor that keeps your files on your device.</p>
+          <p>Start with one of 400+ templates, remove a background in one tap or put the finishing touches on a PDF. Everything runs in the browser, even offline after your first visit.</p>
+          <p>No sign-up, watermarks or paid tier.</p>
+          <a class="button" href="https://justedit.io">Open JustEdit <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </article>
+        <article data-form="Fourfold rosette" data-equation="r(t) = a + b cos 4t" id="withicons" class="reverse">
+          <p class="label">Evergrow &nbsp; / &nbsp; 2026</p>
+          <h2>withicons<span>.</span></h2>
+          <img class="project-still" src="withicons.png" width="512" height="512" loading="lazy" alt="withicons logo">
+          <p class="lede">We drew 1,200 icons in 34 styles, with an animation for every icon.</p>
+          <p>Use all 40,000+ variations in JustEdit or your design tool of choice. They’re free for personal and commercial use, no account required.</p>
+          <p>We used Evergrow’s system to grow withicons organically. In <strong>under 60 days from launch</strong>, Google and Bing generated <strong>50K impressions</strong>. Their AI answers mentioned withicons <strong>over 5.5K times</strong>. ChatGPT mentioned it <strong>25K times</strong>.</p>
+          <p>In that period, AI referred <strong>over 4K users</strong>, more than <strong>4×</strong> as many as search.</p>
+          <h3 id="totals">To date</h3>
+          <dl class="results" aria-labelledby="totals">
+            <div><dt>17K+</dt><dd>Users</dd></div>
+            <div><dt>60K</dt><dd>Pageviews</dd></div>
+            <div><dt>3M</dt><dd>Requests</dd></div>
+          </dl>
+          <a class="button" href="https://withicons.com">Browse withicons <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </article>
+        <article data-form="Signal field" data-equation="y(t) = A sin 2t" id="bank">
+          <p class="label">Software engineer &nbsp; / &nbsp; 2022 – 2024</p>
+          <h2>JPMorgan<br>Chase<span>.</span></h2>
+          <p class="lede">I built a cloud-native post-trade data platform on AWS. It handled <strong>10M+ requests a day</strong> with zero downtime and contributed to <strong>$1M+ in annual savings</strong>.</p>
+          <p id="agents">In 2023, I built two AI agents. The <strong>Production Monitoring Agent</strong> watched systems, scheduled jobs and workflows for failures.</p>
+          <p>The <strong>Audit &amp; Ad Hoc Reporting Agent</strong> helped operations and audit teams get answers in <strong>10 minutes</strong> instead of <strong>10 days</strong>. I fine-tuned Llama for the reporting proof of concept. The agent saved weeks of engineering time each year.</p>
+          <dl class="results" id="automation">
+            <div><dt>1.5M+</dt><dd>Compute hours saved each month by optimizing data feeds</dd></div>
+            <div><dt>80%</dt><dd>Fewer blocked or problematic trades after automated pipeline repairs. Production tickets also fell sharply.</dd></div>
+          </dl>
+        </article>
+      </section>
+    </div>
+
+    <section class="story" id="story" aria-labelledby="story-title">
+      <div class="wrap memoir">
+        <div class="portrait">
+          <p class="label">My story &nbsp; / &nbsp; Dhanbad to Bengaluru</p>
+          <h2 id="story-title">My first lesson<br><em>in scale.</em></h2>
+          <figure>
+            <svg class="contours" aria-hidden="true" viewBox="-100 -100 200 200"></svg>
+            <img loading="lazy" src="goa.webp" width="887" height="1280" alt="Soumya at the water’s edge in Goa">
+            <figcaption><svg aria-hidden="true"><use href="#star"/></svg>Goa, India</figcaption>
+          </figure>
+        </div>
+        <div class="prose">
+          <p>In 2010, the internet was slow in Dhanbad. I wanted to talk to people beyond my town, so I built a social network from scratch.</p>
+          <p>In high school, I spent ten days writing PHP for another network, this time for the gaming clans I played with. We grew to 15,000 members. Then the shared server collapsed.</p>
+          <p class="lesson">I’d planned for launch.<br>I hadn’t planned for <em>success.</em></p>
+          <p>Now I start with two questions. What happens if everyone shows up? And when something breaks, how do we recover?</p>
+          <p>In college, I led web and mobile at the Google Developer Club. In 2020, my friends and I started freelancing as Cook My Site. We built a real estate CRM prototype and portfolios for founders.</p>
+          <p>Away from the keyboard, I play badminton and read fiction. Give me a quiet beach or a hill station and a cup of adrak chai, and I’m happy.</p>
+          <img class="signature" loading="lazy" src="signature.svg" alt="" width="200" height="40">
+        </div>
+      </div>
+    </section>
+    <!-- CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
+         Torbjorn Sandbakk, Misty Mountains in Norway, resized for the two layers:
+         https://commons.wikimedia.org/wiki/File:Misty_Mountains_in_Norway_(Unsplash).jpg -->
+    <section id="perspective" class="interlude" aria-labelledby="note-title">
+      <div class="vista">
+        <div class="landscape" aria-hidden="true">
+          <img class="sky" loading="lazy" decoding="async" src="ridge.jpg" srcset="ridge-small.jpg 960w, ridge.jpg 1800w" sizes="(max-width: 680px) 430px, 100vw" alt="">
+          <div class="solar"><i></i></div>
+          <img class="summit" loading="lazy" decoding="async" src="ridge.jpg" srcset="ridge-small.jpg 960w, ridge.jpg 1800w" sizes="(max-width: 680px) 430px, 100vw" alt="">
+        </div>
+        <div class="note">
+          <p id="note-title" class="label">A builder’s note</p>
+          <blockquote>Build for one person.<br>Plan for the day<br><em>everyone shows up.</em></blockquote>
+        </div>
+        <div class="leaf left" aria-hidden="true"><svg><use href="#plot"/></svg></div>
+        <div class="leaf right" aria-hidden="true"><svg><use href="#plot"/></svg></div>
+      </div>
+    </section>
+    <section id="launches" aria-labelledby="launch-title">
+      <div class="wrap launch-grid">
+        <div class="launch-heading">
+          <p class="label">Project archive &nbsp; / &nbsp; 2014 – 2021</p>
+          <h2 id="launch-title">Early<br> launches<span>.</span></h2>
+          <figure class="press" aria-hidden="true" hidden>
+            <svg class="proof" viewBox="-12 -12 104 104" aria-hidden="true"></svg>
+            <figcaption>
+              <div class="folio"><span>Plate <b>01</b> 09</span><span id="project-name"></span></div>
+              <p id="project-detail"></p>
+            </figcaption>
+          </figure>
+        </div>
+        <ol class="archive">
+          <li><details data-icon="players">
+            <summary><span>2014</span><b>Mobile game guide</b><strong>30K gamers</strong><small>Walkthroughs and tools for players on their phones.</small></summary>
+            <p>I built community Q&amp;A into the guide. When a walkthrough didn’t answer a question, players could ask each other right in the app.</p>
+          </details></li>
+          <li><details data-icon="clans">
+            <summary><span>2014 – 15</span><b>Gaming social network</b><strong>15K members</strong><small>A place for players to connect through their clans.</small></summary>
+            <p>In high school, I wrote the network in PHP in ten days for the RPGs I played. The shared server collapsed when the community grew to 15,000 members.</p>
+          </details></li>
+          <li><details data-icon="server">
+            <summary><span>2015</span><b>Free web hosting for small businesses</b><strong>100+ client sites</strong><small>One dashboard for managing websites and email.</small></summary>
+            <p>I launched the service in 2015 and ran it for a couple of years. I combined free reseller hosting, email and other free services in one dashboard for my clients.</p>
+          </details></li>
+          <li><details data-icon="campus">
+            <summary><span>2019</span><b>University counseling system</b><strong>30K students</strong><small>A web app that cut admissions processing time by 70%.</small></summary>
+            <p>At check-in, my app marked attendance and used QR codes to assign queues automatically. It showed students what to do next and where to go. Automating the filing of documents, challans and reports meant less paperwork for staff and shorter waits for students.</p>
+          </details></li>
+          <li><details data-icon="film">
+            <summary><span>2019 – 20</span><b>Movie recommendation site</b><strong>15M organic hits</strong><small>Students shared films worth watching with their peers.</small></summary>
+            <p>The site spread to over 20 colleges in India. Search and word of mouth brought people to the community’s recommendations, generating 15 million organic hits.</p>
+          </details></li>
+          <li><details data-icon="tickets">
+            <summary><span>2019 – 21</span><b>Campus ticketing and apps</b><strong>10K+ users</strong><small>Event tickets and apps for student societies.</small></summary>
+            <p>Campus societies came to me for help issuing tickets for their events. Between 2019 and 2021, the ticketing tools and other apps reached more than 10,000 students.</p>
+          </details></li>
+          <li><details data-icon="health">
+            <summary><span>2020</span><b>COVID-19 tracker</b><strong>800K+ users</strong><small>Live case counts broken down by region.</small></summary>
+            <p>I launched the tracker during the pandemic. Alongside the numbers for their region, people could read public health guidance in the same place.</p>
+          </details></li>
+          <li><details data-icon="browser">
+            <summary><span>2020</span><b>Virginia Tech and TIET CMS</b><strong>2 universities</strong><small>Publishing tools for a joint research center.</small></summary>
+            <p>I built the content management system for the research center shared by Virginia Tech and Thapar Institute. The team could manage and publish its own updates.</p>
+          </details></li>
+          <li><details data-icon="book">
+            <summary><span>2020</span><b>College blogging community</b><strong>50K reads</strong><small>A publishing platform for student writers.</small></summary>
+            <p>This was my first publishing platform. I built it with others, and the community’s writing drew 50,000 reads and reached 20,000 people on social media.</p>
+          </details></li>
+        </ol>
+      </div>
+    </section>
+    <section class="wrap credentials" id="credentials" aria-labelledby="aws-title">
+      <div>
+        <p class="label">Credentials</p>
+        <h2 id="aws-title">6× AWS<br>certified<span>.</span></h2>
+        <p>Each link opens the certificate as a PDF.</p>
+      </div>
+      <div class="certificates">
+        <a href="certificates/aws_sa_professional.pdf">Solutions Architect <small>Professional</small><svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a href="certificates/aws_ans_specialty.pdf">Advanced Networking <small>Specialty</small><svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a href="certificates/aws_mle_associate.pdf">Machine Learning Engineer <small>Associate</small><svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a href="certificates/aws_sa_associate.pdf">Solutions Architect <small>Associate</small><svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a href="certificates/aws_dev_associate.pdf">Developer <small>Associate</small><svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a href="certificates/aws_cp.pdf">Cloud Practitioner <small>Foundational</small><svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+    </section>
+  </main>
+  <footer id="contact">
+    <!-- Nathan Anderson, Waves crashing on rocky coast at Heceta Beach, CC0 1.0, resized:
+         https://commons.wikimedia.org/wiki/File:Waves_crashing_on_rocky_coast_at_Heceta_Beach_(Unsplash).jpg -->
+    <img class="tide" loading="lazy" decoding="async" src="tide.jpg" srcset="tide-small.jpg 960w, tide.jpg 1660w" sizes="(max-width: 680px) 430px, 100vw" alt="">
+    <div class="wrap">
+      <p class="label">Contact &nbsp; / &nbsp; Bengaluru, India</p>
+      <h2>Let’s <em>talk</em><span>.</span></h2>
+      <p class="lede">I take on select AI and cloud projects with teams around the world.</p>
+      <div class="actions">
+        <a class="button" href="https://cal.com/evergrow/soumya">Book a call <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a class="link" href="https://www.linkedin.com/in/isoumyaswaraj">LinkedIn <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a class="link" href="https://www.instagram.com/isoumyaswaraj">Instagram <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <div class="sign-off" aria-hidden="true">
+        <svg class="contours" viewBox="-100 -100 200 200"></svg>
+        <img src="signature.svg" loading="lazy" width="750" height="150" alt="">
+      </div>
+      <div class="folio">
+        <span>© Soumya Swaraj</span>
+        <span class="local"><svg aria-hidden="true"><use href="#globe"/></svg><time></time></span>
+        <a href="#top">Back to top <svg class="up" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

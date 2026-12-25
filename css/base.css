@@ -103,7 +103,6 @@ body {
 }
 
 body {
-  cursor: none;
   background-color: transparent !important;
   color: var(--text-light);
   transition:
@@ -124,14 +123,20 @@ body.modal-open {
   box-shadow: 0 -20px 40px rgba(0, 0, 0, 0.2);
 }
 
-/* Hide content during loader */
+/* While loading, only the hero's paper and its tower are on stage
+   (the tower builds as the loader); everything else waits. */
 body.loading .navbar,
-body.loading #smooth-wrapper,
+body.loading .navbar-pill,
 body.loading .bg-grid,
-body.loading .scroll-progress {
-  opacity: 0 !important;
+body.loading .scroll-progress,
+body.loading #smooth-content > :not(#hero),
+body.loading .hero-bp > :not(.bp-stage):not(.bp-sheet),
+body.loading .footer {
   visibility: hidden !important;
   pointer-events: none !important;
+}
+body.loading {
+  overflow: hidden;
 }
 
 ::selection {
@@ -148,7 +153,7 @@ button {
   color: inherit;
   background: none;
   border: none;
-  cursor: none;
+  cursor: pointer;
 }
 em,
 .italic {

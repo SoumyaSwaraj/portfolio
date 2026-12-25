@@ -1,0 +1,333 @@
+/*
+ * Cloud intro overlay for World of Swaraj.
+ *
+ * Main owns opaque first paint. Before this stylesheet or module JS runs,
+ * #boot must already cover the viewport with an opaque sky so the canvas
+ * never flashes through. Suggested critical CSS in <head>:
+ *
+ *   <style>
+ *     html, body { margin: 0; height: 100%; background: #2a62b8; overflow: hidden; }
+ *     #boot {
+ *       position: fixed; inset: 0; z-index: 80; overflow: hidden;
+ *       background:
+ *         radial-gradient(ellipse 70% 48% at 78% 16%, rgba(255, 236, 196, 0.72), transparent 52%),
+ *         linear-gradient(180deg, #2a62b8 0%, #6aa8ee 36%, #f0c2a8 72%, #e8a0b0 100%);
+ *       color: #fff8ee;
+ *     }
+ *   </style>
+ *
+ * Keep the existing #boot node and the title "Welcome to the World of Swaraj".
+ * Link this file, then:
+ *   const clouds = createCloudIntro(document.querySelector("#boot"));
+ *   clouds.progress(0.42);
+ *   await clouds.reveal(); // only after the town is ready; main starts the drone
+ *   clouds.destroy();
+ *
+ * reveal() first adds is-clearing: the title and progress fade into full cloud
+ * cover while #boot stays opaque. When the banks start parting, the overlay
+ * gets is-revealing: background becomes transparent and .sci-sky is hidden so
+ * the centre gap can show the drone shot.
+ *
+ * Do not add Skip, and do not bind Escape, Space, or tap-to-skip while unready.
+ */
+
+#boot.sci-root,
+.sci-root {
+  --sci-ink: #fff8ee;
+  --sci-ink-soft: rgba(255, 248, 238, 0.78);
+  --sci-gold: #f0c27a;
+  --sci-gold-2: #ffe2b0;
+  --sci-shadow: rgba(42, 28, 22, 0.34);
+  --sci-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --sci-serif: "Palatino Linotype", Palatino, "Iowan Old Style", Georgia, serif;
+  --sci-sans: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: block;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 0;
+  pointer-events: auto;
+  touch-action: none;
+  color: var(--sci-ink);
+  font-family: var(--sci-sans);
+  background:
+    radial-gradient(ellipse 62% 42% at 78% 16%, rgba(255, 236, 196, 0.55), transparent 58%),
+    linear-gradient(180deg, #2a62b8 0%, #6aa8ee 38%, #f0c2a8 74%, #e8a0b0 100%);
+}
+
+#boot.sci-root *,
+#boot.sci-root *::before,
+#boot.sci-root *::after,
+.sci-root *,
+.sci-root *::before,
+.sci-root *::after {
+  box-sizing: border-box;
+}
+
+html.sci-lock,
+body.sci-lock {
+  overflow: hidden;
+}
+
+#boot.sci-root .title-actions,
+#boot.sci-root #btn-skip,
+#boot.sci-root #btn-plain-intro {
+  display: none !important;
+}
+
+.sci-sky,
+.sci-paint,
+.sci-grain,
+.sci-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sci-sky {
+  background:
+    url("../../assets/modules/cloud-intro/sky.webp") center / cover no-repeat,
+    radial-gradient(ellipse 58% 40% at 78% 16%, rgba(255, 236, 196, 0.42), transparent 62%),
+    linear-gradient(180deg, #2a62b8 0%, #6aa8ee 38%, #f0c2a8 74%, #e8a0b0 100%);
+}
+
+.sci-paint {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sci-grain {
+  opacity: 0.045;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.55'/></svg>");
+  background-size: 140px 140px;
+}
+
+.sci-veil {
+  background:
+    radial-gradient(ellipse 86% 74% at 50% 44%, transparent 48%, rgba(36, 28, 48, 0.12) 100%),
+    linear-gradient(180deg, rgba(24, 36, 72, 0.04), transparent 30%, rgba(48, 28, 36, 0.08));
+}
+
+#boot.sci-root .intro-card,
+#boot.sci-root .sci-copy,
+.sci-copy {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  z-index: 2;
+  width: min(720px, calc(100% - 40px));
+  max-width: none;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  pointer-events: none;
+  padding: 28px max(16px, env(safe-area-inset-left)) 24px max(16px, env(safe-area-inset-right));
+}
+
+.sci-copy::before {
+  content: "";
+  position: absolute;
+  inset: 8% 12% 18%;
+  z-index: -1;
+  background: radial-gradient(ellipse at center, rgba(28, 46, 92, 0.28), transparent 70%);
+  pointer-events: none;
+}
+
+.sci-kicker {
+  margin: 0 0 12px;
+  font-size: 12px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--sci-gold-2);
+  text-shadow: 0 1px 12px var(--sci-shadow);
+}
+
+#boot.sci-root h1,
+#boot.sci-root .sci-title,
+.sci-title {
+  margin: 0;
+  font-family: var(--sci-serif);
+  font-weight: 500;
+  font-size: clamp(30px, 5.6vw, 58px);
+  line-height: 1.06;
+  letter-spacing: 0.01em;
+  color: var(--sci-ink);
+  text-wrap: balance;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  text-shadow:
+    0 1px 0 rgba(255, 244, 226, 0.32),
+    0 2px 12px rgba(24, 36, 72, 0.55),
+    0 14px 36px rgba(24, 28, 48, 0.42);
+}
+
+.sci-rule {
+  display: block;
+  width: min(168px, 42%);
+  height: 1px;
+  margin: 18px auto 16px;
+  background: linear-gradient(90deg, transparent, var(--sci-gold-2), transparent);
+  opacity: 0.9;
+}
+
+#boot.sci-root .intro-track,
+#boot.sci-root .sci-track,
+.sci-track {
+  width: min(280px, 72%);
+  height: 4px;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 248, 238, 0.46);
+  box-shadow: 0 0 0 1px rgba(255, 248, 238, 0.12);
+}
+
+#boot.sci-root #boot-bar,
+#boot.sci-root .sci-bar,
+.sci-bar {
+  display: block;
+  width: 0%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #f0c27a, #fff1d2);
+  transform-origin: left center;
+  transition: width 280ms var(--sci-ease);
+}
+
+#boot.sci-root #boot-label,
+#boot.sci-root .sci-label,
+.sci-label {
+  margin: 12px 0 0;
+  min-height: 1.3em;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: rgba(255, 248, 238, 0.92);
+  text-shadow: 0 1px 10px var(--sci-shadow);
+}
+
+#boot.sci-root.is-error #boot-label,
+#boot.sci-root.is-error .sci-label,
+.sci-root.is-error .sci-label {
+  color: #ffe0d4;
+  letter-spacing: 0.04em;
+}
+
+#boot.sci-root.is-error #boot-bar,
+#boot.sci-root.is-error .sci-bar,
+.sci-root.is-error .sci-bar {
+  background: linear-gradient(90deg, #e8a090, #ffe0d4);
+}
+
+#boot.sci-root.is-clearing .intro-card,
+#boot.sci-root.is-revealing .intro-card,
+#boot.sci-root.is-revealed .intro-card,
+#boot.sci-root.is-clearing .sci-copy,
+#boot.sci-root.is-revealing .sci-copy,
+#boot.sci-root.is-revealed .sci-copy,
+.sci-root.is-clearing .sci-copy,
+.sci-root.is-revealing .sci-copy,
+.sci-root.is-revealed .sci-copy {
+  opacity: 0;
+  transform: translate(-50%, calc(-50% - 10px));
+  transition: opacity 720ms var(--sci-ease), transform 820ms var(--sci-ease);
+}
+
+#boot.sci-root.is-revealing,
+#boot.sci-root.is-revealed,
+.sci-root.is-revealing,
+.sci-root.is-revealed {
+  background: transparent;
+}
+
+#boot.sci-root.is-revealing .sci-sky,
+#boot.sci-root.is-revealed .sci-sky,
+.sci-root.is-revealing .sci-sky,
+.sci-root.is-revealed .sci-sky,
+#boot.sci-root.is-revealing .sci-veil,
+#boot.sci-root.is-revealed .sci-veil,
+.sci-root.is-revealing .sci-veil,
+.sci-root.is-revealed .sci-veil,
+#boot.sci-root.is-revealing .sci-grain,
+#boot.sci-root.is-revealed .sci-grain,
+.sci-root.is-revealing .sci-grain,
+.sci-root.is-revealed .sci-grain {
+  opacity: 0;
+  visibility: hidden;
+}
+
+#boot.sci-root.is-revealed,
+.sci-root.is-revealed {
+  pointer-events: none;
+}
+
+#boot.sci-root.is-gone,
+.sci-root.is-gone {
+  opacity: 0;
+  visibility: hidden;
+}
+
+@media (max-width: 720px) {
+  #boot.sci-root .intro-card,
+  #boot.sci-root .sci-copy,
+  .sci-copy {
+    top: 34%;
+    width: min(520px, calc(100% - 28px));
+    padding-top: 18px;
+  }
+
+  .sci-kicker {
+    letter-spacing: 0.2em;
+    font-size: 11px;
+  }
+
+  #boot.sci-root h1,
+  #boot.sci-root .sci-title,
+  .sci-title {
+    font-size: clamp(26px, 7.2vw, 36px);
+    padding: 0 6px;
+  }
+
+  .sci-rule {
+    margin: 14px auto 14px;
+  }
+
+  #boot.sci-root #boot-label,
+  .sci-label {
+    font-size: 12px;
+  }
+}
+
+@media (max-height: 520px) {
+  #boot.sci-root .intro-card,
+  .sci-copy {
+    top: 50%;
+  }
+
+  .sci-kicker {
+    margin-bottom: 8px;
+  }
+
+  .sci-rule {
+    margin: 10px auto 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #boot.sci-root #boot-bar,
+  .sci-bar {
+    transition: none;
+  }
+
+  #boot.sci-root.is-clearing .intro-card,
+  #boot.sci-root.is-revealing .intro-card,
+  #boot.sci-root.is-revealed .intro-card,
+  .sci-root.is-clearing .sci-copy,
+  .sci-root.is-revealing .sci-copy,
+  .sci-root.is-revealed .sci-copy {
+    transform: translate(-50%, -50%);
+    transition: opacity 200ms linear;
+  }
+}

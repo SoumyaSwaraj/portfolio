@@ -1,0 +1,214 @@
+/* Return-home wormhole for World of Swaraj.
+   Namespaced. Do not style #hud, #touch, #minimap-wrap, .smt-fabs, or .journal. */
+
+.swh-root {
+  --swh-ink: #1a1424;
+  --swh-paper: #fff6ea;
+  --swh-paper-2: #f4efe4;
+  --swh-gold: #f0b15a;
+  --swh-gold-2: #e4c98a;
+  --swh-amber: #c9843a;
+  --swh-indigo: #24183a;
+  --swh-indigo-2: #3a2a62;
+  --swh-rule: rgba(26, 20, 36, 0.16);
+  --swh-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --swh-serif: "Palatino Linotype", Palatino, "Iowan Old Style", Georgia, serif;
+  --swh-sans: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  position: fixed;
+  inset: 0;
+  z-index: 33;
+  pointer-events: none;
+  font-family: var(--swh-sans);
+  color: var(--swh-ink);
+}
+
+.swh-root *,
+.swh-root *::before,
+.swh-root *::after {
+  box-sizing: border-box;
+}
+
+.swh-btn {
+  appearance: none;
+  position: absolute;
+  left: calc(env(safe-area-inset-left) + 16px);
+  top: calc(max(72px, env(safe-area-inset-top) + 58px) + clamp(148px, 13vw, 184px) + 12px);
+  display: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 8px 14px 8px 8px;
+  border: 2px solid var(--swh-ink);
+  border-radius: 999px;
+  background:
+    linear-gradient(180deg, #fffaf1 0%, var(--swh-paper) 100%);
+  color: var(--swh-ink);
+  box-shadow: 3px 3px 0 var(--swh-ink);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 140ms var(--swh-ease), box-shadow 140ms var(--swh-ease), background-color 140ms var(--swh-ease);
+}
+
+.swh-root.is-away:not(.is-active) .swh-btn {
+  display: flex;
+}
+
+.swh-btn:hover {
+  background: #fff3d8;
+}
+
+.swh-btn:active {
+  transform: scale(0.97);
+  box-shadow: 2px 2px 0 var(--swh-ink);
+}
+
+.swh-btn:focus-visible {
+  outline: 3px solid var(--swh-gold);
+  outline-offset: 3px;
+}
+
+.swh-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 42%, #ffe2b0 0%, var(--swh-gold) 42%, #8a4e22 100%);
+  box-shadow: inset 0 0 0 2px rgba(26, 20, 36, 0.28);
+  flex: 0 0 auto;
+}
+
+.swh-mark svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.swh-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding-right: 2px;
+}
+
+.swh-label {
+  font-family: var(--swh-serif);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+}
+
+.swh-key {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #6a4e22;
+  line-height: 1;
+  font-weight: 650;
+}
+
+.swh-stage {
+  position: absolute;
+  inset: 0;
+  display: none;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.swh-root.is-active .swh-stage {
+  display: block;
+  pointer-events: auto;
+}
+
+.swh-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.swh-caption {
+  position: absolute;
+  left: 50%;
+  bottom: max(28px, calc(env(safe-area-inset-bottom) + 22px));
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(255, 246, 234, 0.92);
+  color: var(--swh-ink);
+  border: 2px solid var(--swh-ink);
+  box-shadow: 3px 3px 0 rgba(26, 20, 36, 0.85);
+  font-family: var(--swh-serif);
+  font-size: 16px;
+  letter-spacing: 0.02em;
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.swh-root.is-active .swh-caption {
+  opacity: 1;
+}
+
+.swh-root.is-reduced .swh-caption {
+  background: rgba(255, 246, 234, 0.96);
+}
+
+body.swh-lock {
+  overflow: hidden;
+}
+
+body:not(.in-town) .swh-root:not(.swh-preview) .swh-btn,
+body:has(#hud.hidden) .swh-root:not(.swh-preview) .swh-btn,
+body:has(#boot:not(.hidden):not(.is-gone)) .swh-root:not(.swh-preview) .swh-btn,
+body:has(.smt-root.is-open) .swh-root .swh-btn,
+body:has(.wg-root:not(.hidden)) .swh-root .swh-btn,
+body:has(#dialog:not(.hidden)) .swh-root .swh-btn,
+body:has(#play:not(.hidden)) .swh-root .swh-btn,
+body:has(#desk:not(.hidden)) .swh-root .swh-btn {
+  display: none;
+}
+
+@media (max-width: 820px), (pointer: coarse) {
+  .swh-btn {
+    left: calc(env(safe-area-inset-left) + 12px);
+    top: calc(max(64px, env(safe-area-inset-top) + 52px) + clamp(118px, 32vw, 140px) + 10px);
+    min-height: 46px;
+    padding: 7px 12px 7px 7px;
+  }
+
+  .swh-key {
+    display: none;
+  }
+
+  .swh-caption {
+    font-size: 15px;
+    bottom: max(168px, calc(env(safe-area-inset-bottom) + 156px));
+  }
+}
+
+@media (max-height: 480px) {
+  .swh-btn {
+    left: calc(env(safe-area-inset-left) + 12px + clamp(100px, 30vh, 126px) + 10px);
+    top: max(58px, calc(env(safe-area-inset-top) + 46px));
+  }
+
+  .swh-caption {
+    bottom: max(18px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swh-btn {
+    transition: none;
+  }
+}

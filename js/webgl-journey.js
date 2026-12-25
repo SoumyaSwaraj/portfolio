@@ -564,6 +564,9 @@ const initWebGLBackground = () => {
 
     const renderLoop = () => {
         requestAnimationFrame(renderLoop);
+        // The light hero sheet covers this world until it starts to lift
+        // (js/hero-blueprint.js) — skip rendering what can't be seen.
+        if (window.__bgHold) return;
         const time = clock.getElapsedTime();
 
         // Parallax Lerping

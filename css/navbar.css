@@ -402,11 +402,6 @@ body[data-theme="light"] .nav-logo:hover .cube-core {
       transform 0.5s cubic-bezier(0.76, 0, 0.24, 1),
       opacity 0.5s cubic-bezier(0.76, 0, 0.24, 1);
   }
-  body.hide-nav .navbar {
-    transform: translateY(-200%) translateX(-50%);
-    opacity: 0;
-    pointer-events: none;
-  }
 }
 
 /* =============== Sticky Pill Navbar =============== */
@@ -437,12 +432,6 @@ body[data-theme="light"] .nav-logo:hover .cube-core {
   transform: translateX(-50%) translateY(0);
   opacity: 1;
   pointer-events: auto;
-}
-
-body.hide-nav .navbar-pill {
-  transform: translateX(-50%) translateY(-200%);
-  opacity: 0;
-  pointer-events: none;
 }
 
 .nav-pill-logo {

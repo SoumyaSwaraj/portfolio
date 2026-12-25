@@ -4,7 +4,7 @@ import { PERSON, WORK, MISSIONS, ACHIEVEMENTS, TENETS } from "./content.js";
 import { buildTown, resolveCircle, cameraClear, routeBetween, onRoad, pullToRoad } from "./town.js";
 import { loadPlane } from "./objplane.js";
 import { buildSky } from "./sky.js";
-import { toonGradient } from "./toon.js";
+import { toon, toonGradient } from "./toon.js";
 import { mountGames } from "./games.js";
 import {
   buildAlpineTourer, loadAlpineCar, dressAlpineCabin, dressPlane,
@@ -25,6 +25,12 @@ import { createCombat } from "./modules/combat.js";
 import { createBirdGame } from "./modules/bird-game.js";
 import { createCloudIntro } from "./modules/cloud-intro.js";
 import { createMinimap } from "./modules/minimap.js";
+import { createWormholeReturn } from "./modules/wormhole.js";
+import {
+  createProceduralIslands, MAIN_ISLAND_EXTENT, MAIN_ISLAND_RADIUS, OCEAN_Y,
+} from "./modules/procedural-islands.js";
+import { furnishGeneratedHouse, toWorldBoxes } from "./modules/house-interiors.js";
+import { createKeepBooks } from "./modules/keep-books.js";
 
 const canvas = document.getElementById("view");
 let isTouch = matchMedia("(pointer: coarse)").matches;
@@ -69,7 +75,7 @@ renderer.shadowMap.enabled = !mobilePerf;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(innerWidth < 720 ? 58 : 50, innerWidth / innerHeight, 0.12, 420);
+const camera = new THREE.PerspectiveCamera(innerWidth < 720 ? 58 : 50, innerWidth / innerHeight, 0.12, 1800);
 renderer.setClearColor(0x8eb7f0, 1);
 const clock = new THREE.Clock();
 const loader = new GLTFLoader();
@@ -81,6 +87,12 @@ let guild = null;
 let combat = null;
 let birds = null;
 let controlLock = false;
+let wormhole = null;
+let keepBooks = null;
+let islands = null;
+let ocean = null;
+const generatedCamBoxes = [];
+const generatedHouseIds = new Set();
 const GUILD_AWARDS = "swaraj-guild-awards-v1";
 const sky = buildSky(scene, mobilePerf);
 const residentMemory = loadMemory();
@@ -148,10 +160,308 @@ function inputAxes() {
   return { ix, iz, mag: Math.min(1, mag) };
 }
 
+function flightUnbound() {
+  return flying || (mode === "plane" && plane.airborne);
+}
+
+function onMainTerrain(x, z) {
+  return Math.abs(x) <= MAIN_ISLAND_EXTENT && Math.abs(z) <= MAIN_ISLAND_EXTENT;
+}
+
 function clampTown(body, pad) {
+  if (flightUnbound()) return;
+  if (islands?.groundHeight(body.x, body.z) != null) return;
+  if (!onMainTerrain(body.x, body.z)) return;
   const lim = town.bounds - pad;
   body.x = THREE.MathUtils.clamp(body.x, -lim, lim);
   body.z = THREE.MathUtils.clamp(body.z, -lim, lim);
+}
+
+function toRoomLocal(room, x, z) {
+  const yaw = room.yaw || 0;
+  const c = Math.cos(yaw);
+  const s = Math.sin(yaw);
+  const dx = x - room.x;
+  const dz = z - room.z;
+  return { x: dx * c - dz * s, z: dx * s + dz * c };
+}
+
+function toRoomWorld(room, lx, lz) {
+  const yaw = room.yaw || 0;
+  const c = Math.cos(yaw);
+  const s = Math.sin(yaw);
+  return { x: room.x + lx * c + lz * s, z: room.z - lx * s + lz * c };
+}
+
+function generatedIndoorAt(x, z) {
+  if (!islands) return null;
+  for (const house of islands.getHouses()) {
+    const spec = house.spec || {};
+    const room = {
+      id: house.id,
+      name: house.name,
+      x: house.origin.x,
+      z: house.origin.z,
+      w: spec.w,
+      d: spec.d,
+      h: spec.h,
+      yaw: house.yaw || 0,
+      castle: false,
+      generated: true,
+      groundY: house.origin.y,
+    };
+    const local = toRoomLocal(room, x, z);
+    if (Math.abs(local.x) < room.w / 2 - 0.45 && Math.abs(local.z) < room.d / 2 - 0.35) return room;
+  }
+  return null;
+}
+
+function indoorAt(x, z) {
+  return town?.indoorAt(x, z) || generatedIndoorAt(x, z);
+}
+
+function islandPlaceName(x, z) {
+  if (islands?.groundHeight(x, z) == null) return null;
+  return islands.getNearestIsland(x, z)?.name || null;
+}
+
+function houseExitPoint(room, x, z) {
+  const local = toRoomLocal(room, x, z);
+  const pad = room.castle ? 3.6 : 3.85;
+  const outX = room.w / 2 + pad;
+  const outZ = room.d / 2 + pad;
+  const dx = outX - Math.abs(local.x);
+  const dz = outZ - Math.abs(local.z);
+  if (dx + 0.4 < dz) local.x = (local.x < 0 ? -1 : 1) * outX;
+  else local.z = -outZ;
+  return toRoomWorld(room, local.x, local.z);
+}
+
+function placeOutsideHouse() {
+  const room = indoorAt(player.x, player.z);
+  if (!room) return null;
+  const exit = houseExitPoint(room, player.x, player.z);
+  player.x = exit.x;
+  player.z = exit.z;
+  if (town?.walls) {
+    const hit = resolveCircle(player.x, player.z, 0.42, town.walls);
+    player.x = hit.x;
+    player.z = hit.z;
+  }
+  const isleHit = resolveIslandHouses(player.x, player.z, 0.42, 0);
+  player.x = isleHit.x;
+  player.z = isleHit.z;
+  if (indoorAt(player.x, player.z)) {
+    const again = houseExitPoint(indoorAt(player.x, player.z), player.x, player.z);
+    player.x = again.x;
+    player.z = again.z;
+  }
+  const awayX = player.x - room.x;
+  const awayZ = player.z - room.z;
+  yaw = Math.atan2(awayX, awayZ);
+  player.yaw = yaw + Math.PI;
+  pitch = 0.42;
+  return room;
+}
+
+function clearRidgeCamera(point) {
+  const dist = Math.hypot(point.x, point.z);
+  if (dist < 98.4 || dist > 128) return point;
+  const scale = 97.6 / dist;
+  point.x *= scale;
+  point.z *= scale;
+  point.y = Math.max(point.y, floorAt(point.x, point.z, point.y) + 2.4);
+  return point;
+}
+
+function localHouseWalls(spec) {
+  const walls = [];
+  const wallBox = (x, z, w, d, y0, y1) => {
+    walls.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: y0, maxY: y1 });
+  };
+  const halfD = spec.d / 2;
+  const doorGap = 1.34;
+  const wall = 0.42;
+  wallBox(0, -halfD, spec.w, wall, 0, spec.h);
+  wallBox(-spec.w / 2, 0, wall, spec.d, 0, spec.h);
+  wallBox(spec.w / 2, 0, wall, spec.d, 0, spec.h);
+  const side = (spec.w - doorGap) / 2;
+  wallBox(-spec.w / 2 + side / 2, halfD, side, wall, 0, spec.h);
+  wallBox(spec.w / 2 - side / 2, halfD, side, wall, 0, spec.h);
+  return walls;
+}
+
+function resolveIslandHouses(x, z, r, y) {
+  if (!islands) return { x, z };
+  let px = x;
+  let pz = z;
+  for (const house of islands.getHouses()) {
+    const spec = house.spec;
+    if (!spec) continue;
+    const room = { x: house.origin.x, z: house.origin.z, yaw: house.yaw || 0 };
+    const local = toRoomLocal(room, px, pz);
+    if (Math.abs(local.x) > spec.w / 2 + 2.2 || Math.abs(local.z) > spec.d / 2 + 2.2) continue;
+    const hit = resolveCircle(local.x, local.z, r, localHouseWalls(spec), Math.max(0.2, y - house.origin.y + 0.9));
+    const world = toRoomWorld(room, hit.x, hit.z);
+    px = world.x;
+    pz = world.z;
+  }
+  return { x: px, z: pz };
+}
+
+function playerIsOffMainIsland() {
+  if (!playing || intro.phase !== "done") return false;
+  if (islands?.groundHeight(player.x, player.z) != null) return true;
+  return Math.hypot(player.x, player.z) > MAIN_ISLAND_RADIUS || !onMainTerrain(player.x, player.z);
+}
+
+function makeOcean() {
+  const mesh = new THREE.Mesh(
+    new THREE.CircleGeometry(2400, 72),
+    toon({ color: 0x3b7eae }),
+  );
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.y = OCEAN_Y;
+  mesh.name = "ocean";
+  mesh.frustumCulled = false;
+  mesh.receiveShadow = false;
+  return mesh;
+}
+
+function followWorld(focus) {
+  if (ocean && focus) {
+    ocean.position.x = focus.x;
+    ocean.position.z = focus.z;
+    ocean.position.y = OCEAN_Y;
+  }
+  if (scene.fog && focus) {
+    const farFlight = flightUnbound() || Math.hypot(focus.x, focus.z) > MAIN_ISLAND_RADIUS;
+    scene.fog.near = farFlight ? (mobilePerf ? 120 : 170) : (mobilePerf ? 86 : 120);
+    scene.fog.far = farFlight ? (mobilePerf ? 380 : 560) : (mobilePerf ? 210 : 280);
+  }
+}
+
+function stripGeneratedHouse(houseId) {
+  if (!town) return;
+  for (let i = town.walls.length - 1; i >= 0; i--) {
+    if (town.walls[i].houseId === houseId) town.walls.splice(i, 1);
+  }
+  for (let i = generatedCamBoxes.length - 1; i >= 0; i--) {
+    if (generatedCamBoxes[i].houseId === houseId) generatedCamBoxes.splice(i, 1);
+  }
+  for (let i = town.doors.length - 1; i >= 0; i--) {
+    if (town.doors[i].id === houseId) town.doors.splice(i, 1);
+  }
+  generatedHouseIds.delete(houseId);
+}
+
+function attachGeneratedHouse(house) {
+  if (!town || !house) return;
+  stripGeneratedHouse(house.id);
+  generatedHouseIds.add(house.id);
+  try {
+    house.furnished = furnishGeneratedHouse(house.furnishRoot, house.spec, {
+      generated: true,
+      island: "generated",
+      islandName: house.islandName,
+      seed: house.id,
+    });
+    house.furnished?.group?.traverse((obj) => {
+      if (obj.isMesh && obj.geometry?.type === "PlaneGeometry" && Math.abs(obj.position.y - 0.058) < 0.01) {
+        obj.position.y = 0.072;
+        obj.renderOrder = 1;
+      }
+    });
+  } catch (err) {
+    console.warn("generated interior", house.id, err);
+  }
+  const spec = { ...(house.spec || {}), x: house.origin.x, z: house.origin.z, yaw: house.yaw || 0 };
+  const groundY = house.origin.y || 0;
+  if (house.furnished?.collisions) {
+    toWorldBoxes(house.furnished.collisions, spec, groundY).forEach((box) => {
+      town.walls.push({ ...box, houseId: house.id });
+    });
+  }
+  if (house.furnished?.cameraBoxes) {
+    toWorldBoxes(house.furnished.cameraBoxes, spec, groundY).forEach((box) => {
+      generatedCamBoxes.push({ ...box, houseId: house.id });
+    });
+  }
+  const localInside = toRoomWorld(
+    { x: house.origin.x, z: house.origin.z, yaw: house.yaw || 0 },
+    0,
+    -0.35,
+  );
+  town.doors.push({
+    id: house.id,
+    name: house.name,
+    x: house.door.x,
+    z: house.door.z,
+    board: null,
+    boardZ: house.origin.z,
+    insideX: localInside.x,
+    insideZ: localInside.z,
+    generated: true,
+    yaw: house.yaw || 0,
+  });
+}
+
+function returnPlayerToMainIsland() {
+  mode = "walk";
+  stopFlight();
+  flying = false;
+  flyPhase = "ground";
+
+  const spawn = town.planeSpawn;
+  plane.x = spawn.x;
+  plane.z = spawn.z;
+  plane.yaw = spawn.yaw;
+  plane.y = floorAt(plane.x, plane.z, 0);
+  plane.speed = 0;
+  plane.pitch = 0;
+  plane.roll = 0;
+  plane.vy = 0;
+  plane.airborne = false;
+  plane.strikeCool = 0;
+  if (plane.mesh) {
+    plane.mesh.position.set(plane.x, plane.y, plane.z);
+    plane.mesh.rotation.set(0, plane.yaw, 0);
+  }
+
+  car.speed = 0;
+  car.steer = 0;
+  if (town.carSpawn) {
+    car.x = town.carSpawn.x;
+    car.z = town.carSpawn.z;
+    car.yaw = town.carSpawn.yaw;
+    poseCar();
+  }
+
+  player.x = LANDING.x;
+  player.z = LANDING.z;
+  const clear = resolveCircle(player.x, player.z, 0.4, town.walls, floorAt(player.x, player.z, 0) + 0.9);
+  player.x = clear.x;
+  player.z = clear.z;
+  player.y = floorAt(player.x, player.z, 0);
+  player.vx = 0;
+  player.vz = 0;
+  player.vy = 0;
+  player.yaw = Math.PI;
+  if (playerMesh) {
+    playerMesh.visible = true;
+    playerMesh.position.set(player.x, player.y, player.z);
+  }
+
+  yaw = 0;
+  pitch = 0.38;
+  lookPitch = 0;
+  look.dx = 0;
+  look.dy = 0;
+  camSnap = true;
+  updateCamera(0);
+
+  town.stream?.ensureAround(player.x, player.z);
+  document.getElementById("hud-place").textContent = "Swaraj Town";
 }
 
 async function loadFigure(file, height) {
@@ -285,7 +595,7 @@ function syncRotor(dt) {
 }
 
 function canFly() {
-  return mode === "walk" && town && !town.indoorAt(player.x, player.z);
+  return mode === "walk" && town && !indoorAt(player.x, player.z);
 }
 
 function startFlight() {
@@ -303,9 +613,11 @@ function requestLand() {
 function stopFlight() {
   flying = false;
   flyPhase = "ground";
+  placeOutsideHouse();
   player.y = floorAt();
   player.vy = 0;
   if (rotor) rotor.visible = false;
+  camSnap = true;
 }
 
 function toggleFlight() {
@@ -714,10 +1026,12 @@ function updateNpcs(dt) {
 
 function controlsLocked() {
   return controlLock
+    || !!wormhole?.isActive()
     || !!mapTaxi?.isOpen()
     || !!guild?.isOpen()
     || !!combat?.isOpen()
     || !!birds?.isOpen()
+    || !!keepBooks?.isOpen()
     || ["waiting", "riding"].includes(mapTaxi?.state()?.taxiPhase);
 }
 
@@ -729,11 +1043,11 @@ function gameSnapshot() {
     y: player.y,
     z: player.z,
     yaw: mode === "car" ? car.yaw : mode === "plane" ? plane.yaw : yaw,
-    indoor: mode === "walk" ? !!town?.indoorAt(player.x, player.z) : false,
+    indoor: mode === "walk" ? !!indoorAt(player.x, player.z) : false,
     flying,
     viewFirst,
     touch: isTouch,
-    inputBlocked: games.isOpen() || desk.isOpen() || !document.getElementById("dialog").classList.contains("hidden") || !!mapTaxi?.isOpen(),
+    inputBlocked: games.isOpen() || desk.isOpen() || !document.getElementById("dialog").classList.contains("hidden") || !!mapTaxi?.isOpen() || !!keepBooks?.isOpen(),
   };
 }
 
@@ -840,6 +1154,21 @@ function mountModules(taxiModel) {
     minY: sampleTerrain(GUILD_PLOT.x, GUILD_PLOT.z) - 0.2,
     maxY: sampleTerrain(GUILD_PLOT.x, GUILD_PLOT.z) + 6.4,
   });
+  wormhole = createWormholeReturn({
+    container: document.body,
+    reducedMotion: reduceMotion,
+    isAway: playerIsOffMainIsland,
+    onTeleport: returnPlayerToMainIsland,
+  });
+  keepBooks = createKeepBooks({
+    container: document.body,
+    scene,
+    camera,
+    canvas,
+    getSnapshot: gameSnapshot,
+    onOpen() { setControlLock(true); },
+    onClose() { setControlLock(false); },
+  });
 }
 
 function nearestInteract() {
@@ -880,13 +1209,18 @@ function nearestInteract() {
 }
 
 function indoorsNow() {
-  const room = town.indoorAt(player.x, player.z);
+  if (flying) return null;
+  const room = indoorAt(player.x, player.z);
   if (!room) return null;
-  return player.y < room.h - 0.35 ? room : null;
+  const ground = room.groundY || 0;
+  return player.y < ground + room.h - 0.35 ? room : null;
 }
 
 function floorAt(x = player.x, z = player.z, y = player.y) {
-  return town?.groundHeight ? town.groundHeight(x, z, y) : 0;
+  const isle = islands?.groundHeight(x, z);
+  if (isle != null) return isle;
+  if (onMainTerrain(x, z)) return town?.groundHeight ? town.groundHeight(x, z, y) : sampleTerrain(x, z);
+  return OCEAN_Y;
 }
 
 function updateWalk(dt) {
@@ -920,14 +1254,14 @@ function updateWalk(dt) {
   player.x += player.vx * dt;
   player.z += player.vz * dt;
   const hit = resolveCircle(player.x, player.z, 0.4, town.walls, Math.max(0.9, player.y + 0.9));
-  if (Math.hypot(hit.x - player.x, hit.z - player.z) > 0.001) {
+  const isleHit = resolveIslandHouses(hit.x, hit.z, 0.4, player.y);
+  if (Math.hypot(isleHit.x - player.x, isleHit.z - player.z) > 0.001) {
     player.vx *= 0.2;
     player.vz *= 0.2;
   }
-  player.x = hit.x;
-  player.z = hit.z;
-  const room = town.indoorAt(player.x, player.z);
-  if (flying && room) stopFlight();
+  player.x = isleHit.x;
+  player.z = isleHit.z;
+  const room = indoorsNow();
   if (flying) {
     const rise = (keys.has("Space") || climbHeld || flyHeld ? 1 : 0)
       + (keys.has("KeyG") || keys.has("ControlLeft") || keys.has("KeyC") || diveHeld ? -1 : 0);
@@ -1200,12 +1534,50 @@ function dampAngle(current, target, dt) {
   return current + diff * (1 - Math.pow(0.0007, dt));
 }
 
+function containInRoom(point, room, inset) {
+  const local = toRoomLocal(room, point.x, point.z);
+  local.x = THREE.MathUtils.clamp(local.x, -room.w / 2 + inset, room.w / 2 - inset);
+  local.z = THREE.MathUtils.clamp(local.z, -room.d / 2 + inset, room.d / 2 - inset);
+  const world = toRoomWorld(room, local.x, local.z);
+  point.x = world.x;
+  point.z = world.z;
+  const floor = room.groundY || 0;
+  point.y = THREE.MathUtils.clamp(point.y, floor + 1.18, floor + room.h - 0.32);
+  return point;
+}
+
+function generatedShellWalls(room) {
+  const house = islands?.getHouses()?.find((item) => item.id === room.id);
+  if (!house?.spec) return [];
+  const spec = {
+    ...house.spec,
+    x: house.origin.x,
+    z: house.origin.z,
+    yaw: house.yaw || 0,
+  };
+  return toWorldBoxes(localHouseWalls(house.spec), spec, house.origin.y || 0);
+}
+
+function indoorCamWalls(room) {
+  const floor = room.groundY || 0;
+  const furniture = (town.indoorCameraBoxes || []).concat(generatedCamBoxes).filter((box) => {
+    if (box.maxY < floor + 1.28) return false;
+    if (room.generated) return box.houseId === room.id;
+    return !box.houseId || box.houseId === room.id;
+  });
+  const shells = room.generated
+    ? generatedShellWalls(room)
+    : town.walls.filter((wall) => wall.houseId === room.id || (!wall.houseId && wall.maxY - wall.minY > 0.45));
+  return shells.concat(furniture);
+}
+
 function updateCamera(dt) {
   const ride = mapTaxi?.state();
   const cab = ride?.taxiPhase === "riding" && ride.taxi;
   const looked = Math.abs(look.dx) > 0.0001 || Math.abs(look.dy) > 0.0001;
+  const room = mode === "walk" ? indoorsNow() : null;
   yaw -= look.dx;
-  if (viewFirst) lookPitch = THREE.MathUtils.clamp(lookPitch - look.dy, -0.72, 0.62);
+  if (viewFirst || room) lookPitch = THREE.MathUtils.clamp(lookPitch - look.dy, viewFirst ? -0.72 : -0.48, viewFirst ? 0.62 : 0.52);
   else pitch = THREE.MathUtils.clamp(pitch + look.dy, 0.12, 1.05);
   look.dx = 0;
   look.dy = 0;
@@ -1215,9 +1587,9 @@ function updateCamera(dt) {
     yaw = dampAngle(yaw, cab.yaw + Math.PI, dt);
     playerMesh.visible = false;
   } else if (viewFirst && mode === "walk") player.yaw = yaw + Math.PI;
-  const room = mode === "walk" ? indoorsNow() : null;
   const focus = mode === "car" ? car : mode === "plane" ? plane : player;
   const heading = mode === "car" ? car.yaw + Math.PI : mode === "plane" ? plane.yaw + Math.PI : yaw;
+  const prevRoomId = camera.userData.roomId || null;
   if (viewFirst && !cab) {
     const face = facingDir(heading);
     camera.near = 0.05;
@@ -1236,12 +1608,7 @@ function updateCamera(dt) {
       const eyeY = player.y + (room ? 1.48 : 1.54);
       camera.position.set(player.x + face.x * 0.12, eyeY, player.z + face.z * 0.12);
     }
-    if (room) {
-      const inset = room.castle ? 0.74 : 0.42;
-      camera.position.x = THREE.MathUtils.clamp(camera.position.x, room.x - room.w / 2 + inset, room.x + room.w / 2 - inset);
-      camera.position.z = THREE.MathUtils.clamp(camera.position.z, room.z - room.d / 2 + inset, room.z + room.d / 2 - inset);
-      camera.position.y = THREE.MathUtils.clamp(camera.position.y, Math.max(1.2, player.y + 1.15), room.h - 0.35);
-    }
+    if (room) containInRoom(camera.position, room, room.castle ? 0.74 : 1.72);
     const pitchNow = mode === "plane" ? plane.pitch + lookPitch * 0.4 : mode === "car" ? (car.pitch || 0) * 0.7 + lookPitch * 0.45 : lookPitch;
     const lookX = camera.position.x + face.x * Math.cos(pitchNow) * 8;
     const lookY = camera.position.y + Math.sin(pitchNow) * 8;
@@ -1254,18 +1621,33 @@ function updateCamera(dt) {
     return;
   }
   camera.near = 0.12;
-  camera.fov = room && mode === "walk" ? (innerWidth < 720 ? 68 : 64) : (innerWidth < 720 ? 58 : 50);
+  const phoneIndoor = innerWidth < 720;
+  camera.fov = room && mode === "walk" ? (phoneIndoor ? 80 : 56) : (innerWidth < 720 ? 58 : 50);
   camera.updateProjectionMatrix();
-  const dist = mode === "plane" ? 14 : mode === "car" || cab ? 9.2 : room ? Math.min(2.85, Math.max(2.2, room.d * 0.28)) : innerWidth < 720 ? 7.1 : 6.4;
-  const height = mode === "plane" ? 5.1 + plane.pitch * 2.4 : room ? 2.28 : 2.15 + pitch * 2.3;
-  const from = new THREE.Vector3(focus.x, (focus.y || 0) + 1.45, focus.z);
+  const indoorSpan = room ? Math.min(room.w, room.d) : 8;
+  const indoorInset = room?.castle ? 0.72 : 2.38;
+  const indoorRoomPull = room ? Math.max(1.85, indoorSpan / 2 - indoorInset - 0.18) : 3.95;
+  const indoorDist = phoneIndoor ? Math.min(5.05, Math.max(4.35, (room?.d || indoorSpan) * 0.46)) : 3.95;
+  const dist = mode === "plane" ? (plane.airborne ? 14 : (innerWidth < 720 ? 11.4 : 8.8)) : mode === "car" || cab ? 9.2 : room ? (phoneIndoor ? indoorDist : Math.min(indoorDist, Math.max(3.25, indoorSpan * 0.42))) : innerWidth < 720 ? 7.1 : 6.4;
+  const height = mode === "plane" ? (plane.airborne ? 5.1 + plane.pitch * 2.4 : (innerWidth < 720 ? 5.8 : 4.4)) : room ? (phoneIndoor ? 2.02 : 2.48) + lookPitch * (phoneIndoor ? 0.34 : 0.72) : 2.15 + pitch * 2.3;
+  const from = new THREE.Vector3(focus.x, (focus.y || 0) + (room ? 1.62 : 1.45), focus.z);
   const bank = mode === "plane" ? plane.roll * 3.2 : 0;
-  const shoulder = room ? 0.62 : 0;
+  const shoulder = room ? 0.22 : 0;
   const want = new THREE.Vector3(
     focus.x + Math.sin(yaw) * dist + Math.cos(yaw) * (bank + shoulder),
     (focus.y || 0) + height,
     focus.z + Math.cos(yaw) * dist - Math.sin(yaw) * (bank + shoulder)
   );
+  if (mode === "plane" && !plane.airborne) {
+    const planeDist = Math.hypot(plane.x, plane.z) || 1;
+    const camDist = Math.hypot(want.x, want.z);
+    if (camDist > 96 || camDist > planeDist + 0.8) {
+      const back = innerWidth < 720 ? 11.2 : 8.2;
+      want.x = plane.x - (plane.x / planeDist) * back;
+      want.z = plane.z - (plane.z / planeDist) * back;
+      want.y = (plane.y || 0) + (innerWidth < 720 ? 5.8 : 4.4);
+    }
+  }
   const vehiclePads = [];
   if (mode !== "plane") {
     vehiclePads.push({
@@ -1280,9 +1662,9 @@ function updateCamera(dt) {
     });
   }
   const camWalls = room
-    ? town.walls.filter((wall) => wall.maxY - wall.minY > 0.45)
+    ? indoorCamWalls(room)
     : town.walls.concat(town.cameraBlockers || [], vehiclePads);
-  let clear = cameraClear(from, want, camWalls, room ? 0.42 : 1.15);
+  let clear = cameraClear(from, want, camWalls, room ? 1.85 : 1.15);
   if (!room) {
     const tight = mode === "car" ? 3.4 : 2.45;
     if (clear.distanceTo(from) < tight) {
@@ -1319,20 +1701,41 @@ function updateCamera(dt) {
         if (gain > 0.32 || (gain > -0.12 && lower)) clear = candidate;
       });
     }
+  } else if (Math.hypot(clear.x - from.x, clear.z - from.z) < (phoneIndoor ? 3.25 : 2.85)) {
+    const options = [];
+    [0, 0.55, -0.55, 1.15, -1.15, Math.PI / 2, -Math.PI / 2].forEach((turn) => {
+      const orbitYaw = yaw + turn;
+      (phoneIndoor ? [0, -0.18] : [0.2, 0.7]).forEach((lift) => {
+        options.push(cameraClear(from, new THREE.Vector3(
+          focus.x + Math.sin(orbitYaw) * dist,
+          (focus.y || 0) + height + lift,
+          focus.z + Math.cos(orbitYaw) * dist
+        ), camWalls, 1.85));
+      });
+    });
+    options.forEach((candidate) => {
+      containInRoom(candidate, room, indoorInset);
+      const gap = Math.hypot(candidate.x - from.x, candidate.z - from.z);
+      const current = Math.hypot(clear.x - from.x, clear.z - from.z);
+      if (gap > current + 0.08) clear = candidate;
+    });
   }
   const blockedCam = clear.distanceTo(want) > 0.05;
   const pullIndoorCamera = (point) => {
-    const inset = room.castle ? 0.8 : 2.18;
-    point.x = THREE.MathUtils.clamp(point.x, room.x - room.w / 2 + inset, room.x + room.w / 2 - inset);
-    point.z = THREE.MathUtils.clamp(point.z, room.z - room.d / 2 + inset, room.z + room.d / 2 - inset);
-    point.y = THREE.MathUtils.clamp(point.y, Math.max(2.05, player.y + 1.9), Math.min(room.h - 0.7, player.y + 3.1));
-    const indoorGap = Math.hypot(point.x - player.x, point.z - player.z);
-    if (indoorGap < 1.7 && !room.castle) {
-      point.x = player.x - Math.sin(yaw) * 2.15;
-      point.z = player.z - Math.cos(yaw) * 2.15;
-      point.y = Math.max(point.y, player.y + 2.35);
-      point.x = THREE.MathUtils.clamp(point.x, room.x - room.w / 2 + inset, room.x + room.w / 2 - inset);
-      point.z = THREE.MathUtils.clamp(point.z, room.z - room.d / 2 + inset, room.z + room.d / 2 - inset);
+    containInRoom(point, room, indoorInset);
+    const indoorYMin = player.y + (phoneIndoor ? 1.62 : 2.05);
+    const indoorYMax = Math.min((room.groundY || 0) + room.h - 0.38, player.y + (phoneIndoor ? 2.36 : 3.15));
+    point.y = THREE.MathUtils.clamp(point.y, indoorYMin, indoorYMax);
+    const minPull = Math.min(phoneIndoor ? 3.15 : 2.85, indoorRoomPull);
+    if (Math.hypot(point.x - player.x, point.z - player.z) < minPull) {
+      const pulled = point.clone();
+      pulled.x = player.x + Math.sin(yaw) * minPull;
+      pulled.z = player.z + Math.cos(yaw) * minPull;
+      pulled.y = Math.max(pulled.y, player.y + (phoneIndoor ? 1.92 : 2.42));
+      containInRoom(pulled, room, indoorInset);
+      if (Math.hypot(pulled.x - player.x, pulled.z - player.z) >= Math.hypot(point.x - player.x, point.z - player.z) - 0.02) {
+        point.copy(pulled);
+      }
     }
     for (const wall of camWalls) {
       if (point.y < wall.minY || point.y > wall.maxY) continue;
@@ -1342,43 +1745,44 @@ function updateCamera(dt) {
       const down = point.z - wall.minZ;
       const up = wall.maxZ - point.z;
       const nearest = Math.min(left, right, down, up);
-      if (nearest === left) point.x = wall.minX - 0.22;
-      else if (nearest === right) point.x = wall.maxX + 0.22;
-      else if (nearest === down) point.z = wall.minZ - 0.22;
-      else point.z = wall.maxZ + 0.22;
+      if (nearest === left) point.x = wall.minX - 0.18;
+      else if (nearest === right) point.x = wall.maxX + 0.18;
+      else if (nearest === down) point.z = wall.minZ - 0.18;
+      else point.z = wall.maxZ + 0.18;
     }
-    point.x = THREE.MathUtils.clamp(point.x, room.x - room.w / 2 + inset, room.x + room.w / 2 - inset);
-    point.z = THREE.MathUtils.clamp(point.z, room.z - room.d / 2 + inset, room.z + room.d / 2 - inset);
-    point.copy(cameraClear(from, point, camWalls, 0.28));
-    point.x = THREE.MathUtils.clamp(point.x, room.x - room.w / 2 + inset, room.x + room.w / 2 - inset);
-    point.z = THREE.MathUtils.clamp(point.z, room.z - room.d / 2 + inset, room.z + room.d / 2 - inset);
+    containInRoom(point, room, indoorInset);
+    point.copy(cameraClear(from, point, camWalls, 1.55));
+    containInRoom(point, room, indoorInset);
+    if (Math.hypot(point.x - player.x, point.z - player.z) < 1.7 && playerMesh && !room.castle) {
+      playerMesh.visible = false;
+    }
     if (room.castle) {
-      // Keep the eye and its sightline on the same side of the mezzanine.
       const { upper, stair } = town.keep;
       if (player.y < 0.2) point.y = Math.min(point.y, upper - 0.67);
       else if (player.y < upper) {
         point.x = THREE.MathUtils.clamp(point.x, stair.minX + 0.07, stair.maxX - 0.2);
         point.z = THREE.MathUtils.clamp(point.z, stair.zTop + 0.25, stair.zBottom - 0.3);
       }
-      if (Math.hypot(point.x - player.x, point.z - player.z) < 1.28 && playerMesh) playerMesh.visible = false;
+      if (Math.hypot(point.x - player.x, point.z - player.z) < 1.05 && playerMesh) playerMesh.visible = false;
     }
     return point;
   };
-  if (room) {
-    pullIndoorCamera(clear);
-    if (camera.userData.roomId !== room.id) camera.position.copy(clear);
-    camera.userData.roomId = room.id;
-  } else {
-    camera.userData.roomId = null;
-  }
-  if (camSnap || (!room && blockedCam)) camera.position.copy(clear);
-  else camera.position.lerp(clear, room && camera.userData.roomId === room.id ? 1 - Math.pow(0.0008, dt) : 1 - Math.pow(0.0004, dt));
+  if (room) pullIndoorCamera(clear);
+  const crossing = prevRoomId !== (room ? room.id : null);
+  if (camSnap) camera.position.copy(clear);
+  else if (!room && blockedCam && !crossing) camera.position.copy(clear);
+  else camera.position.lerp(clear, 1 - Math.pow(crossing ? 0.012 : room ? 0.0009 : 0.0004, dt));
   camSnap = false;
+  camera.userData.roomId = room ? room.id : null;
   if (room) pullIndoorCamera(camera.position);
   else camera.position.copy(cameraClear(from, camera.position, camWalls, 0.42));
+  if (room && mode === "walk" && playerMesh && !viewFirst) {
+    const gap = Math.hypot(camera.position.x - player.x, camera.position.z - player.z);
+    playerMesh.visible = gap >= 1.7;
+  }
   if (mode === "walk") {
     const head = new THREE.Vector3(player.x, player.y + 1.52, player.z);
-    const min = flying ? 1.2 : room ? 1.55 : 0.95;
+    const min = flying ? 1.2 : room ? 1.85 : 0.95;
     const away = camera.position.clone().sub(head);
     if (!room && away.length() < min) {
       away.setLength(min);
@@ -1402,11 +1806,18 @@ function updateCamera(dt) {
       camera.position.copy(cameraClear(from, camera.position, camWalls, 0.42));
     }
   }
-  const ground = sampleTerrain(camera.position.x, camera.position.z);
-  if (camera.position.y < ground + 1.15) camera.position.y = ground + 1.15;
+  if (!room) {
+    const ground = floorAt(camera.position.x, camera.position.z, camera.position.y);
+    if (camera.position.y < ground + 1.15) camera.position.y = ground + 1.15;
+    clearRidgeCamera(camera.position);
+  }
   if (room && mode === "walk") {
     const face = facingDir(yaw);
-    camera.lookAt(player.x + face.x * 2.1, player.y + 1.42, player.z + face.z * 2.1);
+    camera.lookAt(
+      player.x + face.x * (phoneIndoor ? 2.35 : 4.4),
+      player.y + (phoneIndoor ? 0.74 : 1.18) + lookPitch * 2.1,
+      player.z + face.z * (phoneIndoor ? 2.35 : 4.4),
+    );
   } else {
     const aimY = mode === "walk" && !cab ? 1.86 : 1.35;
     camera.lookAt(focus.x, (focus.y || 0) + aimY + (mode === "plane" ? plane.pitch * 1.4 : 0), focus.z);
@@ -1432,6 +1843,12 @@ function setPrompt() {
     prompt.textContent = isTouch ? "Leave the plane" : "E · Leave the plane";
     place.textContent = "On the runway";
   } else {
+    const book = mode === "walk" && !flying ? keepBooks?.nearest() : null;
+    if (book) {
+      promptTarget = { kind: "book", book };
+      prompt.textContent = isTouch ? `Read ${book.title}` : `E · Read ${book.title}`;
+      place.textContent = indoorsNow()?.name || "Swaraj Keep";
+    } else {
     const near = nearestInteract();
     if (near?.kind === "car" || near?.kind === "plane") {
       promptTarget = near;
@@ -1471,10 +1888,11 @@ function setPrompt() {
       prompt.textContent = isTouch ? "Open taxi map" : "E · Open taxi map";
       place.textContent = near.stand.name;
     } else {
-      place.textContent = flying ? "In flight" : player.y > floorAt() + 0.2 ? "Jumping" : town.indoorAt(player.x, player.z)?.name || "Swaraj Town";
+      place.textContent = flying ? "In flight" : player.y > floorAt() + 0.2 ? "Jumping" : indoorsNow()?.name || islandPlaceName(player.x, player.z) || "Swaraj Town";
       prompt.classList.add("hidden");
       if (act) act.textContent = "Act";
       return;
+    }
     }
   }
   // The touch Exit button already labels this action. A second label sits
@@ -1482,7 +1900,7 @@ function setPrompt() {
   prompt.classList.toggle("hidden", isTouch && promptTarget.kind === "exit");
   if (act) act.textContent = ({
     car: "Enter", plane: "Enter", exit: "Exit", guild: "Guild", bird: "Play", door: "Enter",
-    talk: "Talk", taxi: "Taxi", board: "Read", night: "Open", poster: "Open", passport: "Open",
+    talk: "Talk", taxi: "Taxi", board: "Read", book: "Read", night: "Open", poster: "Open", passport: "Open",
   })[promptTarget.kind] || "Play";
 }
 
@@ -1534,6 +1952,10 @@ function interact() {
     mapTaxi?.openMap();
     return;
   }
+  if (promptTarget.kind === "book") {
+    keepBooks?.tryOpen();
+    return;
+  }
   if (promptTarget.kind === "car") {
     stopFlight();
     mode = "car";
@@ -1566,11 +1988,11 @@ function interact() {
     player.x = promptTarget.door.insideX;
     player.z = promptTarget.door.insideZ;
     player.y = floorAt(player.x, player.z, 0);
-    player.yaw = Math.PI;
-    yaw = 0;
+    player.yaw = (promptTarget.door.yaw || 0) + Math.PI;
+    yaw = promptTarget.door.yaw || 0;
     player.vx = 0;
     player.vz = 0;
-    camSnap = true;
+    lookPitch = 0;
     town.stream?.ensureAround(player.x, player.z);
   } else if (promptTarget.kind === "talk") openTalk(promptTarget.npc);
   else if (promptTarget.kind === "chess") startMatch("chess", "tomas");
@@ -1857,6 +2279,7 @@ function bindUI() {
   });
   document.getElementById("dlg-close").addEventListener("click", () => document.getElementById("dialog").classList.add("hidden"));
   document.getElementById("btn-map").addEventListener("click", () => {
+    if (wormhole?.isActive()) return;
     if (mapTaxi?.isOpen()) mapTaxi.closeMap();
     else mapTaxi?.openMap();
   });
@@ -1886,6 +2309,7 @@ function bindUI() {
       else if (birds?.isOpen()) birds.close();
       else if (guild?.isOpen()) guild.close();
       else if (mapTaxi?.isOpen()) mapTaxi.closeMap();
+      else if (keepBooks?.isOpen()) keepBooks.close();
     }
   });
   addEventListener("blur", clearInputs);
@@ -1898,7 +2322,7 @@ function bindUI() {
   });
   canvas.addEventListener("pointerup", () => { dragging = false; });
   canvas.addEventListener("pointermove", (e) => {
-    if (!dragging || isTouch) return;
+    if (!dragging || isTouch || controlsLocked()) return;
     look.dx += e.movementX * 0.005;
     look.dy += e.movementY * 0.003;
   });
@@ -1940,20 +2364,37 @@ function bindUI() {
   const lookPad = document.getElementById("look");
   let lookId = null;
   let last = null;
+  let lookStart = null;
   lookPad.addEventListener("pointerdown", (e) => {
     lookId = e.pointerId;
     last = { x: e.clientX, y: e.clientY };
+    lookStart = { x: e.clientX, y: e.clientY };
     lookPad.setPointerCapture(e.pointerId);
   });
   lookPad.addEventListener("pointermove", (e) => {
-    if (e.pointerId !== lookId || !last) return;
+    if (e.pointerId !== lookId || !last || controlsLocked()) return;
     look.dx += (e.clientX - last.x) * 0.008;
     look.dy += (e.clientY - last.y) * 0.005;
     last = { x: e.clientX, y: e.clientY };
   });
-  const endLook = (e) => { if (e.pointerId === lookId) { lookId = null; last = null; } };
+  const endLook = (e) => {
+    if (e.pointerId !== lookId) return;
+    const tapped = lookStart && Math.hypot(e.clientX - lookStart.x, e.clientY - lookStart.y) <= 10;
+    lookId = null;
+    last = null;
+    lookStart = null;
+    if (!tapped || !keepBooks || keepBooks.isOpen() || !playing || controlsLocked()) return;
+    const tap = { bubbles: true, clientX: e.clientX, clientY: e.clientY, pointerId: e.pointerId, button: 0 };
+    canvas.dispatchEvent(new PointerEvent("pointerdown", tap));
+    canvas.dispatchEvent(new PointerEvent("pointerup", tap));
+  };
   lookPad.addEventListener("pointerup", endLook);
-  lookPad.addEventListener("pointercancel", endLook);
+  lookPad.addEventListener("pointercancel", (e) => {
+    if (e.pointerId !== lookId) return;
+    lookId = null;
+    last = null;
+    lookStart = null;
+  });
 
   function heldButton(id, change) {
     const button = document.getElementById(id);
@@ -1982,7 +2423,7 @@ function bindUI() {
 function resize() {
   camera.aspect = innerWidth / innerHeight;
   camera.fov = innerWidth < 720 ? 58 : 50;
-  camera.far = 420;
+  camera.far = 1800;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 }
@@ -2003,6 +2444,8 @@ function tick() {
     town.stream.update(focus, vel, elapsed);
     town.showInteriors?.(focus);
     town.followSun?.(focus);
+    islands?.update(focus.x, focus.z, dt);
+    followWorld(focus);
   }
   if (!town) {
     camera.position.set(18, 46, 142);
@@ -2031,6 +2474,7 @@ function tick() {
     }
     const snap = gameSnapshot();
     mapTaxi?.update(dt, snap);
+    keepBooks?.update(dt, snap);
     updateCamera(dt);
     town.hills?.update(camera);
     if (!controlsLocked()) setPrompt();
@@ -2072,7 +2516,7 @@ function tick() {
   }
   const touchPad = document.getElementById("touch");
   if (touchPad && isTouch) {
-    const hideTouch = controlsLocked() || !!mapTaxi?.isOpen() || !!guild?.isOpen() || !!combat?.isOpen() || !!birds?.isOpen();
+    const hideTouch = controlsLocked() || !!mapTaxi?.isOpen() || !!guild?.isOpen() || !!combat?.isOpen() || !!birds?.isOpen() || !!keepBooks?.isOpen();
     touchPad.classList.toggle("hidden", hideTouch);
     document.getElementById("btn-act").classList.toggle("hidden", mode === "plane" && plane.airborne);
     document.getElementById("btn-sprint").classList.toggle("hidden", mode !== "walk");
@@ -2116,6 +2560,21 @@ async function boot() {
     town = await buildTown(scene, textureLoader, loader, mobilePerf, (amount) => {
       setLoadProgress(0.04 + amount * 0.7, "Loading streets");
     });
+    ocean = makeOcean();
+    scene.add(ocean);
+    followWorld({ x: 0, z: 9 });
+    islands = createProceduralIslands({
+      scene,
+      mobile: mobilePerf,
+      gltfLoader: loader,
+      textureLoader,
+      onHouseReady: attachGeneratedHouse,
+      onHouseDisposed(house) {
+        house.furnished?.group?.parent?.remove(house.furnished.group);
+        stripGeneratedHouse(house.id);
+      },
+    });
+    await islands.ready();
     setLoadProgress(0.78, "Raising the town");
     car.x = town.carSpawn.x;
     car.z = town.carSpawn.z;
@@ -2175,8 +2634,16 @@ async function boot() {
         impactTime: player.impactTime || 0, impactTilt: player.impactTilt || 0,
         x: player.x, z: player.z, y: mode === "plane" ? plane.y : player.y,
         floor: mode === "walk" ? floorAt() : 0,
-        indoor: mode === "walk" ? town?.indoorAt(player.x, player.z)?.id || null : null,
+        indoor: mode === "walk" ? indoorAt(player.x, player.z)?.id || null : null,
         cam: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+        lookYaw: yaw,
+        lookPitch,
+        pitch,
+        wormhole: !!wormhole?.isActive(),
+        away: playerIsOffMainIsland(),
+        islands: islands?.getDebugSummary() || null,
+        nearestIsland: islands?.getNearestIsland(player.x, player.z) || null,
+        ocean: ocean ? { x: ocean.position.x, y: ocean.position.y, z: ocean.position.z } : null,
         yaw: mode === "car" ? car.yaw : player.yaw,
         speed: mode === "car" ? car.speed : mode === "plane" ? plane.speed : Math.hypot(player.vx, player.vz),
         airborne: plane.airborne,
@@ -2254,6 +2721,11 @@ async function boot() {
         guild: guild?.state() || null,
         combat: combat?.state() || null,
         birds: birds?.state() || null,
+        keepBooks: keepBooks ? {
+          open: keepBooks.isOpen(),
+          nearest: keepBooks.nearest(),
+          volumes: keepBooks.volumes().length,
+        } : null,
         controlLock,
         poster: posterRecord ? { name: posterRecord.name, width: posterRecord.width, height: posterRecord.height } : null,
         billboards: {
@@ -2280,6 +2752,22 @@ async function boot() {
       player.vz = 0;
       player.vy = 0;
       town.stream?.ensureAround(player.x, player.z);
+      islands?.update(player.x, player.z, 0.016);
+    },
+    warp(x, z, y) {
+      player.x = x;
+      player.z = z;
+      player.y = y == null ? (flying ? floorAt(x, z) + 4.2 : floorAt(x, z, player.y)) : y;
+      player.vx = 0;
+      player.vz = 0;
+      if (mode === "plane") {
+        plane.x = x;
+        plane.z = z;
+        plane.y = player.y;
+      }
+      town.stream?.ensureAround(player.x, player.z);
+      islands?.update(player.x, player.z, 0.016);
+      camSnap = true;
     },
     setCar(x, z, nextYaw) {
       stopFlight();
@@ -2304,6 +2792,31 @@ async function boot() {
     setView(first) {
       if (!!first !== viewFirst) toggleView();
     },
+    look(dx, dy) {
+      look.dx += dx;
+      look.dy += dy;
+    },
+    triggerWormhole() {
+      return wormhole?.trigger();
+    },
+    islandHouses() {
+      return (islands?.getHouses() || []).map((house) => ({
+        id: house.id,
+        name: house.name,
+        islandName: house.islandName,
+        x: house.origin.x,
+        y: house.origin.y,
+        z: house.origin.z,
+        yaw: house.yaw || 0,
+        door: house.door,
+        furnished: !!house.furnished?.group,
+        pieces: house.furnished?.boxes?.length || 0,
+        names: (house.furnished?.boxes || []).map((box) => box.name),
+      }));
+    },
+    roomPieces(id) {
+      return town?.interiorPieces?.[id] || [];
+    },
     setPlane(x, z, nextYaw) {
       stopFlight();
       mode = "plane";
@@ -2321,6 +2834,27 @@ async function boot() {
       player.z = z;
       town.stream?.ensureAround(x, z);
     },
+    flyPlane(x, z, y, nextYaw) {
+      stopFlight();
+      mode = "plane";
+      plane.x = x;
+      plane.z = z;
+      plane.yaw = nextYaw;
+      plane.speed = 18;
+      plane.pitch = 0.04;
+      plane.roll = 0;
+      plane.y = y;
+      plane.vy = 0;
+      plane.airborne = true;
+      plane.strikeCool = 0.4;
+      player.x = x;
+      player.z = z;
+      player.y = y;
+      yaw = nextYaw + Math.PI;
+      town.stream?.ensureAround(x, z);
+      islands?.update(x, z, 0.016);
+      camSnap = true;
+    },
     face(nextYaw) {
       yaw = nextYaw;
       player.yaw = nextYaw;
@@ -2329,6 +2863,22 @@ async function boot() {
     },
     enter(kind) {
       if (nearestInteract()?.kind === kind) interact();
+    },
+    keepBookScreen() {
+      const volumes = keepBooks?.volumes() || [];
+      const featured = volumes.filter((vol) => vol.featured);
+      camera.updateMatrixWorld();
+      let best = null;
+      for (const vol of featured) {
+        const projected = new THREE.Vector3(vol.x, vol.y, vol.z).project(camera);
+        if (projected.z < -1 || projected.z > 1) continue;
+        const x = (projected.x * 0.5 + 0.5) * innerWidth;
+        const y = (-projected.y * 0.5 + 0.5) * innerHeight;
+        if (x < 8 || y < 8 || x > innerWidth - 8 || y > innerHeight - 8) continue;
+        const score = Math.hypot(x - innerWidth / 2, y - innerHeight / 2);
+        if (!best || score < best.score) best = { title: vol.title, x, y, score, floor: vol.floor };
+      }
+      return best;
     },
     openChess() { startMatch("chess", "tomas"); },
     openCards() { startMatch("cards", "lea"); },
